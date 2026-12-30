@@ -32,6 +32,7 @@ pub mod missing_files;
 mod mixer_view;
 pub mod name_clash_dialog;
 mod pad_controller;
+mod pattern_bar;
 mod pattern_rack;
 mod playlist;
 mod plugin_configure_dialog;
@@ -3888,6 +3889,10 @@ impl App {
                 self.status = Status::Hint(format!("Armed, hearing In {input}: change it under Audio From"));
             }
             Ok(result) => {
+                if action.id == "pattern.create" {
+                    let made = result["pattern"].as_u64().and_then(|id| u32::try_from(id).ok());
+                    self.workspace.patterns.picked = made.map(renandaw_engine::model::ContentId);
+                }
                 let colored = (action.id == "track.setColor" && result["changed"].as_bool() == Some(true))
                     || action.id == "clip.setColorMany";
                 if colored
@@ -4401,6 +4406,9 @@ impl App {
         // A shortcut pressed in a plug-in's editor window runs as if pressed here.
         editor_shortcuts(ui.ctx(), renandaw_plugins::take_shortcut_keys());
         self.shortcuts(ui, &mut actions);
+        if self.in_workspace() {
+            self.sync_pattern(&mut actions);
+        }
         self.apply_zoom(ui.ctx());
         self.frame_trace.mark("keys");
         self.sample_map_window(ui.ctx(), &mut actions);

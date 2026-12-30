@@ -142,7 +142,7 @@ pub fn launcher_clip(project: &Project, track: TrackId, scene: usize) -> Option<
 
 /// What `arrangement_clip` and `launcher_clip` share: the content's notes and shape as the
 /// piano roll shows them.
-pub(super) fn piano_clip_from(project: &Project, track: TrackId, clip: &Clip) -> Option<PianoClip> {
+pub(crate) fn piano_clip_from(project: &Project, track: TrackId, clip: &Clip) -> Option<PianoClip> {
     let content = project.content(clip.content)?;
     let mut notes = None;
     for lane in content.lanes.iter().filter(|l| l.target.is_none_or(|t| t == track)) {

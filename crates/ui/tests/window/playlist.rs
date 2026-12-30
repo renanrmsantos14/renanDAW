@@ -92,7 +92,7 @@ fn the_playlist_and_the_arrangement_take_each_others_place() {
 }
 
 #[test]
-fn a_step_of_the_channel_rack_goes_on_and_off_with_a_click() {
+fn a_step_of_the_channel_rack_goes_on_with_a_left_click_and_off_with_a_right_one() {
     let mut app = demo_app();
     let track = app.session().unwrap().project().tracks[0].clone();
     app.run(&Action::new("pattern.create", json!({ "tracks": [track.id.0] })));
@@ -109,6 +109,9 @@ fn a_step_of_the_channel_rack_goes_on_and_off_with_a_click() {
     assert_eq!(notes(&h), [1.0]);
     h.get_by_label(&label).click();
     h.run();
+    assert_eq!(notes(&h), [1.0], "a second left click leaves it on");
+    let at = h.get_by_label(&label).rect().center();
+    press(&mut h, at, egui::PointerButton::Secondary);
     assert_eq!(notes(&h), [] as [f64; 0]);
 }
 

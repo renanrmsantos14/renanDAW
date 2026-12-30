@@ -4,12 +4,14 @@
 use super::*;
 
 #[test]
-fn the_color_window_has_no_key_until_one_is_given_and_f2_stays_free() {
+fn the_color_window_has_no_key_until_one_is_given_and_f2_renames_the_pattern() {
     let (default, warnings) = Keymap::from_json("{}");
     assert!(warnings.is_empty());
     assert!(default.keys("selection.color").is_empty());
     let f2 = Shortcut::parse("F2").expect("a key");
-    assert!(actions().iter().all(|a| !default.keys(&a.id).contains(&f2)), "F2 is left for renaming the pattern");
+    let on_f2: Vec<String> =
+        actions().iter().filter(|a| default.keys(&a.id).contains(&f2)).map(|a| a.id.clone()).collect();
+    assert_eq!(on_f2, [RENAME_PATTERN], "F2 is the pattern's rename and nothing else's");
     for (input, expected) in [
         (r#"{"selection.color":[]}"#, None),
         (r#"{"selection.color":["Alt+C"]}"#, Some("Alt+C")),

@@ -1818,7 +1818,7 @@ impl App {
         if !self.piano_roll_on_show() && !self.window_open(WindowKind::PianoRoll) {
             return None;
         }
-        self.piano_clip(self.shown_clip()).map(|c| c.address)
+        self.piano_target().map(|c| c.address)
     }
 
     /// Whether the piano roll is on screen: its window in the workspace, or the open detail area.
@@ -2070,7 +2070,7 @@ impl App {
             }
             return None;
         }
-        let clip = self.piano_clip(self.shown_clip())?;
+        let clip = self.piano_target()?;
         // Where playback is, in the clip's placement's input (the arrangement's beat, or the
         // beats since a slot clip's launch); 0.0 while the transport is stopped.
         let playhead = match self.shown {

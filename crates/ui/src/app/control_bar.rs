@@ -129,7 +129,10 @@ impl App {
         // A step fits when the end and the middle have room. The start may spill into the gap
         // before the middle while it stays clear of it, and run under the middle once it has left
         // out all it can (the count-in and the metronome).
-        let start_done = candidates.len().min(3).saturating_sub(1);
+        // With the pattern's modules in the middle nothing runs under them: the last step leaves
+        // out more of the start instead.
+        let start_done =
+            if self.in_workspace() { candidates.len() - 1 } else { candidates.len().min(3).saturating_sub(1) };
         let row = crate::kit::native_css::row::fitting_with(
             &crate::kit::native_css::row::Bar::of(bar, rect.size()),
             &candidates,
@@ -253,6 +256,7 @@ impl App {
                 "metronome" => 28.0,
                 "transport" => TRANSPORT,
                 "position" => 64.0,
+                "pattern-mode" | "pattern" => self.pattern_module_width(ui, id, captions)?,
                 "mapping" if !self.projects.is_empty() => mapping,
                 "performance" => match performance {
                     (true, true) => RAM_BLOCK + PAD + CPU_BLOCK,
@@ -319,7 +323,9 @@ impl App {
                 .chain(count_in.then_some(["count-in", "metronome"]).into_iter().flatten());
             items.extend(start.filter_map(|id| item(id, captions, windows, performance)).map(|i| i.in_group(0)));
             items.extend(
-                ["transport", "position"].into_iter().filter_map(|id| item(id, captions, windows, performance)),
+                ["pattern-mode", "transport", "position", "pattern"]
+                    .into_iter()
+                    .filter_map(|id| item(id, captions, windows, performance)),
             );
             let end = items.len();
             items.push(Item::named("group", "toolbar-end"));
@@ -334,6 +340,20 @@ impl App {
             if candidates.last() != Some(&items) {
                 candidates.push(items);
             }
+        }
+        if self.in_workspace()
+            && let Some(last) = candidates.last()
+        {
+            let spare = ["scale", "keys", "grid", "position"];
+            let kept = |i: &&Item| i.id.as_deref().is_none_or(|id| !spare.contains(&id));
+            let mut trimmed: Vec<Item> = last.iter().filter(kept).cloned().collect();
+            // The end group's members name it by position, which moved.
+            if let Some(end) = trimmed.iter().position(|i| i.id.as_deref() == Some("toolbar-end")) {
+                for item in trimmed.iter_mut().skip(end + 1) {
+                    item.parent = Some(end);
+                }
+            }
+            candidates.push(trimmed);
         }
         candidates
     }
@@ -592,6 +612,14 @@ impl App {
             "transport" => {
                 scope.paint_with(painter, outer, surface(egui::Color32::TRANSPARENT));
                 self.transport(ui, painter, (scope, outer), grid, actions);
+            }
+            "pattern-mode" => {
+                scope.paint_with(painter, outer, surface(egui::Color32::TRANSPARENT));
+                self.pattern_mode_switch(ui, painter, rect, actions);
+            }
+            "pattern" => {
+                scope.paint_with(painter, outer, surface(egui::Color32::TRANSPARENT));
+                self.pattern_picker(ui, painter, rect, actions);
             }
             "position" => {
                 scope.paint_with(painter, outer, surface(box_fill));

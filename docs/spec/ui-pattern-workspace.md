@@ -19,9 +19,10 @@ files. Workflow and keys follow it; the look is renanDAW's own
 ([ADR 0009](../decisions/0009-ui-toolkit-and-look.md)). Nothing here is built yet unless *Today*
 says so.
 
-*Today:* everything under [Windows](#windows) is built, and so are the keys R (record), F2 and F9
-losing their old meaning, and letters being notes while the computer keyboard plays. The Playlist
-places, moves, copies and removes patterns; the Channel Rack window shows the steps grid it had.
+*Today:* everything under [Windows](#windows), [Patterns and transport](#patterns-and-transport) and
+[Channel Rack](#channel-rack) is built, and so are the keys R (record), F2 and F9 losing their old
+meaning, and letters being notes while the computer keyboard plays. The Playlist places, moves,
+copies and removes patterns.
 
 ## Windows
 
@@ -61,7 +62,9 @@ places, moves, copies and removes patterns; the Channel Rack window shows the st
 - Left click or drag turns steps on, right click or drag turns them off. A click on the miniature
   opens the Piano Roll on that track. The name button opens its instrument; its right-click menu
   has Piano Roll, rename and color.
-- The header has the pattern's length and the swing.
+- The header has the pattern's length and the swing, which is one for the whole project
+  (`transport.setSwing`).
+- The steps of one click or drag are one undo step (`pattern.setStep` with `gesture`).
 
 ## Piano Roll
 

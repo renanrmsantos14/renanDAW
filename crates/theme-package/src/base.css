@@ -163,6 +163,17 @@ window-switch { background-color: color-mix(in srgb, var(--panel-background), va
 button[kind="window"] { background-color: transparent; color: var(--text-secondary); }
 button[kind="window"]:hover { background-color: var(--control-background); color: var(--text-primary); }
 button[kind="window"][checked] { background-color: var(--control-activeBackground); color: var(--text-primary); }
+/* The Channel Rack. */
+button[kind="step"] { background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 11%); }
+button[kind="step-shade"] { background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 5%); }
+button[kind="step"]:hover, button[kind="step-shade"]:hover { background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 18%); }
+button[kind="light"] { background-color: transparent; color: var(--text-primary); }
+button[kind="light"]:hover { background-color: var(--control-background); }
+button[kind="channel"] { background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 6%); color: var(--text-secondary); }
+button[kind="channel"]:hover { background-color: var(--control-background); color: var(--text-primary); }
+button[kind="channel"][checked] { background-color: var(--control-activeBackground); color: var(--text-primary); }
+button[kind="notes"] { background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 4%); }
+button[kind="notes"]:hover { background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 9%); }
 list-row { color: var(--text-secondary); }
 list-row[selected] { color: var(--text-primary); }
 

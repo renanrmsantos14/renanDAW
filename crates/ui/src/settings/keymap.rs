@@ -134,16 +134,31 @@ pub struct Action {
 /// theirs, as a controller or the AI asks for them.
 pub const TOGGLE_PLAYLIST: &str = "view.togglePlaylist";
 pub const TOGGLE_CHANNEL_RACK: &str = "view.toggleChannelRack";
+pub const TOGGLE_PATTERN_MODE: &str = "view.togglePatternMode";
+pub const NEXT_PATTERN: &str = "view.nextPattern";
+pub const PREVIOUS_PATTERN: &str = "view.previousPattern";
+pub const NEW_PATTERN: &str = "view.newPattern";
+pub const RENAME_PATTERN: &str = "view.renamePattern";
 pub const TOGGLE_PIANO_ROLL: &str = "view.togglePianoRoll";
 pub const TOGGLE_MIXER: &str = "view.toggleMixer";
 /// Puts the pattern workspace's windows back where they first were.
 pub const RESET_WINDOWS: &str = "view.resetWindows";
 
-pub const WORKSPACE_ACTIONS: [&str; 5] =
-    [TOGGLE_PLAYLIST, TOGGLE_CHANNEL_RACK, TOGGLE_PIANO_ROLL, TOGGLE_MIXER, RESET_WINDOWS];
+pub const WORKSPACE_ACTIONS: [&str; 10] = [
+    TOGGLE_PLAYLIST,
+    TOGGLE_CHANNEL_RACK,
+    TOGGLE_PIANO_ROLL,
+    TOGGLE_MIXER,
+    RESET_WINDOWS,
+    TOGGLE_PATTERN_MODE,
+    NEXT_PATTERN,
+    PREVIOUS_PATTERN,
+    NEW_PATTERN,
+    RENAME_PATTERN,
+];
 
 /// Actions the window does itself or on the selection, with their labels.
-const WINDOW_ACTIONS: [(&str, &str, &str); 113] = [
+const WINDOW_ACTIONS: [(&str, &str, &str); 118] = [
     ("selection.color", "Open the selected tracks' color window", "Tracks"),
     ("file.new", "New project or open one", "File"),
     ("file.open", "Open a project", "File"),
@@ -159,6 +174,11 @@ const WINDOW_ACTIONS: [(&str, &str, &str); 113] = [
     ("view.arrangement", "Show the Arrangement view", "View"),
     (TOGGLE_PLAYLIST, "Open the Playlist window, bring it to the front, or close it", "View"),
     (TOGGLE_CHANNEL_RACK, "Open the Channel Rack window, bring it to the front, or close it", "View"),
+    (TOGGLE_PATTERN_MODE, "Switch between playing the current pattern and the song", "View"),
+    (NEXT_PATTERN, "Pick the next pattern", "View"),
+    (PREVIOUS_PATTERN, "Pick the previous pattern", "View"),
+    (NEW_PATTERN, "Make an empty pattern and pick it", "View"),
+    (RENAME_PATTERN, "Rename the current pattern in the control bar", "View"),
     (TOGGLE_PIANO_ROLL, "Open the Piano Roll window, bring it to the front, or close it", "View"),
     (TOGGLE_MIXER, "Open the Mixer window, bring it to the front, or close it", "View"),
     (RESET_WINDOWS, "Put the windows back in their first arrangement", "View"),
@@ -298,7 +318,7 @@ const IN_PIANO_ROLL_NAMESPACES: [&str; 6] = ["pianoRoll.", "file.", "edit.", "pr
 
 /// The other actions that run while the piano roll has the keyboard: the edit keys and the mute
 /// key, which act on its notes there, playback, and the window's views and panes.
-const IN_PIANO_ROLL: [&str; 32] = [
+const IN_PIANO_ROLL: [&str; 37] = [
     "selection.copy",
     "selection.cut",
     "selection.paste",
@@ -313,6 +333,11 @@ const IN_PIANO_ROLL: [&str; 32] = [
     "view.computerKeyboard",
     "view.toggle",
     TOGGLE_PLAYLIST,
+    TOGGLE_PATTERN_MODE,
+    NEXT_PATTERN,
+    PREVIOUS_PATTERN,
+    NEW_PATTERN,
+    RENAME_PATTERN,
     TOGGLE_CHANNEL_RACK,
     TOGGLE_PIANO_ROLL,
     TOGGLE_MIXER,
@@ -598,7 +623,7 @@ const PRESET_KEY: &str = "preset";
 /// The duplicate key of Draw-first, and the browser's key otherwise.
 const CTRL_B: Shortcut = Shortcut::new(Modifiers::COMMAND, Key::B);
 
-const DEFAULTS: [(&str, &[&str]); 113] = [
+const DEFAULTS: [(&str, &[&str]); 118] = [
     ("selection.color", &[]),
     ("file.new", &["Ctrl+N"]),
     ("track.addAudio", &["Ctrl+T"]),
@@ -615,6 +640,11 @@ const DEFAULTS: [(&str, &[&str]); 113] = [
     ("transport.toggleRecord", &["R"]),
     (TOGGLE_PLAYLIST, &["F5"]),
     (TOGGLE_CHANNEL_RACK, &["F6"]),
+    (TOGGLE_PATTERN_MODE, &["L"]),
+    (NEXT_PATTERN, &["Plus", "Equals"]),
+    (PREVIOUS_PATTERN, &["Minus"]),
+    (NEW_PATTERN, &["F4"]),
+    (RENAME_PATTERN, &["F2"]),
     (TOGGLE_PIANO_ROLL, &["F7"]),
     (TOGGLE_MIXER, &["F9"]),
     (RESET_WINDOWS, &["Ctrl+Shift+H"]),

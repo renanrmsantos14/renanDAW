@@ -177,7 +177,7 @@ impl App {
             }
             _ if has_project && keymap::WORKSPACE_ACTIONS.contains(&id) => {
                 if self.close_settings() {
-                    self.workspace_action(id);
+                    self.workspace_action(id, actions);
                 }
             }
             "view.sampleMapWindow" => self.toggle_map_window(),

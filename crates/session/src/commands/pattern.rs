@@ -67,6 +67,7 @@ pub(super) static COMMANDS: &[CommandSpec] = &[
             param("on", ParamType::Bool, "true puts a note there beside those of other keys, false clears the step"),
             optional("key", ParamType::Integer, "the MIDI key (default 60)"),
             optional("velocity", ParamType::Number, "0 … 1 (default 0.8)"),
+            crate::commands::GESTURE,
         ],
         CommandKind::EDIT,
         set_step,

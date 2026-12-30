@@ -48,6 +48,7 @@ mod span;
 mod state;
 mod toolbar;
 
+pub(crate) use self::clip::piano_clip_from;
 pub use self::clip::*;
 use self::context_menu::{MenuAt, MenuCx, RightClick};
 #[cfg(test)]

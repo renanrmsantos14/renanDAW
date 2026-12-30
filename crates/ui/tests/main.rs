@@ -24,6 +24,7 @@ mod meters;
 mod mixer_strip;
 mod mixer_view;
 mod open_recent;
+mod pattern_workspace;
 mod piano_roll;
 mod piano_roll_elements;
 mod piano_roll_fixes;

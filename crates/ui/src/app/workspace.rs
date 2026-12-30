@@ -55,6 +55,8 @@ pub(super) struct Workspace {
     full_view: Option<View>,
     /// Whether the detail area was open in the full views.
     detail_before: bool,
+    /// The pattern worked on.
+    pub(super) patterns: super::pattern_bar::PatternFocus,
 }
 
 /// The layer of the window at `slot`, counted from the back, in the set of layers `set`.
@@ -180,9 +182,19 @@ impl App {
     }
 
     /// Runs one of the workspace's own keys ([`crate::settings::keymap::WORKSPACE_ACTIONS`]).
-    pub(super) fn workspace_action(&mut self, action: &str) {
+    pub(super) fn workspace_action(&mut self, action: &str, actions: &mut Vec<Action>) {
         use crate::settings::keymap as keys;
         self.close_large_map();
+        // The pattern's keys do nothing outside the workspace.
+        let patterns = self.in_workspace();
+        match action {
+            keys::TOGGLE_PATTERN_MODE if patterns => self.toggle_pattern_mode(actions),
+            keys::NEXT_PATTERN if patterns => self.step_pattern(1),
+            keys::PREVIOUS_PATTERN if patterns => self.step_pattern(-1),
+            keys::NEW_PATTERN if patterns => actions.extend(self.new_pattern_action()),
+            keys::RENAME_PATTERN if patterns => self.rename_current_pattern(),
+            _ => {}
+        }
         if action == keys::RESET_WINDOWS {
             self.reset_windows();
         } else if let Some(kind) = WindowKind::ALL.into_iter().find(|kind| toggle_action(*kind) == action) {
@@ -392,9 +404,15 @@ impl App {
 
     /// The channel the Piano Roll edits.
     fn window_subject(&self, kind: WindowKind) -> Option<String> {
-        let clip = self.shown_clip().filter(|_| kind == WindowKind::PianoRoll)?;
-        self.piano_clip(Some(clip))?;
-        Some(self.session()?.project().shown_track_name(clip.track()))
+        if kind != WindowKind::PianoRoll {
+            return None;
+        }
+        self.piano_target()?;
+        let track = match self.shown_clip() {
+            Some(clip) => clip.track(),
+            None => self.pattern_channel()?.1,
+        };
+        Some(self.session()?.project().shown_track_name(track))
     }
 
     /// The strips along a window's edges and corners that resize it, over what it shows.
@@ -540,19 +558,14 @@ impl App {
         let area = ui.max_rect().shrink(12.0);
         let Some(project) = self.session().map(|s| s.project()) else { return };
         if !project.contents.iter().any(|content| content.is_pattern()) {
-            let tracks: Vec<u32> = project
-                .tracks
-                .iter()
-                .filter(|t| project.arrangement.lanes.iter().any(|lane| lane.track == Some(t.id)))
-                .map(|t| t.id.0)
-                .collect();
             let room = area.with_max_y(area.bottom() - 40.0);
             empty_state(ui, room, "No patterns yet", "A pattern holds the steps and notes of its channels");
             let at = Rect::from_center_size(room.center() + vec2(0.0, 40.0), vec2(120.0, 28.0));
+            let new = self.new_pattern_action();
             ui.scope_builder(UiBuilder::new().max_rect(at), |ui| {
                 ui.vertical_centered(|ui| {
                     if crate::kit::controls::button(ui, "New pattern").clicked() {
-                        actions.push(Action::new("pattern.create", json!({ "tracks": tracks })));
+                        actions.extend(new);
                     }
                 });
             });
@@ -565,18 +578,18 @@ impl App {
     /// The Piano Roll window's contents: the notes of the clip picked in the Playlist.
     fn piano_window(&mut self, ui: &mut Ui, area: Rect, actions: &mut Vec<Action>) {
         let clip = self.shown_clip();
-        let Some((mut piano, clip)) = self.piano_clip(clip).zip(clip) else {
+        let Some(mut piano) = self.piano_target() else {
             actions.extend(self.piano_roll.stop_audition());
             actions.extend(self.piano_roll.settle_on_hide());
             self.piano_roll.hide();
             if clip.is_some() {
                 empty_state(ui, area, "This clip is audio", "Double-click it in the Arrangement to edit it");
             } else {
-                empty_state(ui, area, "No pattern is open", "Double-click a pattern in the Playlist to edit its notes");
+                empty_state(ui, area, "No pattern is open", "Press F4 to make one");
             }
             return;
         };
-        if let Some(session) = self.session() {
+        if let Some((session, clip)) = self.session().zip(clip) {
             piano.ghosts = piano_roll_ghosts::ghosts(session.project(), clip, self.piano_roll.ghost_source);
         }
         let keymap = self.keymap.clone();

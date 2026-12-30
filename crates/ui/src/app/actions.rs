@@ -125,7 +125,7 @@ impl App {
             "view.toggle" => {
                 self.toggle_view();
             }
-            _ if crate::settings::keymap::WORKSPACE_ACTIONS.contains(&action) => self.workspace_action(action),
+            _ if crate::settings::keymap::WORKSPACE_ACTIONS.contains(&action) => self.workspace_action(action, actions),
             "view.session" => {
                 self.show_view(View::Session, false);
                 self.close_large_map();
