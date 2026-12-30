@@ -22,6 +22,9 @@ pub(crate) struct Transport {
     /// The play start marker, in beats: where the transport starts and, while stopped, the
     /// playhead (`docs/spec/arrangement-editing.md` › Play position).
     pub(crate) start_beat: f64,
+    /// The play start marker the arrangement had when Pattern mode began, which it gets back
+    /// after it (`pattern_mode.rs`).
+    pub(crate) song_start: f64,
     pub(crate) running: bool,
     /// The transport started or jumped: the notes that span the playhead start on the next
     /// frame, as if their beginning were there (`docs/spec/arrangement-editing.md` › Play
@@ -45,6 +48,7 @@ impl Transport {
             origin: 0,
             time_at_origin: 0,
             start_beat: 0.0,
+            song_start: 0.0,
             running,
             chase: false,
             start_waiting: None,
@@ -222,7 +226,7 @@ impl Renderer {
         self.transport.start_beat = if !self.transport.running {
             0.0
         } else if here {
-            self.playhead_beat().clamp(0.0, MAX_START_BEAT)
+            self.beat_in_pattern(self.playhead_beat().clamp(0.0, MAX_START_BEAT))
         } else {
             self.transport.start_beat
         };
@@ -258,7 +262,7 @@ impl Renderer {
             return;
         }
         if self.transport.running {
-            self.transport.start_beat = beat.clamp(0.0, MAX_START_BEAT);
+            self.transport.start_beat = self.beat_in_pattern(beat.clamp(0.0, MAX_START_BEAT));
         } else {
             self.set_position(beat);
         }
@@ -309,7 +313,7 @@ impl Renderer {
             return;
         }
         self.start_target = None;
-        self.transport.start_beat = beat.clamp(0.0, MAX_START_BEAT);
+        self.transport.start_beat = self.beat_in_pattern(beat.clamp(0.0, MAX_START_BEAT));
         if !self.transport.running {
             self.graph.ahead.move_to(self.start_frame());
             self.stretch_fresh = true;

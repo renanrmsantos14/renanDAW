@@ -32,6 +32,9 @@ pub(crate) struct Graph {
     /// into frames through the tempo map as it plays, so the loop keeps its beats when the
     /// tempo changes.
     pub(crate) loop_beats: Option<(f64, f64)>,
+    /// The pattern it plays in place of the arrangement (Pattern mode); its loop region is the
+    /// pattern then. Set by the controller: every other graph plays the arrangement.
+    pub(crate) pattern: Option<crate::pattern_mode::PatternLoop>,
     /// Device chains of the tracks that have devices (ADR 0004).
     pub(crate) chains: Vec<Chain>,
     /// The source render's capture, when the graph was built for one ([`RenderOptions::source`]).
@@ -394,6 +397,7 @@ impl Graph {
             launcher,
             tempo,
             loop_beats: project.transport.looping().map(|r| (r.start, r.end)),
+            pattern: None,
             routes: project
                 .tracks
                 .iter()

@@ -158,6 +158,8 @@ pub(crate) struct Updater {
     /// What makes the devices of every graph built (#1147).
     devices: crate::Devices,
     sample_rate: u32,
+    /// The pattern the graphs play in place of the arrangement (`pattern_mode.rs`).
+    pub(crate) pattern: Option<renandaw_model::ContentId>,
     stretch: Option<StretchThread>,
     params: Producer<ParamChange>,
     param_seq: u64,
@@ -255,6 +257,7 @@ impl Renderer {
             frozen: self.frozen.clone(),
             devices: Arc::clone(&self.devices),
             sample_rate: self.sample_rate,
+            pattern: None,
             stretch: None,
             params,
             param_seq: 0,
@@ -624,7 +627,9 @@ impl Renderer {
         let time = self.time();
         // Cursors into the new lists: what has started by now has been handled.
         self.next_event = self.graph.events.partition_point(|e| e.start < time);
-        if self.transport.running {
+        // Between a pattern and the arrangement playback jumps (below), and the jump chases.
+        let same_song = old.pattern.map(|p| p.content) == self.graph.pattern.map(|p| p.content);
+        if self.transport.running && same_song {
             self.follow_arranged_notes(time);
         }
         self.next_audio = self.graph.audio_events.partition_point(|a| a.event.start < time);
@@ -674,9 +679,14 @@ impl Renderer {
             }
             self.stretch_fresh = true;
         }
-        self.path_fades(&old, old_time, time);
+        if same_song {
+            self.path_fades(&old, old_time, time);
+        }
         self.carry_envelopes(&old, envelope_seq, time);
-        self.glide_envelopes(&old, old_time, time);
+        if same_song {
+            self.glide_envelopes(&old, old_time, time);
+        }
+        self.follow_pattern(old.pattern);
         self.swap.held = Some(old);
         self.receive_swap();
     }
@@ -992,6 +1002,8 @@ impl Controller {
             processors: HashMap::new(),
             carried: false,
         };
+        let pattern = updater.pattern.and_then(|content| crate::pattern_mode::pattern_project(project, content));
+        let project = pattern.as_ref().map_or(project, |(project, _)| project);
         let mut graph = Graph::build(
             project,
             &updater.audio,
@@ -1003,6 +1015,7 @@ impl Controller {
             &updater.frozen,
         )
         .map_err(crate::ControlError::Build)?;
+        graph.pattern = pattern.as_ref().map(|(_, pattern)| *pattern);
         crate::build_report::add(&format!("old graphs dropped {:.1} ms", collect_took.as_secs_f64() * 1000.0));
         let sent = Arc::clone(&graph.tempo);
         updater.live_volumes = live_volumes(&graph);
@@ -1157,6 +1170,10 @@ impl Controller {
         index: usize,
         clip: &renandaw_model::Clip,
     ) -> Result<(), crate::ControlError> {
+        // The graph's one clip is the pattern's, not the arrangement's at that place.
+        if self.updater.pattern.is_some() {
+            return Err(crate::ControlError::NeedsGraph("clip envelopes in Pattern mode"));
+        }
         let updater = &mut self.updater;
         updater.collect();
         let envelope = crate::audio::Envelope::of(clip, &crate::tempo::TempoClock::of(&updater.tempo));

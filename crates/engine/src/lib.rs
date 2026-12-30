@@ -89,6 +89,7 @@ mod modulation;
 mod modulation_tests;
 #[cfg(test)]
 mod node_tests;
+mod pattern_mode;
 #[cfg(test)]
 mod pdc_tests;
 mod plugin;
