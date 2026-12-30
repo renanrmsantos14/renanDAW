@@ -233,14 +233,15 @@ fn no_hold_point_after_a_slope_without_a_change_or_without_room() {
 }
 
 #[test]
-fn a_note_without_a_bend_is_a_straight_band_while_bends_are_drawn_bent() {
+fn a_note_without_a_bend_fills_its_row_while_bends_are_drawn_bent() {
     let note = Note::new(0.0, 1.0, 60, 0.8);
     let clip = crate::detail::piano_roll::tests::clip_with(vec![note.clone()]);
     let mut layout = layout(&clip, &PianoRollState::default());
     assert!(band_line(&layout, &note, &[]).is_empty(), "drawn as lines: a block");
     layout.bent = true;
-    let rect = layout.note_rect(&note);
-    assert_eq!(band_line(&layout, &note, &[]), vec![rect.left_center(), rect.right_center()]);
+    assert!(band_line(&layout, &note, &[]).is_empty(), "no bend: still a block");
+    let curve = [ExpressionPoint::new(0.0, 0.0), ExpressionPoint::new(1.0, 2.0)];
+    assert!(band_line(&layout, &note, &curve).len() > 1, "a curve is drawn as a band");
 }
 
 #[test]

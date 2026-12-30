@@ -69,12 +69,21 @@ meaning, and letters being notes while the computer keyboard plays. Everything u
 ## Piano Roll
 
 - A window of its own: title with a track menu (tracks holding notes are marked), tools, keyboard,
-  grid, and a lane below for velocity, pan and the other note properties.
+  grid, and a lane below for velocity and the other note properties.
 - Draw: left click adds a note as long as the last one touched, a drag moves it, its right edge
-  resizes it, right click deletes. Ctrl+drag selects. Alt+wheel over a note changes its property.
+  resizes it, right click deletes. Ctrl+drag selects. Alt+wheel over a note changes its velocity, or its release
+  velocity while that lane shows alone: of the selected notes when the note is one of them; one turn
+  is one undo step, sent when Alt is let go or the pointer leaves the note. With Zoom, a click
+  zooms in twice, a drag zooms to the stretch and right click shows the whole length. A faint note
+  of another track of the pattern, double-clicked with the right button, opens that track.
 - Tools: Draw P, Paint B, Delete D, Mute T, Slice C, Select E, Zoom Z.
 - The other tracks' notes of the same pattern show faintly, and the scale is highlighted. Every
   function of today's editor stays.
+- The tools sit in the window's title bar; in a narrower window they, and then the other controls,
+  move into menus. The lane's chooser sits at its left: velocity, release velocity, slide and
+  pressure (a note has no pan).
+- A pattern never placed in the Playlist takes every note edit; the loop, crop and split controls,
+  which act on a placed clip, are hidden or grayed there.
 
 ## Playlist
 
@@ -105,10 +114,21 @@ meaning, and letters being notes while the computer keyboard plays. Everything u
 
 - Main first, then one strip per track, scrolled sideways; the selected strip's effects are in a
   panel at the right.
-- Strips fill the window's height: name and color, meter beside the fader, pan, mute, solo, arm,
-  and a switch for its send to the selected strip's target. Right click on mute solos.
+- Strips fill the window's height: name and color, meter beside the fader with its dB scale and the
+  held peak, pan, mute, solo, arm, and a switch for its send to the selected strip's target. The
+  meter takes the track's color. Right click on mute solos; a double click on a fader, pan or knob
+  puts its default back.
+- A send that is on keeps its switch beside its knob, so it can be switched off. Main and group
+  strips switch the selected track's output instead.
+- Cue and the A/B crossfader have a row of their own; a strip too low for it offers them in its
+  right-click menu. Main has the metronome in that place.
+- With I/O open in a low window, the audio input block gives way to the fader. A window too short
+  for that drops the I/O section, and a row that would lie over a strip's name is left out.
+- No send or output switch is offered for a route that would make a loop.
 - The effects panel lists the devices in order: on/off light, name (opens it), and a mix knob for
-  a device that has a mix parameter. A drag reorders; the last row adds one.
+  a device that has a mix parameter. A drag reorders (a line shows where it lands); under the
+  pointer a row has a cross that removes it, hidden while a device is carried; a right click offers
+  Open, Move up, Move down and Remove; the last row adds one.
 
 ## Commands
 

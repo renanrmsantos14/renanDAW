@@ -22,13 +22,13 @@ Comportamento completo: [`docs/spec/ui-pattern-workspace.md`](../../spec/ui-patt
 | C2 | Mover, redimensionar e fechar janelas, reabrir o app → tudo volta onde estava; Ctrl+Shift+H restaura | passou | app fechado e reaberto, prints; `crates/ui/tests/workspace.rs` |
 | C3 | Trocar Pattern/Song (L) → toca só o pattern escolhido em loop, ou a Playlist | em andamento | motor, comando e tela com teste; falta ouvir num computador com som |
 | C4 | F4, F2, + e − → cria, renomeia e troca o pattern, sem abrir menu | passou | app aberto, print; `crates/ui/tests/pattern_workspace.rs` |
-| C14 | Criar pattern com F4 e abrir com F7, sem colocar na Playlist → desenha e ouve as notas | pendente | — |
+| C14 | Criar pattern com F4 e abrir com F7, sem colocar na Playlist → desenha e ouve as notas | passou | app aberto (Xvfb): F4, F7, desenhar e tocar; a saída de áudio gravada deixa de ser silêncio; ninguém ouviu em caixa de som |
 | C5 | Clicar passos no Channel Rack → esquerdo liga, direito desliga, arrastar pinta | passou | `crates/ui/tests/pattern_workspace.rs` |
-| C6 | Desenhar no Piano Roll → esquerdo cria com o último comprimento, borda estica, direito apaga | pendente | — |
-| C7 | Piano Roll aberto em janela própria → grade e velocity inteiros; notas das outras faixas ao fundo; nenhuma função atual some | pendente | — |
+| C6 | Desenhar no Piano Roll → esquerdo cria com o último comprimento, borda estica, direito apaga | passou | app aberto (Xvfb): desenhar, esticar pela borda, apagar arrastando com o direito, um Ctrl+Z por gesto; `crates/ui/tests/piano_roll_window.rs` |
+| C7 | Piano Roll aberto em janela própria → grade e velocity inteiros; notas das outras faixas ao fundo; nenhuma função atual some | passou | app aberto (Xvfb), prints em 1440x900 e maximizada; `cargo test -p renandaw-ui --test main piano_roll` |
 | C8 | Na Playlist, pintar, cortar, deslizar, mutar, selecionar e apagar patterns → muda e soa igual ao que se vê; um desfazer por gesto | em andamento | gestos feitos no app aberto, um desfazer por gesto, prints; `crates/ui/tests/window/playlist_tools.rs`; falta ouvir num computador com som |
 | C9 | Duplo clique num pattern da Playlist → abre no Piano Roll | passou | duplo clique no app aberto, print; `crates/ui/tests/window/playlist.rs` |
-| C10 | Abrir o Mixer → faixas usam a altura toda, cor da faixa visível, efeitos da selecionada à direita | pendente | — |
+| C10 | Abrir o Mixer → faixas usam a altura toda, cor da faixa visível, efeitos da selecionada à direita | passou | app no Xvfb com `demo/demo.renandaw`; `tests/mixer_view.rs`; skill `verificar-mixer` |
 | C11 | Olhar as quatro telas → visual do protótipo aprovado: grafite neutro, divisória fina, cabeçalho numa linha, cor vinda do conteúdo | em andamento | — |
 | C12 | Miniatura das quatro telas → ninguém confunde com outro produto | em andamento | — |
 | C13 | IA usar um comando atual → mesmo nome, mesmo resultado, mesma confirmação | pendente | — |

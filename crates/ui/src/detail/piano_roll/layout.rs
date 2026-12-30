@@ -226,6 +226,7 @@ pub(super) fn cursor_for(tool: Tool) -> Option<CursorIcon> {
     match tool {
         Tool::Select => None,
         Tool::Draw | Tool::Paint | Tool::Erase | Tool::Slice | Tool::Mute => Some(CursorIcon::None),
+        Tool::Zoom => Some(CursorIcon::ZoomIn),
     }
 }
 
@@ -241,7 +242,7 @@ pub(super) fn tool_pointer(tool: Tool) -> Option<(IconButton, Vec2)> {
         Tool::Erase => Some((IconButton::Erase, Vec2::new(0.153, 0.847))),
         Tool::Slice => Some((IconButton::Slice, Vec2::new(0.164, 0.093))),
         Tool::Mute => Some((IconButton::Mute, Vec2::splat(0.5))),
-        Tool::Select => None,
+        Tool::Select | Tool::Zoom => None,
     }
 }
 
@@ -389,7 +390,9 @@ pub(super) fn scroll_and_zoom_by_hand(ui: &Ui, state: &mut PianoRollState, area:
             state.key_height = (state.key_height * factor).clamp(KEY_HEIGHT_RANGE.0, KEY_HEIGHT_RANGE.1);
             state.scroll.y = key * state.key_height - (pointer.y - grid.top());
         };
-        if inputs.alt && zoom == 1.0 {
+        if inputs.alt && zoom == 1.0 && state.hover_note.is_some() {
+            // Over a note Alt and the wheel change its value ([`super::wheel`]).
+        } else if inputs.alt && zoom == 1.0 {
             // Alt (Option on macOS) and the wheel; some systems turn it into a sideways scroll,
             // so either axis zooms.
             let steps = if wheel.y == 0.0 { wheel.x } else { wheel.y };

@@ -64,7 +64,7 @@ fn notes(h: &Harness<'static, App>) -> Vec<Note> {
 
 /// Chooses a piano roll tool from its toolbar by its name; its label is the name and its key.
 fn tool(h: &mut Harness<'static, App>, name: &str) {
-    let label = ["1", "2", "3", "4", "5", "6"]
+    let label = ["E", "P", "B", "D", "C", "T", "Z"]
         .iter()
         .map(|key| format!("{name} ({key})"))
         .find(|label| h.query_by_label(label).is_some())

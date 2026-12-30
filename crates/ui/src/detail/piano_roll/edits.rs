@@ -18,6 +18,14 @@ pub(super) fn single_click(
 ) {
     let clip = gesture.clip;
     match (over, state.tool) {
+        // The Zoom tool: twice as close, the time under the pointer staying there.
+        (_, Tool::Zoom) => {
+            let at = gesture.layout.beat_at(pos.x);
+            let left = gesture.layout.beat_at(gesture.layout.grid.left());
+            let shown = f64::from(gesture.layout.grid.width() / gesture.layout.beat_width);
+            let start = at - (at - left) / 2.0;
+            state.zoom_to(start, start + shown / 2.0);
+        }
         (Some(index), Tool::Erase) => gesture.delete_note(state, actions, index),
         // A click with Mute mutes the note, or unmutes it when it is already muted: one
         // `note.setMuted`, one undo step (› Muting).
@@ -99,6 +107,7 @@ pub(super) fn second_click(
         // The first click already erased or muted the note: the second adds nothing, so a
         // double-click is one note and one undo step.
         (Tool::Erase | Tool::Mute, _) => {}
+        (Tool::Zoom, _) => single_click(gesture, state, actions, over, pos, inputs, workflow),
         // The first click added a note: the second selects it and never deletes it.
         (_, Some(index)) if added.is_some() => state.selected = BTreeSet::from([index]),
         (_, None) if added.is_some() => {}
@@ -216,7 +225,7 @@ pub(super) fn effect(
             Effect::Velocity(gestures::velocity_by(*from, now, clip.notes.get(*grabbed)))
         }
         Gesture::VelocityLine { from } => gestures::velocity_line(layout, &clip.notes, *from, now),
-        Gesture::Select { from, .. } => Effect::Select(Rect::from_two_pos(*from, now)),
+        Gesture::Select { from, .. } | Gesture::Zoom { from } => Effect::Select(Rect::from_two_pos(*from, now)),
         Gesture::Velocity { grabbed, .. } => {
             // The grabbed bar follows the pointer's height; the other selected notes change by
             // the same amount (each kept within 1 to 127 by the command).
@@ -442,6 +451,9 @@ pub(super) fn commit(
             params["notes"] = json!(state.muting.iter().collect::<Vec<_>>());
             params["muted"] = json!(state.mute_target);
             actions.push(Action::new("note.setMuted", params));
+        }
+        (Gesture::Zoom { .. }, Effect::Select(rect)) if rect.width() > 4.0 => {
+            state.zoom_to(layout.beat_at(rect.left()), layout.beat_at(rect.right()));
         }
         (Gesture::Select { add, .. }, Effect::Select(rect)) => {
             let kept = if *add { state.span_shown(clip) } else { None };

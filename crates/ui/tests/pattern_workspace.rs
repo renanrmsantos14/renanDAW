@@ -307,6 +307,8 @@ fn a_pattern_never_placed_has_no_scale_to_fold_to() {
     let mut h = rack();
     press(&mut h, Key::F7);
     let fold = h.state().piano_roll().fold;
+    // The window's header keeps the row toggles in its More menu.
+    click(&mut h, "More");
     click(&mut h, "Scale");
     assert_eq!(h.state().piano_roll().fold, fold, "nothing to fold to, and no fold left for the next clip");
     assert!(project(&h).contents.iter().all(|c| c.scale.is_none()));

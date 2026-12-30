@@ -11,6 +11,9 @@
 
 use egui::{Align2, Context, CursorIcon, LayerId, Order, Sense, Stroke, StrokeKind, UiBuilder, pos2, vec2};
 
+use egui::Color32;
+use renandaw_engine::model::{ContentId, LaneData};
+
 use super::*;
 use crate::detail::piano_roll_ghosts;
 use crate::kit::element::{self, Checked};
@@ -60,6 +63,30 @@ pub(super) struct Workspace {
     detail_before: bool,
     /// The pattern worked on.
     pub(super) patterns: super::pattern_bar::PatternFocus,
+}
+
+/// A title bar narrower than this leaves the Piano Roll's title out.
+const NAMED_TITLE: f32 = 560.0;
+
+/// The widest a pattern's or track's name is shown in the title bar.
+const NAME_MAX: f32 = 140.0;
+
+/// The room the names leave the Piano Roll's title bar for its narrowest toolbar: the tool menu,
+/// More and the grid value.
+const TOOLS_LEAST: f32 = 160.0;
+
+struct Heading {
+    content: ContentId,
+    track: TrackId,
+    name: String,
+    color: Color32,
+    tracks: Vec<HeadingTrack>,
+}
+
+struct HeadingTrack {
+    id: TrackId,
+    name: String,
+    notes: bool,
 }
 
 /// The layer of the window at `slot`, counted from the back, in the set of layers `set`.
@@ -164,9 +191,8 @@ impl App {
     fn activate_window(&mut self, kind: Option<WindowKind>) {
         self.workspace.active = kind;
         self.shown = if kind == Some(WindowKind::Mixer) { View::Session } else { View::Arrangement };
-        if kind != Some(WindowKind::PianoRoll) {
-            self.piano_roll.focused = false;
-        }
+        // The Piano Roll in use has the keyboard, so its letters pick tools without a click first.
+        self.piano_roll.focused = kind == Some(WindowKind::PianoRoll);
     }
 
     /// Shows the workspace with `kind` open, in front and in use.
@@ -238,6 +264,7 @@ impl App {
         if !self.window_open(WindowKind::PianoRoll) {
             actions.extend(self.piano_roll.stop_audition());
             actions.extend(self.piano_roll.settle_on_hide());
+            actions.extend(self.piano_roll.take_wheel_edit());
             self.piano_roll.hide();
             self.piano_roll.focused = false;
         }
@@ -395,17 +422,24 @@ impl App {
 
         let font = super::pattern_bar::label_font(ui);
         let room = Rect::from_min_max(pos2(bar.left() + 12.0, bar.top()), pos2(right - 4.0, bar.bottom()));
-        widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, title, font.clone(), el.color());
-        let named = widgets::text_width(ui, title, font.clone()) + 12.0;
-        self.workspace.header_slot = Some(room.with_min_x(room.left() + named));
-        // What the window shows, beside its name.
-        if let Some(what) = self.window_subject(kind) {
-            let left = room.left() + widgets::text_width(ui, title, font) + 10.0;
-            let ink = element::LABEL.attribute("kind", "caption").look().color();
-            let room = room.with_min_x(left);
-            if room.width() > 24.0 {
-                widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, &what, theme::ui_font(theme::TEXT), ink);
+        if kind == WindowKind::PianoRoll {
+            self.workspace.header_slot = None;
+            // Short of room, the pattern's name says what the window is.
+            let mut left = room.left();
+            let shown = self.piano_target().map(|piano| piano.color);
+            if room.width() >= NAMED_TITLE || shown.is_none() {
+                widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, title, font.clone(), el.color());
+                left += widgets::text_width(ui, title, font) + 12.0;
             }
+            if let Some(color) = shown {
+                let after = self.piano_heading(ui, id, room.with_min_x(left), color);
+                let slot = Rect::from_min_max(pos2(after, bar.top()), pos2(room.right(), bar.bottom() - 1.0));
+                self.workspace.header_slot = slot.is_positive().then_some(slot);
+            }
+        } else {
+            widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, title, font.clone(), el.color());
+            let named = widgets::text_width(ui, title, font) + 12.0;
+            self.workspace.header_slot = Some(room.with_min_x(room.left() + named));
         }
 
         if close.clicked() {
@@ -418,17 +452,100 @@ impl App {
         }
     }
 
-    /// The channel the Piano Roll edits.
-    fn window_subject(&self, kind: WindowKind) -> Option<String> {
-        if kind != WindowKind::PianoRoll {
-            return None;
+    /// The pattern or clip the Piano Roll edits, with its color (`color` when it is no pattern),
+    /// and the menu of its tracks, in `room`; the tracks holding notes are marked. Returns where they end.
+    fn piano_heading(&mut self, ui: &mut Ui, id: Id, room: Rect, color: Color32) -> f32 {
+        let Some(heading) = self.piano_heading_of(color) else { return room.left() };
+        let mut x = room.left();
+        let font = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
+        let swatch = Rect::from_center_size(pos2(x + 5.0, room.center().y), Vec2::splat(10.0));
+        if swatch.right() > room.right() {
+            return x;
         }
-        self.piano_target()?;
-        let track = match self.shown_clip() {
-            Some(clip) => clip.track(),
-            None => self.pattern_channel()?.1,
-        };
-        Some(self.session()?.project().shown_track_name(track))
+        ui.painter().rect_filled(swatch, 3.0, heading.color);
+        x = swatch.right() + 7.0;
+        let Some(track) = heading.tracks.iter().find(|t| t.id == heading.track) else { return x };
+        let track_font = theme::ui_font(theme::TEXT);
+        let mut wide = widgets::text_width(ui, &heading.name, font.clone()).min(NAME_MAX);
+        let mut word = widgets::text_width(ui, &track.name, track_font.clone()).min(NAME_MAX);
+        // Long names give way to the tools, each keeping up to half of what is left.
+        let both = (room.right() - TOOLS_LEAST - x - (10.0 + 30.0 + 8.0)).max(0.0);
+        if wide + word > both {
+            wide = wide.min((both / 2.0).max(both - word));
+            word = word.min(both - wide);
+        }
+        if wide > 0.0 {
+            let at = Rect::from_min_max(pos2(x, room.top()), pos2(x + wide, room.bottom()));
+            let ink = element::LABEL.look().color();
+            widgets::text_in(ui.painter(), at, Align2::LEFT_CENTER, &heading.name, font, ink);
+            ui.interact(at, id.with("pattern"), Sense::hover()).widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Label, true, format!("Piano roll pattern {}", heading.name))
+            });
+            x = at.right() + 10.0;
+        }
+        let at = Rect::from_min_size(pos2(x, room.center().y - 13.0), vec2(word + 30.0, 26.0));
+        if at.right() > room.right() {
+            return x;
+        }
+        let label = format!("Piano roll track: {}", track.name);
+        let response = widgets::button_area(ui, at, id.with("track"), &label);
+        let button = element::BUTTON.attribute("kind", "window-tool").response(&response).enter();
+        let ink = widgets::hover_face(ui, ui.painter(), at, &button, &response, false, 6.0);
+        let words = Rect::from_min_max(pos2(at.left() + 8.0, at.top()), pos2(at.left() + 8.0 + word, at.bottom()));
+        widgets::text_in(ui.painter(), words, Align2::LEFT_CENTER, &track.name, track_font, ink);
+        crate::detail::piano_roll::chevron(ui.painter(), pos2(at.right() - 11.0, at.center().y), ink);
+        let mut picked = None;
+        egui::Popup::menu(&response).show(|ui| {
+            for entry in &heading.tracks {
+                let name = format!("Edit track {}", entry.name);
+                let item = crate::kit::menu::Entry::new(&entry.name)
+                    .chosen(entry.id == heading.track)
+                    .marked(entry.notes)
+                    .named(&name)
+                    .compact();
+                if item.show(ui).clicked() {
+                    picked = Some(entry.id);
+                    ui.close();
+                }
+            }
+        });
+        response.on_hover_text("The track whose notes are edited; a dot marks the tracks holding notes");
+        if let Some(track) = picked.filter(|t| *t != heading.track) {
+            self.workspace.patterns.picked = Some(heading.content);
+            self.pick_channel(track);
+            self.piano_roll.focused = true;
+        }
+        at.right() + 8.0
+    }
+
+    /// What [`App::piano_heading`] shows.
+    fn piano_heading_of(&self, color: Color32) -> Option<Heading> {
+        let (content, track) = self.piano_content()?;
+        let project = self.session()?.project();
+        let of = project.content(content)?;
+        let color = super::pattern_bar::pattern_tint(project, content).unwrap_or(color);
+        let noted = |lane: &LaneData| !matches!(lane, LaneData::Notes(notes) if notes.is_empty());
+        let mut tracks: Vec<HeadingTrack> = of
+            .lanes
+            .iter()
+            .filter_map(|lane| Some((lane.target?, noted(&lane.data))))
+            .map(|(id, notes)| HeadingTrack { id, name: project.shown_track_name(id), notes })
+            .collect();
+        if !tracks.iter().any(|t| t.id == track) {
+            tracks.insert(0, HeadingTrack { id: track, name: project.shown_track_name(track), notes: false });
+        }
+        Some(Heading { content, track, name: of.name.clone(), color, tracks })
+    }
+
+    /// The content and track the Piano Roll edits.
+    fn piano_content(&self) -> Option<(ContentId, TrackId)> {
+        match self.shown_clip() {
+            Some(clip) => {
+                let project = self.session()?.project();
+                Some((piano_roll_ghosts::clip_at(project, clip)?.content, clip.track()))
+            }
+            None => self.pattern_channel(),
+        }
     }
 
     /// The strips along a window's edges and corners that resize it, over what it shows.
@@ -594,9 +711,12 @@ impl App {
     /// The Piano Roll window's contents: [`App::piano_target`].
     fn piano_window(&mut self, ui: &mut Ui, area: Rect, actions: &mut Vec<Action>) {
         let clip = self.shown_clip();
+        let header = self.workspace.header_slot.take();
+        self.piano_roll.set_window(true);
         let Some(mut piano) = self.piano_target() else {
             actions.extend(self.piano_roll.stop_audition());
             actions.extend(self.piano_roll.settle_on_hide());
+            actions.extend(self.piano_roll.take_wheel_edit());
             self.piano_roll.hide();
             if clip.is_some() {
                 empty_state(ui, area, "This clip is audio", "Double-click it in the Arrangement to edit it");
@@ -605,8 +725,19 @@ impl App {
             }
             return;
         };
-        if let Some((session, clip)) = self.session().zip(clip) {
-            piano.ghosts = piano_roll_ghosts::ghosts(session.project(), clip, self.piano_roll.ghost_source);
+        if let Some(session) = self.session() {
+            if let Some(clip) = clip {
+                piano.ghosts = piano_roll_ghosts::ghosts(session.project(), clip, self.piano_roll.ghost_source);
+            } else if let Some((content, track)) = self.pattern_channel() {
+                let source = self.piano_roll.ghost_source;
+                piano.ghosts = piano_roll_ghosts::pattern_ghosts(session.project(), content, track, source);
+            }
+        }
+        // A pattern has its own color in every window.
+        if let Some((session, (content, _))) = self.session().zip(self.piano_content())
+            && let Some(color) = super::pattern_bar::pattern_tint(session.project(), content)
+        {
+            piano.color = color;
         }
         let keymap = self.keymap.clone();
         let copied = self.session().and_then(Session::copied_notes);
@@ -617,12 +748,26 @@ impl App {
             copied,
             playhead: monitor.as_ref().filter(|m| m.running()).map(|m| m.beat()),
             start_marker: monitor.as_ref().map(|m| m.start_beat()),
-            seeks: true,
+            seeks: clip.is_some(),
+            header,
         };
         let editor = element::CLIP_EDITOR.enter();
         let mut styled_ui = editor.ui(ui);
         let ui = &mut *styled_ui;
         let had_keys = self.piano_roll.focused;
+        let mut area = area;
+        // The note tools, when shown, beside the editor.
+        let beside = crate::detail::detail_view::window_tools_width();
+        if self.piano_roll.tools_open && area.width() >= beside * 2.0 {
+            let selected = self.piano_roll.acting().clone();
+            let span = self.piano_roll.span_end().is_some();
+            let tools = crate::detail::midi_tools::Tools::of(&piano, &selected, span);
+            let part = area.with_min_x(area.right() - beside);
+            area.max.x = part.left();
+            let midi =
+                crate::detail::detail_view::MidiTools { tools: &tools, state: &mut self.piano_roll, show_tools: true };
+            crate::detail::detail_view::window_tools(ui, part, midi, actions);
+        }
         piano_roll::show(ui, area, &piano, &mut self.piano_roll, cx, actions);
         // The keys stay with the notes after a press on the window's title bar or on a menu too,
         // and go to the device, the browser or whatever else is pressed outside the window.

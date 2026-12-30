@@ -241,7 +241,10 @@ height steps (`docs/design/components.md` › Height steps), a header's lines by
 height, a fader's length, a meter's width, a toggle's width from the strip's width. An `auto` size
 is that size plus the part's padding and border; a `width` or `height` the sheet gives wins. What
 the app knows is an attribute on the strip: `mixer[narrow]` at 96 points or less, Main's
-`mixer[kind="main"]`; `track-header[layout]` (`short`: one line; `narrow`: the name, then the
+`mixer[kind="main"]`; in the Mixer window of the pattern workspace a strip is `mixer[kind="card"]`
+(with `[selected]` and `[muted]`), the effects beside them `mixer[kind="panel"]` and each of their rows
+`mixer[kind="effect"]` (with `[selected]` under the pointer); `track-header[layout]` (`short`: one line;
+`narrow`: the name, then the
 buttons and the volume; `side`: the buttons with the volume and pan beside them, then the name and
 the sends; `stacked`: the buttons and the name, then the volume, the sends and the pan),
 `[name-first]` when the name's line comes first, and `[size]` (`tiny`, `small`, `normal`,
@@ -1383,7 +1386,7 @@ sheet as renanDAW reads it: in a `theme.css` the file's own lines; in an older J
 rules renanDAW writes into a sheet, that sheet's.
 
 **The built-in themes keep their look unless a change means to change it.** The painted tests of
-`renandaw-theme-render` draw each scene in seven built-in themes, one for each way a theme is made (renanDAW Studio, its light variant, Nord, renanDAW Glass, renanDAW Blocks, renanDAW Meadow and renanDAW Sheet) without a GPU, and list
+`renandaw-theme-render` draw each scene in eight built-in themes, one for each way a theme is made (renanDAW Studio, its light variant, Nord, renanDAW Glass, renanDAW Blocks, renanDAW Meadow, renanDAW Sheet and renanDAW Graphite) without a GPU, and list
 what the last frame paints: each shape's place and size to a quarter point, its colors, its text
 and its texture by name. Each listing's digest is held in `apps/theme-render/tests/painted/`,
 one file per theme or variant, shared by every system: the scenes

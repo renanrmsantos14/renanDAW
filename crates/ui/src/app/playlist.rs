@@ -437,7 +437,7 @@ impl App {
                 draw::heads(ui, &scene, &mut renaming, actions);
                 state.renaming = renaming;
                 if running {
-                    ui.ctx().request_repaint();
+                    crate::kit::motion::next_frame(ui.ctx());
                 }
             });
             state.scroll_x = out.state.clamped_offset().x;

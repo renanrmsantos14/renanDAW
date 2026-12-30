@@ -381,7 +381,7 @@ fn audition_sounds_a_note_drawn_with_the_draw_tool() {
     let before = notes(&h);
     h.get_by_label("Audition").click();
     h.run();
-    h.get_by_label("Draw (2)").click();
+    h.get_by_label("Draw (P)").click();
     h.run();
     let (beat, _) = scale(&h);
     // Half a beat after the third note, in its row: an empty spot.

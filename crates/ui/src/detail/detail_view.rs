@@ -48,6 +48,7 @@ pub(crate) use self::group_panel::{
 pub use self::midi_panel::MidiTools;
 #[cfg(test)]
 pub(crate) use self::midi_panel::{ToolsSpacing, tools_spacing};
+pub(crate) use self::midi_panel::{window_tools, window_tools_width};
 pub use self::model::*;
 use self::parameters::*;
 #[cfg(test)]

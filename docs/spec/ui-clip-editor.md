@@ -287,7 +287,7 @@ From left to right: the clip's panel with its note tools (› Clip column, › N
    plays (before its start marker, or before its loop's start when that is earlier). Notes in a
    shaded part are drawn at a little under half their opacity, so a note outside the loop reads
    as not playing; they stay notes like any other (selected, moved and listed as before). Notes are drawn in the track color, their opacity rising
-   with velocity; a selected note has a light outline and is filled with the accent, or with `text.primary` where the clip's color is close to the accent; every note shows its name, cut at the block's edge when it
+   with velocity; a selected note has a light outline and is filled with the accent, or with `text.primary` where the clip's color is close to the accent; every note shows its name (none on rows under 10 points), cut at the block's edge when it
    does not fit.
    **Playhead** (built): while the transport runs, a 1 px line in the accent color over the
    ruler, the grid and the velocity lane shows where playback is in the clip's content, mapped
@@ -463,7 +463,7 @@ pull up.
 - **Built ([#353](https://github.com/suhina-daw/suhina-daw/issues/353)):** dragging up and down
   on the ruler (away from its handles and markers) zooms time around the pointer, down zooming in
   and up zooming out, and dragging sideways scrolls time with the pointer; the beat under the
-  pointer stays under it. **Z** zooms and scrolls time so the selected notes fill the grid's width
+  pointer stays under it. **Alt+Z** zooms and scrolls time so the selected notes fill the grid's width
   (the whole clip when no note is selected), **Shift+Z** so the whole clip does (from beat 0 to
   the end of the part it plays), both within the zoom range and leaving the key rows as they are.
   Both keys work after a click in the piano roll (`pianoRoll.zoomSelection`, `pianoRoll.zoomClip`)
@@ -561,10 +561,11 @@ pull up.
     drag on an empty spot does nothing. The tool works on the note under the
     pointer whatever the selection is, and never changes the selection, so a run can be muted
     without losing what was selected.
-  - **B** (`pianoRoll.draw`, after a click in the piano roll) switches between Select and Draw. The
-    number keys **1** to **6** (`pianoRoll.tool1` … `pianoRoll.tool6`) choose Select, Draw, Paint,
-    Erase, Slice and Mute, read only while the piano roll has the keyboard, so the number keys keep
-    their meaning elsewhere in the window.
+  - Each tool has a letter and a number (`pianoRoll.tool1` … `pianoRoll.tool7`): **E** or 1
+    Select, **P** or 2 Draw, **B** or 3 Paint, **D** or 4 Delete, **C** or 5 Slice, **T** or 6
+    Mute, **Z** or 7 Zoom (a drag over a stretch of time zooms to it). They are read only while the
+    piano roll has the keyboard, and with the computer keyboard on the letters play notes.
+    `pianoRoll.draw` (switching between Select and Draw) has no key by default.
   - A new note takes the length and velocity of the note last drawn or clicked (one grid step and
     100 until then), so repeated drawing keeps one feel. The pointer shows the tool (› Layout):
     the pencil, brush, eraser, blade or mute icon in place of the pointer, an arrow for
@@ -830,7 +831,8 @@ keys do.
   button deletes notes. A **right-click** on a note deletes it in the Draw and Paint tools when
   the **Draw-first** keymap preset is chosen (› Keymap presets), and in every tool when the
   **Mouse-first** preset's **Right click deletes a note** switch is on; otherwise it opens the
-  right-click menu (› Right-click menu).
+  right-click menu (› Right-click menu). In the Piano Roll window, Draw and Paint always delete
+  with the right button ([pattern workspace](ui-pattern-workspace.md) › Piano Roll).
 
 ## Right-click menu
 
@@ -1440,14 +1442,13 @@ Built (the first version, and keyboard editing from [#344](https://github.com/su
 | Ctrl+wheel; Ctrl+Shift+wheel or Alt+wheel | Zoom time; zoom key height |
 | Right button held + wheel | Chooses the next or previous tool, stopping at the first and last |
 | Shift+drag with Draw | Draws notes back to back, the last note's length each |
-| 1, 2, 3, 4, 5, 6 | Chooses Select, Draw, Paint, Erase, Slice, Mute (after a click in the piano roll) |
-| B | Switches between the Select and Draw tools (after a click in the piano roll) |
+| E, P, B, D, C, T, Z (also 1 to 7) | Chooses Select, Draw, Paint, Delete, Slice, Mute, Zoom (after a click in the piano roll; with the computer keyboard on, letters play notes) |
 | Click, drag in the key column | Plays the key, through the track's instrument |
 | Ctrl+click, Ctrl+drag in the key column | Selects the notes of that pitch, of those pitches |
 | Middle-button drag | Pan |
 | Drag a loop handle, the loop bar, a marker on the ruler | Moves the loop's end, the loop, the clip's start or end (on the grid; Alt free; › Layout › Ruler) |
 | Drag the ruler up, down; sideways | Zooms time out, in; scrolls time |
-| Z, Shift+Z | Zooms to the selected notes (the whole clip when none is selected); to the whole clip (after a click in the piano roll) |
+| Alt+Z, Shift+Z | Zooms to the selected notes (the whole clip when none is selected); to the whole clip (after a click in the piano roll) |
 | Ctrl+L | The clip's own loop: over the time selection (again on the same stretch: off), or with no time selection the clip's loop on or off, as a click on the ruler's loop bar (after a click in the piano roll; elsewhere Ctrl+L is the Arrangement's loop) |
 | Alt+L | Legato, as the Notes tab's button: the selected notes, or every note when none is selected (after a click in the piano roll; › Other note tools) |
 | Ctrl+J; Ctrl+Alt+J | Joins the selected notes on one key, over any gap between them; fits the selected notes to the time selection (› Joining, fitting, cropping and splitting) |
@@ -1463,7 +1464,7 @@ the `selection.*` ones the window has anyway, and `pianoRoll.selectAll`, `.desel
 `.later`, `.up`, `.down`, `.octaveUp`, `.octaveDown`, `.shorter`, `.longer`,
 `.selectNextOnKey`, `.selectPreviousOnKey`, `.selectNextNote`, `.selectPreviousNote`,
 `.growSelectionOnKey`, `.shrinkSelectionOnKey`, `.growSelection`, `.shrinkSelection`, `.draw`,
-`.tool1` … `.tool6`, `.gridNarrow`, `.gridWiden`, `.gridTriplet`, `.gridSnap`, `.zoomSelection`,
+`.tool1` … `.tool7`, `.gridNarrow`, `.gridWiden`, `.gridTriplet`, `.gridSnap`, `.zoomSelection`,
 `.zoomClip`, `.legato`, `.loop`, `.join`, `.fitToTime`, `.crop`, `.splitNotes`, `.rangeUp` and
 `.rangeDown`, which are read only
 while the piano roll has the keyboard, so they can be changed like the rest. `pianoRoll.quantize`
@@ -1597,8 +1598,7 @@ same either way: the two are two ways of working on it.
   readable on rows zoomed tall, in the
   note's own fill (selected, muted and faded as a note is), with its name at its start. The
   row it starts in stays faint behind it, so the pitch the bend starts from is seen. A note
-  without a bend is a straight band of the same thickness along the middle of its row, its row
-  faint behind it, so every note is drawn alike while bends are drawn as bent notes. Zoomed so far
+  without a bend fills its row as any other block. Zoomed so far
   out that a cycle of a kept LFO's wave would be narrower than 24 points (and than four bands),
   the wave is drawn that wide: as deep, with its fade in and out and its delay, only slower, so
   it reads as the wave it is seen as zoomed in (lanes too). Its speed is the LFO's own when it
@@ -1762,8 +1762,10 @@ start, and a clip that does not exist; each is one undo step and changes nothing
 
 - **Alt+wheel over a note:** today it zooms the key rows. Proposed: over a note it changes that
   note's velocity (every selected note when the note under the pointer is selected) and over the
-  empty grid it keeps zooming the rows, as the Arrangement view's clip gain does. Not built: the
-  maintainer decides ([#443](https://github.com/suhina-daw/suhina-daw/issues/443)).
+  empty grid it keeps zooming the rows, as the Arrangement view's clip gain does. Built in the
+  Piano Roll window only ([pattern workspace](ui-pattern-workspace.md) › Piano Roll); the
+  maintainer decides for the detail area
+  ([#443](https://github.com/suhina-daw/suhina-daw/issues/443)).
 - **The toolbar size default: Large (125 %), as built.** Normal (100 %) was considered, and the
   maintainer decides ([#460](https://github.com/suhina-daw/suhina-daw/issues/460)); changing it is
   one constant and the default in Settings, and an existing `settings.txt` keeps the value it

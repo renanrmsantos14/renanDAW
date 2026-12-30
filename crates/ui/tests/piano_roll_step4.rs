@@ -148,9 +148,9 @@ fn drag(h: &mut Harness<'static, App>, from: Pos2, to: Pos2, steps: usize) {
     drag_with(h, from, to, steps, egui::PointerButton::Primary, Modifiers::NONE);
 }
 
-/// Chooses a tool from the toolbar by its name; its label is the name and its key ("Mute (6)").
+/// Chooses a tool from the toolbar by its name; its label is the name and its key ("Mute (T)").
 fn tool(h: &mut Harness<'static, App>, name: &str) {
-    let keys = ["1", "2", "3", "4", "5", "6"];
+    let keys = ["E", "P", "B", "D", "C", "T", "Z"];
     let label = keys
         .iter()
         .map(|key| format!("{name} ({key})"))
@@ -169,7 +169,7 @@ fn the_toolbar_size_setting_scales_the_toolbar_and_not_the_grid() {
     let mut renderer = engine();
     let normal = Settings { toolbar_size: ToolbarSize::Normal, ..Settings::default() };
     let mut h = piano_app(&mut renderer, normal);
-    let small_button = h.get_by_label("Draw (2)").rect().height();
+    let small_button = h.get_by_label("Draw (P)").rect().height();
     let small_rows = h.state().piano_roll().key_height;
     let small_grid = h.get_by_label_contains("Piano roll,").rect().top();
 
@@ -178,7 +178,7 @@ fn the_toolbar_size_setting_scales_the_toolbar_and_not_the_grid() {
     h.state_mut().set_settings(&ctx, larger);
     h.run();
 
-    let big_button = h.get_by_label("Draw (2)").rect().height();
+    let big_button = h.get_by_label("Draw (P)").rect().height();
     let big_rows = h.state().piano_roll().key_height;
     let big_grid = h.get_by_label_contains("Piano roll,").rect().top();
     assert!(big_button > small_button + 3.0, "the icon box grows: {small_button} to {big_button}");
@@ -187,14 +187,14 @@ fn the_toolbar_size_setting_scales_the_toolbar_and_not_the_grid() {
 }
 
 #[test]
-fn the_toolbar_has_six_tools_and_key_six_chooses_mute() {
+fn the_toolbar_tools_and_key_six_chooses_mute() {
     let mut renderer = engine();
     let mut h = piano_app(&mut renderer, Settings::default());
     for (name, expected) in [
         ("Select", Tool::Select),
         ("Draw", Tool::Draw),
         ("Paint", Tool::Paint),
-        ("Erase", Tool::Erase),
+        ("Delete", Tool::Erase),
         ("Slice", Tool::Slice),
         ("Mute", Tool::Mute),
     ] {

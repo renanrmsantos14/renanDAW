@@ -74,7 +74,7 @@ impl App {
         self.piano_roll_window = PianoRollWindow {
             quantize: self.piano_roll.quantize,
             tools: self.piano_roll.tools.clone(),
-            tools_open: self.piano_roll.tools_open,
+            tools_open: self.piano_roll.detail_tools_open(),
             tools_tab: self.piano_roll.tools_tab,
             transform: self.piano_roll.transform,
         };
@@ -83,7 +83,7 @@ impl App {
     fn apply_piano_roll_window(&mut self) {
         self.piano_roll.quantize = self.piano_roll_window.quantize;
         self.piano_roll.tools = self.piano_roll_window.tools.clone();
-        self.piano_roll.tools_open = self.piano_roll_window.tools_open;
+        self.piano_roll.set_detail_tools_open(self.piano_roll_window.tools_open);
         self.piano_roll.tools_tab = self.piano_roll_window.tools_tab;
         self.piano_roll.transform = self.piano_roll_window.transform;
     }

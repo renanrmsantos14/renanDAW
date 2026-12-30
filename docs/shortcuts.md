@@ -145,7 +145,7 @@ Arrangement or the Launcher (the clip and slot keys below, the Arrangement's too
 | Mute or unmute the selected clips, or with a range painted in the Arrangement the clips under it, or in the piano roll the selected notes (`selection.mute`) | 0 |
 | Select every clip in the arrangement (`selection.selectAll`); with a track header selected, every track (the returns left out); in the piano roll, after a click in it, every note instead | Ctrl+A |
 | In the piano roll, after a click in it: copy, cut, paste, duplicate the selected notes (the same `selection.*` keys; with no note selected, or nothing copied for a paste, they act on the clip) | Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D (Ctrl+B with Draw-first) |
-| In the piano roll: choose the Select, Draw, Paint, Erase, Slice, Mute tool (`pianoRoll.tool1` … `.tool6`, [spec](spec/ui-clip-editor.md) › Drawing notes, › Muting) | 1, 2, 3, 4, 5, 6 |
+| In the piano roll: choose the Select, Draw, Paint, Delete, Slice, Mute, Zoom tool (`pianoRoll.tool1` … `.tool7`, [spec](spec/ui-clip-editor.md) › Drawing notes, › Muting) | E or 1, P or 2, B or 3, D or 4, C or 5, T or 6, Z or 7 |
 | In the piano roll: select every note, clear the selection (`pianoRoll.selectAll`, `.deselect`) | Ctrl+A; Escape |
 | In the piano roll: move the selected notes to the previous, the next grid line, the first of them on the line and the others keeping their distance to it (`pianoRoll.earlier`, `.later`) | Left; Right |
 | In the piano roll: move the selected notes a fine step (a 1/128 note) earlier, later, off the grid (`pianoRoll.earlierFine`, `.laterFine`) | Alt+Left; Alt+Right |
@@ -156,11 +156,11 @@ Arrangement or the Launcher (the clip and slot keys below, the Arrangement's too
 | In the piano roll: select the clip's next, previous note, in time and then by key (`pianoRoll.selectNextNote`, `.selectPreviousNote`) | Ctrl+Up; Ctrl+Down |
 | In the piano roll: move each selected key's selection end one note later, earlier, as Shift and an arrow do in text (`pianoRoll.growSelectionOnKey`, `.shrinkSelectionOnKey`) | Ctrl+Shift+Right; Ctrl+Shift+Left |
 | In the piano roll: move the selection's end one note later, earlier in the clip (`pianoRoll.growSelection`, `.shrinkSelection`) | Ctrl+Shift+Up; Ctrl+Shift+Down |
-| In the piano roll: switch between the Select and Draw tools (`pianoRoll.draw`, [spec](spec/ui-clip-editor.md) › Drawing notes) | B |
+| In the piano roll: switch between the Select and Draw tools (`pianoRoll.draw`, [spec](spec/ui-clip-editor.md) › Drawing notes) | none by default |
 | In the piano roll: make the grid finer, coarser (`pianoRoll.gridNarrow`, `.gridWiden`, [spec](spec/ui-clip-editor.md) › Grid and snapping) | Ctrl+1; Ctrl+2 |
 | In the piano roll: turn the triplet grid on or off (`pianoRoll.gridTriplet`) | Ctrl+3 |
 | In the piano roll: turn snapping to the grid on or off (`pianoRoll.gridSnap`) | Ctrl+4 |
-| In the piano roll: zoom time to the selected notes (the whole clip when none is selected); to the whole clip (`pianoRoll.zoomSelection`, `.zoomClip`, [spec](spec/ui-clip-editor.md) › Zoom and scroll) | Z; Shift+Z |
+| In the piano roll: zoom time to the selected notes (the whole clip when none is selected); to the whole clip (`pianoRoll.zoomSelection`, `.zoomClip`, [spec](spec/ui-clip-editor.md) › Zoom and scroll) | Alt+Z; Shift+Z |
 | In the piano roll: loop the clip over the time selection (again on the same stretch: off), or turn the clip's loop on or off (`pianoRoll.loop`, `clip.setLoop`, [spec](spec/ui-clip-editor.md) › Shortcuts) | Ctrl+L |
 | In the piano roll: Legato on the selected notes, or on every note when none is selected (`pianoRoll.legato`, [spec](spec/ui-clip-editor.md) › Other note tools) | Alt+L |
 | In the piano roll: join the selected notes on one key, over any gap between them; fit the selected notes to the time selection (`pianoRoll.join`, `.fitToTime`, [spec](spec/ui-clip-editor.md) › Joining, fitting, cropping and splitting) | Ctrl+J; Ctrl+Alt+J |

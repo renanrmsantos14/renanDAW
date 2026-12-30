@@ -26,6 +26,11 @@ pub(super) fn pattern_color(index: usize) -> Color32 {
     crate::interaction::color_picker::color32(PATTERNS[index % PATTERNS.len()])
 }
 
+/// The color of the pattern `content`; `None` when it is not a pattern.
+pub(super) fn pattern_tint(project: &Project, content: ContentId) -> Option<Color32> {
+    project.contents.iter().filter(|c| c.is_pattern()).position(|c| c.id == content).map(pattern_color)
+}
+
 /// A pattern being renamed in the control bar.
 pub(super) struct Rename {
     pattern: ContentId,

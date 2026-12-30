@@ -652,7 +652,7 @@ fn smoothed(ctx: &egui::Context, id: egui::Id, target: f64, floor: f64) -> f64 {
         next
     });
     if (shown - target).abs() > 0.05 {
-        ctx.request_repaint();
+        crate::kit::motion::next_frame(ctx);
     }
     shown
 }
@@ -674,7 +674,7 @@ fn peak_hold(ctx: &egui::Context, id: egui::Id, db: f64) -> f64 {
         }
     });
     if held > db && held > RANGE.0 {
-        ctx.request_repaint();
+        crate::kit::motion::next_frame(ctx);
     }
     held
 }
