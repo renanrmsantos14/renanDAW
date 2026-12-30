@@ -23,7 +23,7 @@ last_verified: 2026-12-30
 | C5 | Abrir um projeto salvo antes da mudança → o som é o mesmo de antes | pendente | — |
 | C6 | Reforçar 16 kHz num EQ novo → a curva medida segue a desenhada até perto do limite | pendente | — |
 | C7 | Limitar um áudio num Limiter novo → o true peak medido não passa do teto | pendente | — |
-| C8 | Usar o Reverb → menos CPU, com áudio de antes e depois | em andamento | medidor isolado: −38%, som idêntico em 10 ajustes e em 400 configurações sorteadas |
+| C8 | Usar o Reverb → menos CPU, com áudio de antes e depois | em andamento | falta medir no pacote do CI |
 
 ## Dados e schema
 Os itens 2, 3 e 4 precisam gravar no projeto qual modo o plugin usa; ausência do campo quer dizer som antigo.

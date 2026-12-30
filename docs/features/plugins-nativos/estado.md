@@ -36,7 +36,7 @@ last_verified: 2026-12-30
 | 2 | Agudos mais limpos no Subtractive | 1 | C4, C5 | Opus | não |
 | 3 | Curva do EQ fiel perto do limite dos agudos | — | C5, C6 | Opus | não |
 | 4 | Limiter com teto em true peak | — | C5, C7 | Opus | não |
-| 5 | Reverb mais leve | — | C8 | Opus | código e testes prontos, som idêntico no medidor isolado; falta medir no pacote do CI |
+| 5 | Reverb mais leve | — | C8 | Opus | código e testes prontos; falta medir o ganho e comparar o som no pacote do CI |
 
 ## Pendências e fora de escopo
 - `renandaw-cli render` estoura a pilha no Windows: PR próprio.

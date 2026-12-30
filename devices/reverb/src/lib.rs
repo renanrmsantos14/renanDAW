@@ -608,7 +608,7 @@ impl Tuning {
     }
 }
 
-/// One line of the network and its damping.
+/// One line of the network.
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Line {
     /// The line's delay.
@@ -619,9 +619,9 @@ struct Line {
     second: Allpass,
 }
 
-/// The network's damping, line by line: the high shelf and the low-pass (High damping's two types) and the low
-/// shelf. Every filter always runs and the switches crossfade,
-/// so turning one on, off or to the other type does not click.
+/// The network's damping, line by line: the high shelf and the low-pass (High damping's two types)
+/// and the low shelf. The switches crossfade, so turning one on, off or to the other type does not
+/// click.
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Damper {
     /// High damping as a shelf.
@@ -833,7 +833,7 @@ pub struct Reverb {
     stereo_lines: [DelayLine; 2],
     /// The direct reflections of the Density setting.
     taps: &'static [Tap],
-    /// Their filtered reflections, family by family.
+    /// Their filtered reflections: what each direct one gives every family ([`network::weigh`]).
     filtered: [[f64; FAMILY_COUNT]; DIRECT_TAPS],
     /// Each direct reflection's Spin LFO, one of [`SPIN_VOICES`].
     voices: [usize; DIRECT_TAPS],
@@ -896,22 +896,6 @@ fn stereo_delay(stereo: f64, fast: bool, sample_rate: f64) -> f64 {
 #[inline]
 fn wrap(phase: f64) -> f64 {
     if phase >= 1.0 { phase - 1.0 } else { phase }
-}
-
-/// The sine of `cycles` turns, for 0..1.75: the Taylor series up to the 21st power on the quarter
-/// turns around zero, within 1e-15 of [`f64::sin`]. It has no calls or branches, so Spin's voices
-/// are worked out side by side.
-#[inline]
-fn sine(cycles: f64) -> f64 {
-    let turn = if cycles >= 0.75 { cycles - 1.0 } else { cycles };
-    let x = std::f64::consts::TAU * (0.25 - (0.25 - turn).abs());
-    let square = x * x;
-    // Each term is the one before times -x² / (n (n - 1)).
-    let mut sum = 1.0;
-    for n in [21.0, 19.0, 17.0, 15.0, 13.0, 11.0, 9.0, 7.0, 5.0, 3.0] {
-        sum = 1.0 - sum * square * (1.0 / (n * (n - 1.0)));
-    }
-    x * sum
 }
 
 /// Where the lines before the network are read, for as long as nothing moves.
@@ -1480,7 +1464,7 @@ impl Device for Reverb {
             if spin_swing > 0.0 {
                 let reach = spin_swing * spin_reach(predelay * 1_000.0 / sr);
                 for ((s, phase), (_, rate, _)) in spin.iter_mut().zip(&self.spin_phases).zip(SPIN_VOICES) {
-                    *s = reach * sine(phase + spin_lead * rate);
+                    *s = reach * (std::f64::consts::TAU * (phase + spin_lead * rate)).sin();
                 }
             }
             let settled = !self.moving && self.ramps.predelay.is_settled();
