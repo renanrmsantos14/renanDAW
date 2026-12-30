@@ -18,6 +18,7 @@ const ROW: f32 = 44.0;
 /// Rows always shown; one empty row follows the last one in use.
 const MIN_ROWS: usize = 8;
 const MAX_ROWS: usize = 64;
+
 pub(super) struct Playlist {
     /// Points per beat.
     zoom: f32,
@@ -146,13 +147,9 @@ impl App {
         let project = session.project();
         let bar = project.transport.time_signature.bar_beats();
         let (patterns, placed) = patterns_of(project);
-        let playable: Vec<u32> = project
-            .tracks
-            .iter()
-            .filter(|t| project.arrangement.lanes.iter().any(|l| l.track == Some(t.id)))
-            .map(|t| t.id.0)
-            .collect();
-        let monitor = session.player().map(|p| p.monitor());
+        // In Pattern mode the transport's beats are places inside the pattern, not on the Playlist.
+        let in_song = session.playing_pattern().is_none();
+        let monitor = session.player().map(|p| p.monitor()).filter(|_| in_song);
         let (running, beat, start_beat) =
             monitor.map_or((false, 0.0, 0.0), |m| (m.running(), m.beat(), m.start_beat()));
         let picked = self.arrangement.selected_clip();
@@ -162,13 +159,13 @@ impl App {
             .and_then(|(_, clip)| patterns.get(clip.pattern))
             .map(|p| p.channels.iter().map(|t| (*t, project.shown_track_name(*t))).collect())
             .unwrap_or_default();
-        let current = self.workspace.patterns.current(project);
+        let mut current = self.workspace.patterns.current(project);
         let Some(mut state) = self.playlist.take() else { return };
         // The current pattern is the one a click on an empty place puts there.
-        let mut current = current;
         let brush = patterns.iter().position(|p| Some(p.id) == current);
         let mut open: Option<(TrackId, ClipId)> = None;
         let mut edit = false;
+        let mut sought = false;
 
         let area = ui.max_rect();
         let text = ui.visuals().text_color();
@@ -179,9 +176,7 @@ impl App {
         ui.scope_builder(egui::UiBuilder::new().max_rect(side), |ui| {
             ui.set_clip_rect(side.intersect(ui.clip_rect()));
             if controls::button(ui, "New pattern").clicked() {
-                let tracks =
-                    brush.and_then(|b| patterns.get(b)).map_or(playable, |p| p.channels.iter().map(|t| t.0).collect());
-                actions.push(Action::new("pattern.create", json!({ "tracks": tracks })));
+                actions.extend(self.new_pattern_action());
             }
             ui.add_space(6.0);
             egui::ScrollArea::vertical().id_salt("playlist-patterns").show(ui, |ui| {
@@ -416,7 +411,11 @@ impl App {
                 if surface.clicked()
                     && let Some(at) = surface.interact_pointer_pos().filter(|p| ruler.contains(*p))
                 {
-                    actions.push(Action::new("transport.setPosition", json!({ "beats": snapped(place_at(at).0) })));
+                    sought = true;
+                    if in_song {
+                        let beats = snapped(place_at(at).0);
+                        actions.push(Action::new("transport.setPosition", json!({ "beats": beats })));
+                    }
                 }
                 let heads = Rect::from_min_max(pos2(view.left(), view.top()), pos2(body.left(), view.bottom()));
                 let head_painter = ui.painter().with_clip_rect(heads);
@@ -430,7 +429,7 @@ impl App {
                 }
 
                 let at = x(if running { beat } else { start_beat });
-                if at >= body.left() {
+                if in_song && at >= body.left() {
                     let over = ui.painter().with_clip_rect(Rect::from_min_max(ruler.min, body.max));
                     over.vline(at, ruler.top()..=body.bottom(), Stroke::new(1.5, accent_ink()));
                 }
@@ -442,6 +441,9 @@ impl App {
 
         self.workspace.patterns.picked = current;
         self.playlist = Some(state);
+        if sought && !in_song {
+            self.status = Status::Hint("Switch to Song to move the playhead on the Playlist".into());
+        }
         if let Some((track, clip)) = open {
             self.pick_placed(track, clip, edit);
         }

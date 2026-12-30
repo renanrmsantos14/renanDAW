@@ -618,7 +618,7 @@ impl PianoRollState {
             let time = match &self.span {
                 _ if first.is_finite() => Some(first),
                 Some(span) => Some(span.start),
-                None => self.insert_at.or_else(|| clip.placement.content_beat(playhead)),
+                None => self.insert_at.or_else(|| clip.heard().content_beat(playhead)),
             };
             if let Some(time) = time {
                 params["time"] = json!(round_beat(time));
@@ -690,6 +690,7 @@ impl PianoRollState {
             // The clip's own loop, as Ctrl+L is the Arrangement's there: over the stretch selected
             // in time, or off again when it is on over that very stretch; with no time selection
             // the loop the clip has (or its whole length) on or off.
+            "pianoRoll.loop" if !clip.is_clip() => return None,
             "pianoRoll.loop" => {
                 let looped = clip.shape.loop_range;
                 let span = self.span.as_ref().map(|span| (round_beat(span.start), round_beat(span.end)));
@@ -895,6 +896,7 @@ impl PianoRollState {
                 self.replacing(&mut params);
                 Some(Action::new("note.fitToTime", params))
             }
+            "pianoRoll.crop" if !clip.is_clip() => None,
             "pianoRoll.crop" => {
                 let (start, end) = span?;
                 // A time selection outside the part of the clip that plays is refused: it stays.
@@ -933,11 +935,11 @@ impl PianoRollState {
     }
 
     /// `clip.split` of an arrangement clip at content beats `cuts` (on the arrangement where the
-    /// clip plays them first), those inside the clip; `None` for a slot's clip or no cut inside. A
+    /// clip plays them first), those inside the clip; `None` for a slot's clip, a pattern without a place or no cut inside. A
     /// cut that ends a stretch (`true`) is where the stretch's last moment plays, so a stretch
     /// ending on the loop's end is cut there and not where the loop starts again.
     pub(super) fn split_clip_at(&mut self, clip: &PianoClip, cuts: &[(f64, bool)]) -> Option<Action> {
-        if clip.address.get("scene").is_some() {
+        if clip.address.get("scene").is_some() || !clip.is_clip() {
             return None;
         }
         let placement = clip.placement;

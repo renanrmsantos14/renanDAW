@@ -37,6 +37,23 @@ pub struct PianoClip {
     /// Whether the clip plays with swing (its own or the project's), so that `clip.setOrigin`
     /// takes only a first beat on an eighth.
     pub swings: bool,
+    /// Where the transport's beats play the content, when it is not the clip's own
+    /// [`placement`](Self::placement): in Pattern mode they are places inside the pattern, and the
+    /// Song never plays a pattern shown without a place. A length of 0 is nowhere.
+    pub heard: Option<Placement>,
+}
+
+impl PianoClip {
+    /// Where the transport's beats play the content: the playhead, and where a click plays from.
+    pub fn heard(&self) -> Placement {
+        self.heard.unwrap_or(self.placement)
+    }
+
+    /// Whether this is a clip, which the `clip.*` commands take: a pattern shown without a place on
+    /// the Playlist has no loop, markers or arrangement beat to change.
+    pub fn is_clip(&self) -> bool {
+        self.address.get("pattern").is_none()
+    }
 }
 
 /// Where a clip plays its content on the arrangement.
@@ -203,6 +220,7 @@ pub(crate) fn piano_clip_from(project: &Project, track: TrackId, clip: &Clip) ->
         scale: content.scale,
         others_first,
         swings: clip.swing.effective(project.transport.swing) > 0.0,
+        heard: None,
     })
 }
 

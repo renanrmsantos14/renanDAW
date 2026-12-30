@@ -433,9 +433,10 @@ fn rows_toggles(
             IconButton::Fold => state.fold = if folded { Fold::Off } else { Fold::Notes },
             IconButton::Scale => {
                 state.fold = if scaled { Fold::Off } else { Fold::Scale };
+                // `clip.setScale` takes a clip: a pattern without a place keeps every row.
                 // A clip with no scale gets one to fold to: the switch's (› Scale and key). Unfolding
                 // keeps the clip's scale, so its rows stay highlighted on the whole keyboard.
-                if !scaled && clip.scale.is_none() {
+                if !scaled && clip.scale.is_none() && clip.is_clip() {
                     let mut params = crate::detail::piano_roll::scale_switch_params(ui.ctx(), &clip.address, None);
                     if let (Some(params), Some(address)) = (params.as_object_mut(), clip.address.as_object()) {
                         params.extend(address.clone());

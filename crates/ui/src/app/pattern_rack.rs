@@ -7,7 +7,7 @@
 use egui::{Color32, Id, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 use renandaw_engine::model::{ContentId, LaneData, Note, TrackId};
 
-use super::pattern_bar::{STEP, pattern_color};
+use super::pattern_bar::{STEP, focus_ring, label_font, pattern_color, steps_of};
 use super::*;
 use crate::kit::widgets::{self, VOLUME_RANGE};
 use crate::kit::{controls, element, menu, theme};
@@ -46,13 +46,6 @@ fn as_steps(notes: &[Note], steps: usize) -> Option<(Vec<bool>, Option<u8>)> {
         *on.get_mut(at.round() as usize)? = true;
     }
     Some((on, key))
-}
-
-fn focus_ring(painter: &egui::Painter, rect: Rect, response: &egui::Response) {
-    if response.has_focus() {
-        let ring = Stroke::new(2.0, element::accent_ink());
-        painter.rect_stroke(rect, 6.0, ring, egui::StrokeKind::Inside);
-    }
 }
 
 /// A rack button of `kind`, `[checked]` while `on`, painted and labeled; its ink comes back.
@@ -178,7 +171,7 @@ impl App {
                 })
             })
             .collect();
-        let steps = (length / STEP).round().clamp(1.0, 256.0) as usize;
+        let steps = steps_of(length) as usize;
 
         self.rack_header(ui, pattern, &name, index.map(pattern_color), steps, swing, actions);
         ui.add_space(SPACE);
@@ -223,7 +216,7 @@ impl App {
         let ink = ui.visuals().text_color();
         let caption = element::LABEL.attribute("kind", "caption").look().color();
         let font = theme::ui_font(theme::TEXT);
-        let bold = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
+        let bold = label_font(ui);
         if let Some(color) = color {
             let swatch = Rect::from_center_size(pos2(line.left() + 4.0, line.center().y), Vec2::splat(8.0));
             ui.painter().rect_filled(swatch, 2.0, color);
@@ -243,7 +236,7 @@ impl App {
         word(ui, slot(widgets::text_width(ui, "Steps", font.clone())), "Steps");
         let at = slot(44.0);
         let mut count = steps as u32;
-        let drag = egui::DragValue::new(&mut count).range(1..=256).speed(0.2);
+        let drag = egui::DragValue::new(&mut count).range(1..=256).speed(0.2).update_while_editing(false);
         let field = widgets::number_input_at(ui, at, drag);
         field.widget_info(|| egui::WidgetInfo::labeled(egui::Role::SpinButton, true, "Pattern length in steps"));
         if count as usize != steps {

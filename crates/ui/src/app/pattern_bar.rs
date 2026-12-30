@@ -52,6 +52,11 @@ pub(super) struct PatternFocus {
 }
 
 impl PatternFocus {
+    /// What a tab keeps while another shows: the picks, without a drag or a rename half done.
+    pub(super) fn put_aside(self) -> Self {
+        Self { rename: None, paint: None, ..self }
+    }
+
     /// The pattern picked, or the first; `None` while the project has none.
     pub(super) fn current(&self, project: &Project) -> Option<ContentId> {
         let mut patterns = project.contents.iter().filter(|c| c.is_pattern());
@@ -60,8 +65,21 @@ impl PatternFocus {
     }
 }
 
-fn label_font(ui: &Ui) -> egui::FontId {
+pub(super) fn label_font(ui: &Ui) -> egui::FontId {
     theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD)
+}
+
+/// The ring of a pattern control that has the keys.
+pub(super) fn focus_ring(painter: &egui::Painter, rect: Rect, response: &egui::Response) {
+    if response.has_focus() {
+        let ring = egui::Stroke::new(2.0, element::accent_ink());
+        painter.rect_stroke(rect, 6.0, ring, egui::StrokeKind::Inside);
+    }
+}
+
+/// How many steps a pattern of `length` beats shows and is made with.
+pub(super) fn steps_of(length: f64) -> u32 {
+    (length / STEP).round().clamp(1.0, 256.0) as u32
 }
 
 /// One button of the pattern controls, a `button[kind="window"]`.
@@ -70,10 +88,7 @@ fn bar_button(ui: &Ui, painter: &egui::Painter, at: Rect, label: &str, on: bool)
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, label));
     let button = element::BUTTON.attribute("kind", "window").response(&response).attr(element::Checked, on).enter();
     let ink = widgets::hover_face(ui, painter, at, &button, &response, on, 6.0);
-    if response.has_focus() {
-        let ring = egui::Stroke::new(2.0, element::accent_ink());
-        painter.rect_stroke(at, 6.0, ring, egui::StrokeKind::Inside);
-    }
+    focus_ring(painter, at, &response);
     (response, ink)
 }
 
@@ -122,7 +137,7 @@ impl App {
         };
         let mut params = json!({ "tracks": tracks });
         if let Some(content) = current {
-            params["steps"] = json!((content.length / STEP).round().clamp(1.0, 256.0) as u32);
+            params["steps"] = json!(steps_of(content.length));
         }
         Some(Action::new("pattern.create", params))
     }
@@ -211,8 +226,16 @@ impl App {
     /// The Piano Roll's notes in the workspace: the picked block's, or else the current
     /// pattern's on [`App::pattern_channel`], placed or not.
     pub(super) fn piano_target(&self) -> Option<crate::detail::piano_roll::PianoClip> {
-        if let Some(clip) = self.shown_clip() {
-            return self.piano_clip(Some(clip));
+        if let Some(shown) = self.shown_clip() {
+            let mut piano = self.piano_clip(Some(shown))?;
+            if let detail_view::ClipRef::Arrangement(_, id) = shown
+                && let Some(playing) = self.session().and_then(Session::playing_pattern)
+            {
+                let lanes = &self.session()?.project().arrangement.lanes;
+                let content = lanes.iter().flat_map(|l| &l.clips).find(|c| c.id == id).map(|c| c.content);
+                piano.heard = Some(self.heard_in_pattern(content.filter(|c| *c == playing)));
+            }
+            return Some(piano);
         }
         if !self.in_workspace() {
             return None;
@@ -224,9 +247,18 @@ impl App {
         let whole = Clip::new(pattern, 0.0, length);
         let mut piano = crate::detail::piano_roll::piano_clip_from(project, track, &whole)?;
         piano.address = json!({ "track": track.0, "pattern": pattern.0 });
+        let playing = self.session().and_then(Session::playing_pattern);
+        piano.heard = Some(self.heard_in_pattern(playing.filter(|p| *p == pattern)));
         piano.grid_menu = self.piano_grid;
         piano.grid = self.piano_grid.fixed_step(piano.bar_beats);
         Some(piano)
+    }
+
+    /// Where the beats of Pattern mode, places inside the pattern, play `playing`: all of it from
+    /// its start; nowhere for `None`, notes that are not what is heard.
+    fn heard_in_pattern(&self, playing: Option<ContentId>) -> crate::detail::piano_roll::Placement {
+        let length = playing.and_then(|id| Some(self.session()?.project().content(id)?.length));
+        crate::detail::piano_roll::Placement { length: length.unwrap_or(0.0), ..Default::default() }
     }
 
     /// Opens the Piano Roll on `track`'s notes of the current pattern.

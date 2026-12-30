@@ -99,15 +99,26 @@ impl App {
             self.workspace.full_view = Some(self.shown);
             self.workspace.detail_before = std::mem::replace(&mut self.detail_open, false);
             // Both windows' views stay up: the published view and the keys follow the one in use.
-            self.view.mixer_only = true;
-            self.view.clear_slots();
             self.playlist.get_or_insert_default();
             self.activate_window(self.settings.view.workspace.front());
         } else {
             self.workspace.active = None;
-            self.view.mixer_only = false;
             self.playlist = None;
             self.detail_open = self.workspace.detail_before;
+            // The full views have no switch for pattern mode, and it would keep the song silent.
+            if self.session().and_then(Session::playing_pattern).is_some() {
+                self.run(&Action::new("transport.setPatternMode", json!({ "on": false })));
+            }
+        }
+        self.fit_view_to_workspace();
+    }
+
+    /// The Mixer window shows no clip slots, so none stays selected for the edit keys; the full
+    /// view shows them. Each tab has a view of its own, which this fits when it is shown.
+    pub(super) fn fit_view_to_workspace(&mut self) {
+        self.view.mixer_only = self.workspace.entered;
+        if self.workspace.entered {
+            self.view.clear_slots();
         }
     }
 
@@ -309,7 +320,7 @@ impl App {
     ) {
         let (kind, rect) = (window.kind, window.rect(area));
         let ctx = ui.ctx().clone();
-        let id = Id::unique(("workspace-window-of", kind.name()));
+        let id = window_id(kind);
         // What the layer takes the pointer over.
         ui.allocate_rect(rect, Sense::hover());
         ui.multiply_opacity(motion::toward(&ctx, opening_id(kind), true, OPENING));
@@ -341,7 +352,7 @@ impl App {
 
     fn window_title(&mut self, ui: &mut Ui, area: Rect, window: Placed, bar: Rect, radius: f32) {
         let (kind, title) = (window.kind, window.kind.title());
-        let id = Id::unique(("workspace-window-of", kind.name()));
+        let id = window_id(kind);
         let in_use = self.workspace.active == Some(kind);
         let el = element::WORKSPACE_WINDOW_TITLE.attr(Checked, in_use).enter();
         // The bar's top corners are its window's, its bottom ones square.
@@ -379,7 +390,7 @@ impl App {
             ui.painter().rect_stroke(square, 1.5, stroke, StrokeKind::Middle);
         }
 
-        let font = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
+        let font = super::pattern_bar::label_font(ui);
         let room = Rect::from_min_max(pos2(bar.left() + 12.0, bar.top()), pos2(right - 4.0, bar.bottom()));
         widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, title, font.clone(), el.color());
         // What the window shows, beside its name.
@@ -418,7 +429,7 @@ impl App {
     /// The strips along a window's edges and corners that resize it, over what it shows.
     fn window_edges(&mut self, ui: &Ui, area: Rect, window: Placed) {
         let rect = window.rect(area);
-        let id = Id::unique(("workspace-window-of", window.kind.name()));
+        let id = window_id(window.kind);
         let (long, wide) = (rect.shrink2(vec2(CORNER, 0.0)), rect.shrink2(vec2(0.0, CORNER)));
         let corner = |at: Pos2| Rect::from_center_size(at, Vec2::splat(CORNER)).intersect(rect);
         let handles = [
@@ -575,7 +586,7 @@ impl App {
         egui::ScrollArea::both().auto_shrink(false).show(&mut child, |ui| self.pattern_rack(ui, actions));
     }
 
-    /// The Piano Roll window's contents: the notes of the clip picked in the Playlist.
+    /// The Piano Roll window's contents: [`App::piano_target`].
     fn piano_window(&mut self, ui: &mut Ui, area: Rect, actions: &mut Vec<Action>) {
         let clip = self.shown_clip();
         let Some(mut piano) = self.piano_target() else {
@@ -606,14 +617,23 @@ impl App {
         let editor = element::CLIP_EDITOR.enter();
         let mut styled_ui = editor.ui(ui);
         let ui = &mut *styled_ui;
+        let had_keys = self.piano_roll.focused;
         piano_roll::show(ui, area, &piano, &mut self.piano_roll, cx, actions);
-        // The keys stay with the notes after a press on the window's title bar too.
-        if ui.input(|i| i.pointer.any_pressed()) && self.active_window() == Some(WindowKind::PianoRoll) {
-            self.piano_roll.focused = true;
+        // The keys stay with the notes after a press on the window's title bar or on a menu too,
+        // and go to the device, the browser or whatever else is pressed outside the window.
+        if let Some(at) = ui.input(|i| i.pointer.any_pressed().then(|| i.pointer.interact_pos()).flatten())
+            && let Some(layer) = ui.ctx().layer_id_at(at)
+        {
+            let menu = !matches!(layer.order, Order::Background | Order::Middle);
+            self.piano_roll.focused |= layer == ui.layer_id() || (menu && had_keys);
         }
         drop(styled_ui);
         self.piano_roll_done();
     }
+}
+
+fn window_id(kind: WindowKind) -> Id {
+    Id::unique(("workspace-window-of", kind.name()))
 }
 
 fn opening_id(kind: WindowKind) -> Id {
@@ -638,7 +658,7 @@ fn empty_state(ui: &Ui, area: Rect, title: &str, hint: &str) {
     let ink = ui.visuals().text_color();
     let faint = element::LABEL.attribute("kind", "caption").look().color();
     let font = theme::ui_font(theme::TEXT);
-    let bold = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
+    let bold = super::pattern_bar::label_font(ui);
     widgets::text_in(ui.painter(), line(-11.0), Align2::CENTER_CENTER, title, bold, ink);
     widgets::text_in(ui.painter(), line(11.0), Align2::CENTER_CENTER, hint, font, faint);
 }

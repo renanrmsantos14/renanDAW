@@ -52,6 +52,28 @@ fn switching_tabs_keeps_each_tabs_device_and_piano_roll_state() {
 }
 
 #[test]
+fn each_tab_keeps_its_pattern_and_its_view_fits_the_workspace() {
+    let mut app = App::new();
+    let first = app.open_project(Session::new(crate::demo::demo_project()), &[], OpenAs::NewTab).unwrap();
+    app.run(&Action::new("pattern.create", json!({ "tracks": [1] })));
+    app.rename_current_pattern();
+    let made = app.workspace.patterns.picked;
+    assert!(made.is_some() && app.workspace.patterns.rename.is_some());
+    app.start_workspace();
+
+    app.open_project(Session::new(crate::demo::demo_project()), &[], OpenAs::NewTab).unwrap();
+    assert!(app.view.mixer_only, "the Mixer window of a tab opened in the workspace has no clip slots");
+    assert_eq!(app.workspace.patterns.picked, None);
+    assert!(app.workspace.patterns.rename.is_none(), "a name typed for one project never reaches another");
+
+    app.leave_workspace();
+    app.projects.switch(first).unwrap();
+    app.follow_active(&egui::Context::default());
+    assert!(!app.view.mixer_only, "the full Launcher shows its slots again");
+    assert_eq!(app.workspace.patterns.picked, made);
+}
+
+#[test]
 fn a_device_removed_while_a_tab_is_inactive_is_not_picked_on_return() {
     let mut app = App::new();
     let first = app.open_project(Session::new(crate::demo::demo_project()), &[], OpenAs::NewTab).unwrap();

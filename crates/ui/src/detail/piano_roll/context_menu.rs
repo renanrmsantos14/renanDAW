@@ -223,11 +223,12 @@ impl MenuCx<'_> {
         // changes what is selected, not the notes.
         item(ui, "Reverse", None, acting, Pick::Reverse);
         crate::kit::menu::separator(ui);
-        item(ui, "Loop selection", None, self.selection_span(state).is_some(), Pick::LoopSelection);
+        let placed = clip.is_clip();
+        item(ui, "Loop selection", None, placed && self.selection_span(state).is_some(), Pick::LoopSelection);
         // The start marker and the loop's start only: their ends are dragged on the ruler, and
         // Loop selection sets both of the loop's ends.
-        item(ui, "Set start here", None, true, Pick::Marker(RulerPart::StartMarker));
-        item(ui, "Set loop start here", None, true, Pick::Marker(RulerPart::LoopStart));
+        item(ui, "Set start here", None, placed, Pick::Marker(RulerPart::StartMarker));
+        item(ui, "Set loop start here", None, placed, Pick::Marker(RulerPart::LoopStart));
         crate::kit::menu::separator(ui);
         let span = state.span.is_some();
         item(
@@ -239,8 +240,8 @@ impl MenuCx<'_> {
         );
         let fits = span && acting;
         item(ui, "Fit to time selection", Some("pianoRoll.fitToTime"), fits, Pick::Key("pianoRoll.fitToTime"));
-        item(ui, "Crop clip to time selection", Some("pianoRoll.crop"), span, Pick::Key("pianoRoll.crop"));
-        let arranged = clip.address.get("scene").is_none();
+        item(ui, "Crop clip to time selection", Some("pianoRoll.crop"), placed && span, Pick::Key("pianoRoll.crop"));
+        let arranged = placed && clip.address.get("scene").is_none();
         let (name, pick) = if span {
             ("Split clip at the time selection", Pick::SplitClipSpan)
         } else {
@@ -286,7 +287,8 @@ impl MenuCx<'_> {
     pub(super) fn origin_ok(&self, at: MenuAt) -> bool {
         let beat = self.beat(at);
         let shape = self.clip.shape;
-        beat > EPSILON
+        self.clip.is_clip()
+            && beat > EPSILON
             && shape.offset >= beat - EPSILON
             && shape.loop_range.is_none_or(|(start, _)| start >= beat - EPSILON)
             && self.clip.notes.iter().all(|n| n.time >= beat - EPSILON)

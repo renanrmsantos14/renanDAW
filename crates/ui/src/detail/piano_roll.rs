@@ -550,7 +550,7 @@ pub fn show(
         if workflow.alt_right_plays && inputs.alt {
             // Alt (Option) and the right button: the clip plays from the point under the pointer
             // and stops when the button is let go. It is the transport, not an edit.
-            if let Some(at) = clip.placement.arrangement_beat(layout.beat_at(from.x)) {
+            if let Some(at) = clip.heard().arrangement_beat(layout.beat_at(from.x)) {
                 actions.push(Action::new("transport.setPosition", json!({ "beats": round_beat(at) })));
                 actions.push(Action::new("transport.play", json!({})));
                 state.right_playing = true;
@@ -919,10 +919,10 @@ pub fn show(
     // The playhead: where playback is in the clip's content (through its start, offset and loop),
     // over the ruler, the grid and the velocity lane, as the other views show it.
     // Where playback starts next, for an arrangement clip: a click on the ruler moves it (#951).
-    if let Some(beat) = start_marker.and_then(|at| clip.placement.content_beat(at)) {
+    if let Some(beat) = start_marker.and_then(|at| clip.heard().content_beat(at)) {
         drawing::draw_start_marker(ui, &layout, beat);
     }
-    if let Some(beat) = playhead.and_then(|at| clip.placement.content_beat(at)) {
+    if let Some(beat) = playhead.and_then(|at| clip.heard().content_beat(at)) {
         draw_playhead(ui, &layout, beat);
     }
     for_readers(ui, &layout, clip, state);

@@ -226,6 +226,7 @@ struct Stash {
     /// can have moved a device into a picked index.
     device_changes: u64,
     piano_roll: PianoRollState,
+    patterns: pattern_bar::PatternFocus,
     revision: u64,
     timeline: Option<(u64, Folds, Timeline)>,
     waveforms: std::sync::Arc<crate::kit::waveform::Waveforms>,

@@ -131,6 +131,10 @@ no unsaved change, nothing in the file.
   switches to it.
 - Edits of the pattern are heard while it plays. When an undo takes the pattern away, or another
   open project becomes the active one, the transport is back on the Song.
+- Leaving the workspace for a full view puts the transport back on the Song: its switch is only in
+  the workspace.
+- The Playlist shows no playhead in this mode and its ruler moves nothing. The Piano Roll's playhead
+  follows the pattern that plays, and shows nowhere on another pattern's notes.
 - `launcher.state` says which with `pattern_mode` and `pattern`. `beat`, `position` and
   `start_beat` are then inside the pattern, from 0 to its length.
 - Exports and offline renders are always the Song. The Playlist cannot be recorded in this mode,

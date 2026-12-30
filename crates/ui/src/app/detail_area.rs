@@ -1887,6 +1887,10 @@ impl App {
     /// Whether the piano roll shows the one clip selected: the Launcher's slot, or the only clip
     /// picked in the Arrangement.
     fn piano_shows_the_selection(&self) -> bool {
+        // In the workspace it shows the current pattern while no block is picked.
+        if self.in_workspace() && self.shown_clip().is_none() {
+            return self.piano_target().is_some();
+        }
         match self.shown {
             View::Session => self
                 .view

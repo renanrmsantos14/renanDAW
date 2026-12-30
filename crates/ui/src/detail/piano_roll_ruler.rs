@@ -264,13 +264,15 @@ pub fn interact(
     let response = ui.interact(ruler, Id::unique("piano-roll-ruler"), Sense::click_and_drag());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Unknown, true, "Piano roll ruler"));
     let shape = clip.shape;
+    // A pattern without a place has no loop or markers to take hold of.
+    let part_at = |axis: &Axis, pos: Pos2| clip.is_clip().then(|| part_at(&shape, axis, ruler, pos)).flatten();
 
     if let Some(pos) = response.hover_pos() {
         let cursor = match state.ruler.drag {
             Some(Drag::Part { part: Part::Loop, .. }) => Some(CursorIcon::Grabbing),
             Some(Drag::Part { .. }) => Some(CursorIcon::ResizeHorizontal),
             Some(Drag::Zoom { .. }) => None,
-            None => match part_at(&shape, &axis(state), ruler, pos) {
+            None => match part_at(&axis(state), pos) {
                 Some(Part::Loop) => Some(CursorIcon::Grab),
                 Some(_) => Some(CursorIcon::ResizeHorizontal),
                 // A drag here zooms.
@@ -289,7 +291,7 @@ pub fn interact(
         && let Some(origin) = ui.input(|i| i.pointer.press_origin()).or(response.interact_pointer_pos())
     {
         let at = axis(state).beat_at(origin.x);
-        state.ruler.drag = Some(match part_at(&shape, &axis(state), ruler, origin) {
+        state.ruler.drag = Some(match part_at(&axis(state), origin) {
             Some(part) => Drag::Part { part, from: at, now: at },
             None => Drag::Zoom { x: origin.x },
         });
@@ -333,7 +335,7 @@ pub fn interact(
     if response.clicked()
         && let Some(pos) = response.interact_pointer_pos()
     {
-        match part_at(&shape, &axis(state), ruler, pos) {
+        match part_at(&axis(state), pos) {
             Some(Part::Loop) => {
                 let mut params = clip.address.clone();
                 params["loop"] = json!(shape.loop_range.is_none());
@@ -342,10 +344,11 @@ pub fn interact(
             // An arrangement clip's ruler sets where playback starts, on the grid (Alt: free), as
             // the Arrangement's ruler does: stopped the next play starts there, playing it jumps
             // on the launch grid (#951).
-            None if seeks => {
+            None if seeks && clip.heard().length > 0.0 => {
                 let beat = grid.place(axis(state).beat_at(pos.x), free, false);
-                let at = clip.placement.start + (beat - clip.placement.offset);
-                let at = at.clamp(clip.placement.start, clip.placement.start + clip.placement.length);
+                let heard = clip.heard();
+                let at = heard.start + (beat - heard.offset);
+                let at = at.clamp(heard.start, heard.start + heard.length);
                 actions.push(Action::new("transport.jump", json!({ "beats": (at * 1000.0).round() / 1000.0 })));
             }
             _ => {}

@@ -223,7 +223,7 @@ impl App {
             "pianoRoll.quantize" => {
                 let editor = self.window_open(WindowKind::PianoRoll)
                     || (self.detail_open && !self.in_workspace() && self.detail_showing == detail_view::Showing::Clip);
-                let showing = editor && self.piano_clip(self.shown_clip()).is_some();
+                let showing = editor && self.piano_target().is_some();
                 if showing && let Some(quantize) = self.piano_roll.quantize_selected() {
                     actions.push(quantize);
                 }
@@ -1089,6 +1089,10 @@ impl App {
                         actions.push(Action::new("take.swap", json!({ "clip": id.0, "direction": direction })));
                     }
                 }
+            }
+            // Pattern mode's playhead is inside the pattern, where the song has no place.
+            "marker.addAtPlayhead" if self.session().and_then(Session::playing_pattern).is_some() => {
+                self.status = Status::Hint("Switch to Song to add a marker at the playhead".into());
             }
             "marker.addAtPlayhead" => {
                 // Where the playhead is while playing; stopped, where playback would start.

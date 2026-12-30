@@ -23,6 +23,7 @@ impl App {
             device_picks: std::mem::take(&mut self.device_picks),
             device_changes,
             piano_roll: std::mem::take(&mut self.piano_roll),
+            patterns: std::mem::take(&mut self.workspace.patterns).put_aside(),
             // The removal is another project's: its undo and redo say nothing here.
             revision: self.revision,
             timeline: self.timeline.take(),
@@ -58,6 +59,8 @@ impl App {
         self.device_focus = stash.device_focus;
         self.device_picks = stash.device_picks;
         self.piano_roll = stash.piano_roll;
+        self.workspace.patterns = stash.patterns;
+        self.fit_view_to_workspace();
         self.apply_piano_roll_window();
         self.reconcile_device_picks(stash.device_changes);
         self.reconcile_piano_roll();

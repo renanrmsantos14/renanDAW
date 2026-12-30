@@ -123,8 +123,8 @@ fn a_mode_that_cannot_start_leaves_the_switch_on_song_and_says_why() {
     assert!(matches!(h.state().status(), Status::Error(e) if !e.is_empty()), "the status bar says so");
 }
 
-#[test]
-fn pattern_mode_follows_the_current_pattern() {
+/// [`rack`] with an engine, which Pattern mode needs.
+fn played_rack() -> Window {
     let mut app = demo_app();
     let mut renderer = renandaw_engine::Renderer::stopped(
         &demo_project(),
@@ -139,6 +139,12 @@ fn pattern_mode_follows_the_current_pattern() {
     let mut h = window_with_step(app, 1.0 / 60.0);
     press(&mut h, Key::F6);
     press(&mut h, Key::F4);
+    h
+}
+
+#[test]
+fn pattern_mode_follows_the_current_pattern() {
+    let mut h = played_rack();
     let playing = |h: &Window| h.state().session().unwrap().playing_pattern();
     press(&mut h, Key::L);
     assert_eq!(playing(&h), Some(patterns(&h)[0].id));
@@ -264,4 +270,99 @@ fn a_drag_on_swing_is_one_undo_step() {
     h.state_mut().run(&Action::new("edit.undo", json!({})));
     h.run();
     assert_eq!(project(&h).transport.swing, before);
+}
+
+#[test]
+fn a_drag_on_steps_sets_the_length_in_one_undo_step() {
+    let mut h = rack();
+    let before = patterns(&h)[0].length;
+    let field = h.get_by_label("Pattern length in steps").rect().center();
+    drag(&mut h, PointerButton::Primary, field, field + egui::vec2(60.0, 0.0));
+    assert!(patterns(&h)[0].length > before, "{:?}", h.state().status());
+    h.state_mut().run(&Action::new("edit.undo", json!({})));
+    h.run();
+    assert_eq!(patterns(&h)[0].length, before);
+}
+
+#[test]
+fn the_edit_keys_reach_the_notes_of_a_pattern_never_placed() {
+    let mut h = rack();
+    let (pattern, track) = (patterns(&h)[0].id.0, project(&h).tracks[0].id.0);
+    let notes = json!([{ "time": 0.1, "length": 0.5, "key": 60 }, { "time": 1.1, "length": 0.5, "key": 62 }]);
+    h.state_mut().run(&Action::new("note.add", json!({ "pattern": pattern, "track": track, "notes": notes })));
+    h.run();
+    let notes = format!("{} notes", first(&h));
+    click(&mut h, &notes);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.run();
+    h.key_press_modifiers(Modifiers::COMMAND, Key::U);
+    h.run();
+    assert_eq!(times(&h, 0, 0), [0.0, 1.0], "quantized");
+    press(&mut h, Key::Delete);
+    assert!(times(&h, 0, 0).is_empty(), "deleted");
+}
+
+#[test]
+fn a_typed_length_arrives_whole() {
+    let mut h = rack();
+    h.get_by_label("Pattern length in steps").click();
+    h.run();
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.run();
+    for digit in ["3", "2"] {
+        h.event(egui::Event::Text(digit.into()));
+        h.run();
+        assert_eq!(patterns(&h)[0].length, 4.0, "nothing changes while it is typed");
+    }
+    press(&mut h, Key::Enter);
+    assert_eq!(patterns(&h)[0].length, 8.0);
+}
+
+#[test]
+fn leaving_the_workspace_turns_pattern_mode_off() {
+    let mut h = played_rack();
+    let pattern = patterns(&h)[0].id.0;
+    h.state_mut().run(&Action::new("transport.setPatternMode", json!({ "on": true, "pattern": pattern })));
+    h.run();
+    assert!(h.state().session().unwrap().playing_pattern().is_some(), "{:?}", h.state().status());
+    click(&mut h, "Arrangement view");
+    assert!(h.state().session().unwrap().playing_pattern().is_none(), "its switch is not in the full views");
+}
+
+#[test]
+fn in_pattern_mode_the_playlists_ruler_moves_nothing_and_says_why() {
+    let mut h = played_rack();
+    press(&mut h, Key::F5);
+    let ruler = h.get_by_label("Playlist rows").rect().min + egui::vec2(200.0, 6.0);
+    let hinted = |h: &Window| matches!(h.state().status(), Status::Hint(words) if words.contains("Switch to Song"));
+    drag(&mut h, PointerButton::Primary, ruler, ruler);
+    assert!(!hinted(&h), "in Song mode it moves the playhead");
+    press(&mut h, Key::L);
+    drag(&mut h, PointerButton::Primary, ruler, ruler);
+    assert!(hinted(&h), "{:?}", h.state().status());
+}
+
+#[test]
+fn a_device_pressed_beside_the_piano_roll_takes_the_edit_keys() {
+    let mut h = rack();
+    let (pattern, track) = (patterns(&h)[0].id.0, project(&h).tracks[0].id);
+    let notes = json!([{ "time": 0.1, "length": 0.5, "key": 60 }]);
+    h.state_mut().run(&Action::new("note.add", json!({ "pattern": pattern, "track": track.0, "notes": notes })));
+    h.state_mut().run(&Action::new("device.add", json!({ "track": track.0, "id": "utility" })));
+    h.run();
+    let name = first(&h);
+    click(&mut h, &format!("Channel {name}"));
+    click(&mut h, &format!("{name} notes"));
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.run();
+    let devices = |h: &Window| project(h).channel_of_track(track).unwrap().devices.len();
+    let before = devices(&h);
+    click(&mut h, "Device Utility");
+    press(&mut h, Key::Delete);
+    assert_eq!(times(&h, 0, 0).len(), 1, "the selected note stays");
+    assert_eq!(devices(&h), before - 1, "the device pressed is the one removed");
+    let title = h.get_by_label("Piano Roll window").rect().left_center() + egui::vec2(15.0, 0.0);
+    drag(&mut h, PointerButton::Primary, title, title);
+    press(&mut h, Key::Delete);
+    assert!(times(&h, 0, 0).is_empty(), "a press on the title bar gives the keys back to the notes");
 }

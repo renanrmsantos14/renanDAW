@@ -35,6 +35,13 @@ enum SwitchText {
     AllIcons,
 }
 
+impl SwitchText {
+    /// Whether the workspace's windows show only their icons.
+    fn icons(self) -> bool {
+        matches!(self, Self::Icons | Self::AllIcons)
+    }
+}
+
 /// Rounded blocks of `color` in a 16-point square around `center`, each as its x, y and width.
 fn blocks(painter: &egui::Painter, center: Pos2, color: egui::Color32, at: &[(f32, f32, f32)]) {
     let corner = center - Vec2::splat(8.0);
@@ -228,8 +235,6 @@ impl App {
         use crate::kit::native_css::row::Item;
         let control = (theme::CONTROL_BAR - 2.0 * PAD).min(height.max(1.0));
         let font = theme::ui_font(theme::TEXT);
-        let switch = [SwitchText::Keys, SwitchText::Names, SwitchText::Icons, SwitchText::AllIcons]
-            .map(|text| self.views_width(ui, text));
         let mapping = widgets::text_width(ui, "Map", font.clone());
         let scale = scale_width(ui);
         let agents: Vec<f32> = self
@@ -264,12 +269,7 @@ impl App {
                     (false, true) => RAM_BLOCK,
                     (false, false) => return None,
                 },
-                "views" => match windows {
-                    SwitchText::Keys => switch[0],
-                    SwitchText::Names => switch[1],
-                    SwitchText::Icons => switch[2],
-                    SwitchText::AllIcons => switch[3],
-                },
+                "views" => self.views_width(ui, windows),
                 "agents" if !agents.is_empty() => agents_width,
                 _ => return None,
             })
@@ -289,8 +289,8 @@ impl App {
         // The default arrangement: what the toolbar has at its start, the transport and the
         // position in the middle, and its end. A narrow window takes the windows' keys first, then
         // the captions and the windows' names (each still named by its icon), then the count-in and
-        // the metronome, then the full views' names, then from the end: the agents, the mapping button, the RAM
-        // and the CPU. The view switch always stays.
+        // the metronome, then the full views' names, then from the end: the agents, the mapping
+        // button, the RAM and the CPU. The view switch always stays.
         let step = |captions, count_in, agent, map, performance| Step {
             captions,
             windows: match (captions, count_in) {
@@ -376,10 +376,10 @@ impl App {
     }
 
     fn window_button_width(&self, ui: &Ui, kind: WindowKind, text: SwitchText) -> f32 {
-        if matches!(text, SwitchText::Icons | SwitchText::AllIcons) || self.settings.view.view_icons {
+        if text.icons() || self.settings.view.view_icons {
             return SWITCH_BUTTON;
         }
-        let font = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
+        let font = super::pattern_bar::label_font(ui);
         let key = self.window_key(kind).filter(|_| text == SwitchText::Keys);
         let key = key.map_or(0.0, |key| SWITCH_KEY_GAP + widgets::text_width(ui, &key, switch_key_font()));
         (widgets::text_width(ui, kind.title(), font) + key + 2.0 * SWITCH_SIDE).ceil()
@@ -402,7 +402,7 @@ impl App {
     /// each, lit while the window is open, that does what its key does.
     fn window_switch(&mut self, ui: &mut Ui, painter: &egui::Painter, rect: Rect) {
         let text = self.switch_text(ui, rect.width());
-        let icons = matches!(text, SwitchText::Icons | SwitchText::AllIcons) || self.settings.view.view_icons;
+        let icons = text.icons() || self.settings.view.view_icons;
         let width = self.window_switch_width(ui, text);
         let height = (SWITCH_BUTTON + 2.0 * SWITCH_PAD).min(rect.height());
         let group =
@@ -410,7 +410,7 @@ impl App {
         let el = crate::kit::element::WINDOW_SWITCH.enter();
         el.paint_with(painter, group, crate::kit::element::Native { radius: 0.0, fill: el.background() });
         drop(el);
-        let font = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
+        let font = super::pattern_bar::label_font(ui);
         let caption = caption_ink();
         let mut left = group.left() + SWITCH_PAD;
         for kind in WindowKind::ALL {
