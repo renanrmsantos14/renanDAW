@@ -935,9 +935,9 @@ impl PianoRollState {
     }
 
     /// `clip.split` of an arrangement clip at content beats `cuts` (on the arrangement where the
-    /// clip plays them first), those inside the clip; `None` for a slot's clip, a pattern without a place or no cut inside. A
-    /// cut that ends a stretch (`true`) is where the stretch's last moment plays, so a stretch
-    /// ending on the loop's end is cut there and not where the loop starts again.
+    /// clip plays them first), those inside the clip; `None` for a slot's clip, a pattern without a
+    /// place or no cut inside. A cut that ends a stretch (`true`) is where the stretch's last moment
+    /// plays, so a stretch ending on the loop's end is cut there and not where the loop starts again.
     pub(super) fn split_clip_at(&mut self, clip: &PianoClip, cuts: &[(f64, bool)]) -> Option<Action> {
         if clip.address.get("scene").is_some() || !clip.is_clip() {
             return None;

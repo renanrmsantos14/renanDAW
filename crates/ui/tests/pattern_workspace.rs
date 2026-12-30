@@ -303,6 +303,16 @@ fn the_edit_keys_reach_the_notes_of_a_pattern_never_placed() {
 }
 
 #[test]
+fn a_pattern_never_placed_has_no_scale_to_fold_to() {
+    let mut h = rack();
+    press(&mut h, Key::F7);
+    let fold = h.state().piano_roll().fold;
+    click(&mut h, "Scale");
+    assert_eq!(h.state().piano_roll().fold, fold, "nothing to fold to, and no fold left for the next clip");
+    assert!(project(&h).contents.iter().all(|c| c.scale.is_none()));
+}
+
+#[test]
 fn a_typed_length_arrives_whole() {
     let mut h = rack();
     h.get_by_label("Pattern length in steps").click();

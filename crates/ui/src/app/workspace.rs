@@ -448,7 +448,7 @@ impl App {
         ];
         for (index, (edges, at, cursor)) in handles.into_iter().enumerate() {
             let response = ui.interact(at, id.with(("edge", index)), Sense::drag()).on_hover_and_drag_cursor(cursor);
-            if index == 7 {
+            if edges == [false, false, true, true] {
                 let label = format!("Resize {}", window.kind.title());
                 response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Splitter, true, &label));
             }

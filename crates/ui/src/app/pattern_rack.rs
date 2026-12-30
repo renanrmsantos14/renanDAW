@@ -127,11 +127,10 @@ impl App {
 
     /// The patterns to pick, where no control bar picker is shown.
     fn pattern_list(&mut self, ui: &mut Ui, actions: &mut Vec<Action>) {
-        let current = self.current_pattern();
         let patterns = self.pattern_names();
         ui.horizontal_wrapped(|ui| {
             for (id, name) in patterns {
-                if controls::button(ui, &name).clicked() && current != Some(id) {
+                if controls::button(ui, &name).clicked() {
                     self.workspace.patterns.picked = Some(id);
                 }
             }

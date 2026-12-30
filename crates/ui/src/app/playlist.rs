@@ -165,7 +165,7 @@ impl App {
         let brush = patterns.iter().position(|p| Some(p.id) == current);
         let mut open: Option<(TrackId, ClipId)> = None;
         let mut edit = false;
-        let mut sought = false;
+        let mut needs_song = false;
 
         let area = ui.max_rect();
         let text = ui.visuals().text_color();
@@ -411,10 +411,11 @@ impl App {
                 if surface.clicked()
                     && let Some(at) = surface.interact_pointer_pos().filter(|p| ruler.contains(*p))
                 {
-                    sought = true;
                     if in_song {
                         let beats = snapped(place_at(at).0);
                         actions.push(Action::new("transport.setPosition", json!({ "beats": beats })));
+                    } else {
+                        needs_song = true;
                     }
                 }
                 let heads = Rect::from_min_max(pos2(view.left(), view.top()), pos2(body.left(), view.bottom()));
@@ -441,7 +442,7 @@ impl App {
 
         self.workspace.patterns.picked = current;
         self.playlist = Some(state);
-        if sought && !in_song {
+        if needs_song {
             self.status = Status::Hint("Switch to Song to move the playhead on the Playlist".into());
         }
         if let Some((track, clip)) = open {

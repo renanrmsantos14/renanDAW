@@ -59,10 +59,20 @@ impl PatternFocus {
 
     /// The pattern picked, or the first; `None` while the project has none.
     pub(super) fn current(&self, project: &Project) -> Option<ContentId> {
-        let mut patterns = project.contents.iter().filter(|c| c.is_pattern());
-        let picked = patterns.clone().find(|c| Some(c.id) == self.picked);
-        picked.or_else(|| patterns.next()).map(|c| c.id)
+        picked_or_first(project, self.picked)
     }
+}
+
+fn picked_or_first(project: &Project, picked: Option<ContentId>) -> Option<ContentId> {
+    let mut patterns = project.contents.iter().filter(|c| c.is_pattern());
+    let found = patterns.clone().find(|c| Some(c.id) == picked);
+    found.or_else(|| patterns.next()).map(|c| c.id)
+}
+
+/// The pattern the placed block `clip` plays; `None` for a clip of no pattern.
+fn pattern_of(project: &Project, clip: ClipId) -> Option<ContentId> {
+    let placed = project.arrangement.lanes.iter().flat_map(|l| &l.clips).find(|c| c.id == clip)?;
+    project.content(placed.content).filter(|c| c.is_pattern()).map(|c| c.id)
 }
 
 pub(super) fn label_font(ui: &Ui) -> egui::FontId {
@@ -80,6 +90,14 @@ pub(super) fn focus_ring(painter: &egui::Painter, rect: Rect, response: &egui::R
 /// How many steps a pattern of `length` beats shows and is made with.
 pub(super) fn steps_of(length: f64) -> u32 {
     (length / STEP).round().clamp(1.0, 256.0) as u32
+}
+
+/// Where the beats of Pattern mode, places inside the pattern, play the notes of `shown`: all of
+/// them from the start of the pattern that plays, nowhere for any other.
+fn heard_in_pattern(session: &Session, shown: Option<ContentId>) -> crate::detail::piano_roll::Placement {
+    let playing = session.playing_pattern().filter(|id| Some(*id) == shown);
+    let length = playing.and_then(|id| session.project().content(id)).map_or(0.0, |c| c.length);
+    crate::detail::piano_roll::Placement { length, ..Default::default() }
 }
 
 /// One button of the pattern controls, a `button[kind="window"]`.
@@ -170,18 +188,13 @@ impl App {
         let selected = self.arrangement.selected_clip();
         let Some(session) = self.session() else { return };
         let project = session.project();
-        let content_of = |clip: ClipId| {
-            let lanes = project.arrangement.lanes.iter().flat_map(|l| &l.clips);
-            let content = lanes.filter(|c| c.id == clip).map(|c| c.content).next()?;
-            project.content(content).filter(|c| c.is_pattern()).map(|c| c.id)
-        };
         let playing = session.playing_pattern();
         let state = &self.workspace.patterns;
         let mut picked = state.picked;
         let mut channel = state.channel;
         if selected != state.seen_clip
             && let Some((track, clip)) = selected
-            && let Some(content) = content_of(clip)
+            && let Some(content) = pattern_of(project, clip)
         {
             picked = Some(content);
             channel = Some(track);
@@ -189,9 +202,10 @@ impl App {
         if playing != state.seen_playing && playing.is_some() {
             picked = playing;
         }
-        let current = PatternFocus { picked, ..PatternFocus::default() }.current(project);
+        let current = picked_or_first(project, picked);
         let changed = current != state.seen_picked;
-        let other = changed && selected.and_then(|(_, clip)| content_of(clip)).is_some_and(|c| Some(c) != current);
+        let other =
+            changed && selected.and_then(|(_, clip)| pattern_of(project, clip)).is_some_and(|c| Some(c) != current);
         let follow = changed && playing.is_some() && playing != current;
         if other {
             self.arrangement.clear_selected_clip();
@@ -228,12 +242,11 @@ impl App {
     pub(super) fn piano_target(&self) -> Option<crate::detail::piano_roll::PianoClip> {
         if let Some(shown) = self.shown_clip() {
             let mut piano = self.piano_clip(Some(shown))?;
-            if let detail_view::ClipRef::Arrangement(_, id) = shown
-                && let Some(playing) = self.session().and_then(Session::playing_pattern)
-            {
-                let lanes = &self.session()?.project().arrangement.lanes;
-                let content = lanes.iter().flat_map(|l| &l.clips).find(|c| c.id == id).map(|c| c.content);
-                piano.heard = Some(self.heard_in_pattern(content.filter(|c| *c == playing)));
+            if let detail_view::ClipRef::Arrangement(_, id) = shown {
+                let session = self.session()?;
+                if session.playing_pattern().is_some() {
+                    piano.heard = Some(heard_in_pattern(session, pattern_of(session.project(), id)));
+                }
             }
             return Some(piano);
         }
@@ -241,24 +254,17 @@ impl App {
             return None;
         }
         let (pattern, track) = self.pattern_channel()?;
-        let project = self.session()?.project();
+        let session = self.session()?;
+        let project = session.project();
         let length = project.content(pattern)?.length;
         // The pattern as one block from the start, which no clip command is run on.
         let whole = Clip::new(pattern, 0.0, length);
         let mut piano = crate::detail::piano_roll::piano_clip_from(project, track, &whole)?;
         piano.address = json!({ "track": track.0, "pattern": pattern.0 });
-        let playing = self.session().and_then(Session::playing_pattern);
-        piano.heard = Some(self.heard_in_pattern(playing.filter(|p| *p == pattern)));
+        piano.heard = Some(heard_in_pattern(session, Some(pattern)));
         piano.grid_menu = self.piano_grid;
         piano.grid = self.piano_grid.fixed_step(piano.bar_beats);
         Some(piano)
-    }
-
-    /// Where the beats of Pattern mode, places inside the pattern, play `playing`: all of it from
-    /// its start; nowhere for `None`, notes that are not what is heard.
-    fn heard_in_pattern(&self, playing: Option<ContentId>) -> crate::detail::piano_roll::Placement {
-        let length = playing.and_then(|id| Some(self.session()?.project().content(id)?.length));
-        crate::detail::piano_roll::Placement { length: length.unwrap_or(0.0), ..Default::default() }
     }
 
     /// Opens the Piano Roll on `track`'s notes of the current pattern.

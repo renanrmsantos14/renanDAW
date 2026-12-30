@@ -406,9 +406,15 @@ fn rows_toggles(
     // Fold folds to the notes, Scale to the clip's scale: each lit while the rows are folded its way.
     let folded = state.fold == Fold::Notes;
     let scaled = state.fold == Fold::Scale && clip.scale.is_some();
+    // `clip.setScale` takes a clip: a pattern without a place has no scale to turn on.
+    let scales = clip.scale.is_some() || clip.is_clip();
     let hints = [
         "Fold: shows only the rows that have notes",
-        "Scale: shows only the rows of the clip's scale and those with notes, turning the clip's scale on when it has none; again, every row",
+        if scales {
+            "Scale: shows only the rows of the clip's scale and those with notes, turning the clip's scale on when it has none; again, every row"
+        } else {
+            "Scale: place the pattern on the Playlist to give it a scale"
+        },
         "Highlight scale: tints the rows of the clip's scale and marks its keys",
         "MPE: shows each note's pitch bend over it and its pressure or slide in the lane below; double-click in a selected note's time to add a point, drag a point to move it, double-click it to remove it",
     ];
@@ -431,12 +437,12 @@ fn rows_toggles(
         }
         match button {
             IconButton::Fold => state.fold = if folded { Fold::Off } else { Fold::Notes },
+            IconButton::Scale if !scales => {}
             IconButton::Scale => {
                 state.fold = if scaled { Fold::Off } else { Fold::Scale };
-                // `clip.setScale` takes a clip: a pattern without a place keeps every row.
                 // A clip with no scale gets one to fold to: the switch's (› Scale and key). Unfolding
                 // keeps the clip's scale, so its rows stay highlighted on the whole keyboard.
-                if !scaled && clip.scale.is_none() && clip.is_clip() {
+                if !scaled && clip.scale.is_none() {
                     let mut params = crate::detail::piano_roll::scale_switch_params(ui.ctx(), &clip.address, None);
                     if let (Some(params), Some(address)) = (params.as_object_mut(), clip.address.as_object()) {
                         params.extend(address.clone());
