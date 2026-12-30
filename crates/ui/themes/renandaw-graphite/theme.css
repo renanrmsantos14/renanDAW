@@ -56,4 +56,18 @@
   window-switch { border-radius: 8px; }
   mixer, device-panel, theme-card, drop-target[kind="append"] { border-radius: 8px; }
   button, dropdown, text-input, value { border-radius: 6px; }
+
+  /* The workspace's Mixer: a card a strip, raised while selected, and the effects beside them. */
+  mixer[kind="card"] { background-color: color-mix(in oklab, var(--surface), var(--ink) 4%); border-color: transparent; }
+  mixer[kind="card"][selected] {
+    background-color: color-mix(in oklab, var(--surface), var(--ink) 11%);
+    border-color: color-mix(in oklab, var(--surface), var(--ink) 40%);
+  }
+  mixer[kind="panel"] { background-color: color-mix(in oklab, var(--surface), var(--ink) 4%); border-color: transparent; }
+  /* The mixer window's strips: a slim rail, a flat light cap, quiet meter slots and pan fields. */
+  mixer[kind="card"] fader-cap { width: 16px; height: 10px; color: color-mix(in oklab, var(--ink) 90%, var(--surface)); }
+  mixer[kind="card"] fader-rail { width: 2px; background-color: color-mix(in oklab, var(--surface), var(--ink) 16%); }
+  mixer[kind="card"] meter { background-color: var(--ground); }
+  mixer[kind="card"] pan { background-color: transparent; }
+  mixer[kind="effect"][selected] { background-color: color-mix(in oklab, var(--surface), var(--ink) 11%); }
 }

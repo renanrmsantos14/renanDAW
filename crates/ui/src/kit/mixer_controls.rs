@@ -287,9 +287,22 @@ fn bar_fade(el: &Entered, hover: f32) -> Color32 {
     motion::mix(rest.background(), hot.background(), hover)
 }
 
+/// The height under which [`mixer_cap`] draws a plain face.
+const FLAT_CAP_UNDER: f32 = 16.0;
+
 /// A tactile vertical fader cap, drawn as `response`'s widget. Its center marker, rather than its
 /// edges, indicates the gain.
 pub fn fader_cap(painter: &egui::Painter, cap: Rect, hover: f32, response: &egui::Response) {
+    cap_face(painter, cap, hover, response, false);
+}
+
+/// [`fader_cap`] on a mixer strip, where a sheet may make the cap too short for the two shoulders
+/// and the marker between them: such a cap is flat.
+pub fn mixer_cap(painter: &egui::Painter, cap: Rect, hover: f32, response: &egui::Response) {
+    cap_face(painter, cap, hover, response, cap.height() < FLAT_CAP_UNDER);
+}
+
+fn cap_face(painter: &egui::Painter, cap: Rect, hover: f32, response: &egui::Response, flat: bool) {
     let state = super::skin::State::response(response, false);
     let el = super::element::FADER_CAP.response(response).enter();
     el.paint_background(painter, cap, 2.0);
@@ -301,6 +314,10 @@ pub fn fader_cap(painter: &egui::Painter, cap: Rect, hover: f32, response: &egui
     let own = el.style().filter(|style| style.declared(renandaw_style::property::Property::Color)).map(|s| s.color);
     let base = own.unwrap_or_else(|| el.hover_fade(hover, Look::background));
     let face = own.unwrap_or_else(|| el.hover_fade(hover, Look::color));
+    if flat {
+        painter.rect_filled(cap, 3.0, face);
+        return;
+    }
     let light = motion::mix(face, theme::text_on(face), 0.32);
     let dark = motion::mix(base, Color32::BLACK, 0.55);
     painter.rect_filled(cap.translate(Vec2::new(1.0, 2.0)), 3.0, Color32::from_black_alpha(100));

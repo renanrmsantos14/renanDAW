@@ -52,6 +52,7 @@ layout_themes! {
     renandaw_sheet => "renandaw-sheet",
     renandaw_meadow => "renandaw-meadow",
     renandaw_blocks => "renandaw-blocks",
+    renandaw_graphite => "renandaw-graphite",
 }
 
 /// The CSS properties that size or place what a sheet styles.

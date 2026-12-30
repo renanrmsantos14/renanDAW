@@ -45,7 +45,7 @@ last_verified: 2026-12-30
 | 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | construída em `wip/piano-roll`, entra no PR Piano Roll; falta revisar |
 | 7 | PR Playlist: `pattern.setEnabled` e `lane.rename` | — | C8, C13 | Sonnet | pronta em `wip/playlist-commands`, entra no PR Playlist; testes da sessão passam |
 | 8 | PR Playlist: ferramentas, seletor lateral, clips (tela: design-ui) | 2, 7 | C8, C9 | Sonnet | construída em `wip/playlist-view`, entra no PR Playlist; falta levar as ferramentas à linha do título, acender o clip que toca e revisar |
-| 9 | PR Mixer: faixas altas e painel de efeitos (tela: design-ui) | 2 | C10 | Sonnet | construída em `wip/mixer`, entra no PR Mixer; falta revisar |
+| 9 | PR Mixer: faixas altas e painel de efeitos (tela: design-ui) | 2 | C10 | Sonnet | app aberto: reordenar, remover, medidores ao vivo e janela baixa, com prints; `crates/ui/tests/mixer_view.rs`; suíte da UI passa |
 
 Prova de cada tela: app aberto na VM com o projeto demo, print antes/depois, e testes de `crates/ui/tests`.
 
@@ -58,6 +58,7 @@ Prova de cada tela: app aberto na VM com o projeto demo, print antes/depois, e t
 - Em modo Pattern, adicionar pelo atalho rápido ou pelo navegador usa o tempo do pattern, não o da música
 - Ligar uma saída de áudio durante o modo Pattern perde o ponto da música
 - `docs/commands.md` fica defasado: nenhum workflow deste repositório o regenera
+- A bateria do demo está muda: o estado salvo dos samplers em `demo/demo.renandaw` tem o cabeçalho antigo
 
 ## Retro
 -
