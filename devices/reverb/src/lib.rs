@@ -19,7 +19,9 @@ use renandaw_device_api::{
     check_sample_rate,
 };
 use renandaw_dsp::biquad::BUTTERWORTH_Q;
-use renandaw_dsp::{Allpass, Biquad, Coefficients, DelayLine, FirstOrder, FirstOrderCoefficients, Smoother};
+use renandaw_dsp::{
+    Allpass, Biquad, BiquadBank, Coefficients, DelayLine, FirstOrder, FirstOrderCoefficients, Smoother,
+};
 
 mod network;
 
@@ -606,7 +608,7 @@ impl Tuning {
     }
 }
 
-/// One line of the network and its damping.
+/// One line of the network.
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Line {
     /// The line's delay.
@@ -615,58 +617,27 @@ struct Line {
     diffuser: Allpass,
     /// The second allpass after it (Mid's and High's lines).
     second: Allpass,
-    /// The line's damping.
-    damper: Damper,
 }
 
-/// The network's damping: the high shelf and the low-pass (High damping's two types) and the low
-/// shelf. Every filter always runs and the switches crossfade,
-/// so turning one on, off or to the other type does not click.
+/// The network's damping, line by line: the high shelf and the low-pass (High damping's two types)
+/// and the low shelf. The switches crossfade, so turning one on, off or to the other type does not
+/// click.
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Damper {
     /// High damping as a shelf.
-    high_shelf: Biquad,
+    high_shelf: BiquadBank<{ network::MAX_LINES }>,
     /// High damping as a low-pass: one whole one-pole on every pass.
-    low_pass: FirstOrder,
+    low_pass: [FirstOrder; network::MAX_LINES],
     /// Low damping.
-    low_shelf: Biquad,
-}
-
-/// A filter section the damping runs.
-trait Section {
-    /// One sample through the section.
-    fn run(&mut self, x: f64) -> f64;
-    /// Silences the section.
-    fn clear(&mut self);
-}
-
-impl Section for FirstOrder {
-    fn run(&mut self, x: f64) -> f64 {
-        self.process(x)
-    }
-
-    fn clear(&mut self) {
-        self.reset();
-    }
-}
-
-impl Section for Biquad {
-    fn run(&mut self, x: f64) -> f64 {
-        self.process(x)
-    }
-
-    fn clear(&mut self) {
-        self.reset();
-    }
+    low_shelf: BiquadBank<{ network::MAX_LINES }>,
 }
 
 impl Line {
-    /// Silences the line and its damping.
+    /// Silences the line.
     fn clear(&mut self) {
         self.delay.clear();
         self.diffuser.clear();
         self.second.clear();
-        self.damper.clear();
     }
 }
 
@@ -674,33 +645,45 @@ impl Damper {
     /// Silences the filters.
     fn clear(&mut self) {
         self.high_shelf.reset();
-        self.low_pass.reset();
+        self.low_pass.iter_mut().for_each(FirstOrder::reset);
         self.low_shelf.reset();
     }
 
-    /// `y` through the damping, each filter heard in proportion to its amount. A filter that is
-    /// not heard does not run, and starts again from silence (faded in by its amount).
+    /// Each line's `y` through the damping, each filter heard in proportion to its amount. A filter
+    /// that is not heard does not run, and starts again from silence (faded in by its amount).
     #[inline]
-    fn damp(&mut self, y: f64, amounts: &Damping) -> f64 {
-        fn heard(filter: &mut impl Section, x: f64, amount: f64) -> f64 {
-            if amount > 0.0 {
-                filter.run(x)
-            } else {
-                filter.clear();
-                x
-            }
-        }
-        let y = if amounts.high > 0.0 {
-            let shelf = heard(&mut self.high_shelf, y, 1.0 - amounts.low_pass);
-            let pass = heard(&mut self.low_pass, y, amounts.low_pass);
-            let high = shelf + (pass - shelf) * amounts.low_pass;
-            y + (high - y) * amounts.high
+    fn damp(&mut self, mut y: [f64; network::MAX_LINES], amounts: &Damping) -> [f64; network::MAX_LINES] {
+        let (shelf_heard, pass_heard) =
+            (amounts.high > 0.0 && amounts.low_pass < 1.0, amounts.high > 0.0 && amounts.low_pass > 0.0);
+        let mut shelf = y;
+        if shelf_heard {
+            shelf = self.high_shelf.process(&y);
         } else {
             self.high_shelf.reset();
-            self.low_pass.reset();
-            y
-        };
-        y + (heard(&mut self.low_shelf, y, amounts.low) - y) * amounts.low
+        }
+        let mut pass = y;
+        if pass_heard {
+            for (y, filter) in pass.iter_mut().zip(&mut self.low_pass) {
+                *y = filter.process(*y);
+            }
+        } else {
+            self.low_pass.iter_mut().for_each(FirstOrder::reset);
+        }
+        if amounts.high > 0.0 {
+            for ((y, shelf), pass) in y.iter_mut().zip(shelf).zip(pass) {
+                let high = shelf + (pass - shelf) * amounts.low_pass;
+                *y += (high - *y) * amounts.high;
+            }
+        }
+        if amounts.low > 0.0 {
+            let shelf = self.low_shelf.process(&y);
+            for (y, low) in y.iter_mut().zip(shelf) {
+                *y += (low - *y) * amounts.low;
+            }
+        } else {
+            self.low_shelf.reset();
+        }
+        y
     }
 }
 
@@ -737,6 +720,16 @@ macro_rules! ramps {
             /// Calls `f` with each smoother and its target.
             fn each(&mut self, targets: &Ramps<f64>, mut f: impl FnMut(&mut Smoother, f32)) {
                 $(f(&mut self.$field, targets.$field as f32);)*
+            }
+
+            /// Whether every value has reached its target.
+            fn settled(&self) -> bool {
+                $(self.$field.is_settled())&&*
+            }
+
+            /// Advances every value one frame.
+            fn next(&mut self) -> Ramps<f32> {
+                Ramps { $($field: self.$field.next_value(),)* }
             }
         }
     };
@@ -840,8 +833,8 @@ pub struct Reverb {
     stereo_lines: [DelayLine; 2],
     /// The direct reflections of the Density setting.
     taps: &'static [Tap],
-    /// Their filtered reflections, family by family.
-    filtered: &'static [[f64; DIRECT_TAPS]; FAMILY_COUNT],
+    /// Their filtered reflections: what each direct one gives every family ([`network::weigh`]).
+    filtered: [[f64; FAMILY_COUNT]; DIRECT_TAPS],
     /// Each direct reflection's Spin LFO, one of [`SPIN_VOICES`].
     voices: [usize; DIRECT_TAPS],
     /// The Density whose reflections these are.
@@ -897,6 +890,43 @@ fn stereo_delay(stereo: f64, fast: bool, sample_rate: f64) -> f64 {
     let frames = STEREO_DELAY_SECONDS * sample_rate * (1.0 - stereo / 120.0);
     let frames = if fast { frames - STEREO_FLOOR_SLACK } else { frames };
     network::rounded(frames, fast, true).max(0.0)
+}
+
+/// `phase` (cycles, 0..2) back in 0..1.
+#[inline]
+fn wrap(phase: f64) -> f64 {
+    if phase >= 1.0 { phase - 1.0 } else { phase }
+}
+
+/// Where the lines before the network are read, for as long as nothing moves.
+#[derive(Debug, Clone, Copy, Default)]
+struct ReadsAt {
+    /// Each direct reflection's whole delay, and where it is read without Spin (frames).
+    taps: [(f64, f64); DIRECT_TAPS],
+    /// The groups wait the entry in their own lines, at least two frames.
+    group: f64,
+    /// An entry shorter than that (the reference's is a frame early at Shape 0) reads the feed line
+    /// this much sooner instead (frames, zero or less).
+    shift: f64,
+    /// Each family line's reads: the filtered reflections and, an entry later, the network's copy.
+    families: [(usize, usize); FAMILY_COUNT],
+    /// Stereo's delay, on whole frames.
+    stereo: usize,
+}
+
+impl ReadsAt {
+    /// The delays `t` gives with `predelay` and `stereo_delay`, on whole frames when `settled`.
+    fn new(t: &Tuning, predelay: f64, stereo_delay: f64, settled: bool) -> Self {
+        let whole = |x: f64| if settled { x.round() } else { x };
+        let group = whole(t.entry.max(2.0));
+        Self {
+            taps: t.tap_delays.map(|delay| (predelay + delay, whole(predelay + delay))),
+            group,
+            shift: whole(t.entry) - group,
+            families: t.family_delays.map(|d| (d.round() as usize, (d + t.entry).round() as usize)),
+            stereo: stereo_delay.round() as usize + 1,
+        }
+    }
 }
 
 /// How far Spin reaches with `predelay_ms` of predelay, as a share of [`SPIN_FRACTION`]: all of
@@ -977,7 +1007,7 @@ impl Reverb {
             top_cut: Biquad::default(),
             reflection_filters: Default::default(),
             taps: &TAPS_LOW,
-            filtered: &FILTERED_LOW,
+            filtered: network::transposed(&FILTERED_LOW),
             voices: voices(&TAPS_LOW),
             reflections: LOW,
             family_lines: Default::default(),
@@ -1117,9 +1147,10 @@ impl Reverb {
         self.reflections = self.value(param::DENSITY) as usize;
         let density = if self.reflections < TAP_TABLES.len() { self.reflections } else { LOW };
         self.taps = TAP_TABLES[density];
-        self.filtered = FILTERED_TABLES[density];
+        let filtered = FILTERED_TABLES[density];
+        self.filtered = network::transposed(filtered);
         self.voices = voices(self.taps);
-        let used = self.filtered.map(|row| row.iter().any(|&g| g != 0.0));
+        let used = filtered.map(|row| row.iter().any(|&g| g != 0.0));
         // Family lines that start again begin silent.
         for ((line, &now), was) in self.family_lines.iter_mut().zip(&used).zip(self.families_used) {
             if now && !was {
@@ -1244,12 +1275,12 @@ impl Reverb {
         let (low_f, low_g) = (2.0f64.powf(f64::from(r.low_frequency.current())), f64::from(r.low_gain.current()));
         let line_pole = (-std::f64::consts::TAU * high_f / sr).exp();
         let line_pass = FirstOrderCoefficients { b0: 1.0 - line_pole, b1: 0.0, a1: -line_pole };
-        for (line, &trips) in self.network.lines.iter_mut().zip(&self.to.network.trips) {
+        let damper = &mut self.network.damper;
+        for (k, (low_pass, &trips)) in damper.low_pass.iter_mut().zip(&self.to.network.trips).enumerate() {
             let db = |g: f64| 20.0 * g.max(1e-6).log10() * trips;
-            let damper = &mut line.damper;
-            damper.high_shelf.set(Coefficients::high_shelf(sr, high_f * SHELF_SHIFT, SHELF_Q, db(high_g)));
-            damper.low_shelf.set(Coefficients::low_shelf(sr, low_f / SHELF_SHIFT, SHELF_Q, db(low_g)));
-            damper.low_pass.set(line_pass);
+            damper.high_shelf.set(k, Coefficients::high_shelf(sr, high_f * SHELF_SHIFT, SHELF_Q, db(high_g)));
+            damper.low_shelf.set(k, Coefficients::low_shelf(sr, low_f / SHELF_SHIFT, SHELF_Q, db(low_g)));
+            low_pass.set(line_pass);
         }
     }
 
@@ -1358,6 +1389,8 @@ impl Device for Reverb {
         // (NaN never equals an input, so the first frame works them out).
         let mut output_key = (f64::NAN, f64::NAN);
         let (mut rotation, mut gains) = ((0.0, 0.0), (0.0, 0.0));
+        let (mut first, mut steady, mut values) = (true, false, Ramps::splat(0.0f32));
+        let mut reads_at = ReadsAt::default();
 
         for frame in buffer.as_chunks_mut::<2>().0 {
             let step = self.frame % CONTROL_FRAMES;
@@ -1367,8 +1400,16 @@ impl Device for Reverb {
             if self.moving {
                 self.now.between(&self.from, &self.to, (step + 1) as f64 / CONTROL_FRAMES as f64);
             }
-            let r = &mut self.ramps;
-            let stereo_settled = r.stereo_delay.is_settled();
+            // Between control points a value that has settled stays where it is, and so do the delays
+            // worked out from it.
+            let fresh = first || step == 0;
+            first = false;
+            if fresh {
+                steady = self.ramps.settled();
+            }
+            if fresh || !steady {
+                values = self.ramps.next();
+            }
             let [
                 predelay,
                 reflect,
@@ -1382,37 +1423,23 @@ impl Device for Reverb {
                 spin_swing,
                 chorus_swing,
             ] = [
-                &mut r.predelay,
-                &mut r.reflect,
-                &mut r.diffuse,
-                &mut r.mix,
-                &mut r.angle,
-                &mut r.stereo_delay,
-                &mut r.feed,
-                &mut r.low_cut,
-                &mut r.high_cut,
-                &mut r.spin,
-                &mut r.chorus,
+                values.predelay,
+                values.reflect,
+                values.diffuse,
+                values.mix,
+                values.angle,
+                values.stereo_delay,
+                values.feed,
+                values.low_cut,
+                values.high_cut,
+                values.spin,
+                values.chorus,
             ]
-            .map(|s| f64::from(s.next_value()));
-            for s in [
-                &mut r.shape,
-                &mut r.scale,
-                &mut r.decay,
-                &mut r.center,
-                &mut r.width,
-                &mut r.high_frequency,
-                &mut r.high_gain,
-                &mut r.low_frequency,
-                &mut r.low_gain,
-            ] {
-                s.next_value();
-            }
-            let diffusion = r.diffusion.next_value();
+            .map(f64::from);
             let damping = Damping {
-                high: f64::from(r.high.next_value()),
-                low_pass: f64::from(r.low_pass.next_value()),
-                low: f64::from(r.low.next_value()),
+                high: f64::from(values.high),
+                low_pass: f64::from(values.low_pass),
+                low: f64::from(values.low),
             };
 
             let input = frame.map(|s| if s.is_finite() { f64::from(s) } else { 0.0 });
@@ -1441,18 +1468,17 @@ impl Device for Reverb {
                 }
             }
             let settled = !self.moving && self.ramps.predelay.is_settled();
+            if fresh || self.moving || !steady {
+                reads_at = ReadsAt::new(t, predelay, stereo_delay, settled);
+            }
             let whole = spin_swing == 0.0 && settled;
-            // The groups wait the entry in their own lines, at least two frames; an entry shorter
-            // than that (the reference's is a frame early at Shape 0) reads the feed line sooner instead.
-            let group_delay = t.entry.max(2.0);
-            let group_whole = group_delay.round();
             // Spin's reflections are read between frames by linear interpolation, as the reference's: on
             // white noise the reference's lose 0.4 dB at 6 kHz to 1.6 at 15 kHz as soon as Spin moves them,
             // at any speed, which is linear's loss against a cubic read within 0.2 dB
             // (`reverb-texture` spin-*, `reverb-spin-grid`; their static reflections match).
             let read_from = |line: &DelayLine, at: f64| {
                 f64::from(if whole {
-                    line.read(at.round() as usize)
+                    line.read(at as usize)
                 } else if spin_swing > 0.0 {
                     line.read_linear(at)
                 } else {
@@ -1465,9 +1491,8 @@ impl Device for Reverb {
             let mut groups = [0.0f64; network::MAX_GROUPS];
             let mut reads = [0.0f64; DIRECT_TAPS];
             for (d, tap) in self.taps.iter().enumerate() {
-                let delay = t.tap_delays[d];
-                let still = predelay + delay;
-                let at = if settled { still.round() } else { still } + spin[self.voices[d]] * still;
+                let (still, center) = reads_at.taps[d];
+                let at = center + spin[self.voices[d]] * still;
                 let read = read_from(&self.input, at);
                 direct[tap.side] += read * t.tap_gains[d];
                 reads[d] = read * t.reflection_levels[d];
@@ -1475,8 +1500,8 @@ impl Device for Reverb {
                 // hears the shift Spin gave the reflection, not the one it has an entry later. At
                 // whole frames each is rounded on its own, the reflection where it is heard and the
                 // entry, as the reference's are (`reverb-network-small`).
-                let from = at + if settled { t.entry.round() - group_whole } else { t.entry - group_delay };
-                let u = read_from(&self.input, from) * t.feed_gains[d] * feed * t.network_feed;
+                let fed = if reads_at.shift == 0.0 { read } else { read_from(&self.input, at + reads_at.shift) };
+                let u = fed * t.feed_gains[d] * feed * t.network_feed;
                 if let Some(group) = design.tap_groups.get(d).and_then(|&g| groups.get_mut(g)) {
                     *group += u;
                 }
@@ -1485,36 +1510,40 @@ impl Device for Reverb {
             // later as its copy in the network.
             let mut filtered = [0.0f64; 2];
             let mut copies = [0.0f64; FAMILY_COUNT];
+            let mixes = network::weigh(&self.filtered, &reads);
             for (family, line) in self.family_lines.iter_mut().enumerate() {
                 if !self.families_used[family] {
                     continue;
                 }
-                let read = |delay: f64| {
-                    f64::from(if self.moving { line.read_hermite(delay) } else { line.read(delay.round() as usize) })
+                let (heard, copy) = if self.moving {
+                    let delay = t.family_delays[family];
+                    (line.read_hermite(delay), line.read_hermite(delay + t.entry))
+                } else {
+                    let (heard, copy) = reads_at.families[family];
+                    (line.read(heard), line.read(copy))
                 };
-                let delay = t.family_delays[family];
-                filtered[FAMILY_SIDES[family]] += read(delay);
-                copies[family] = read(delay + t.entry) * t.copy_gain;
-                let mix: f64 = self.filtered[family].iter().zip(&reads).map(|(g, r)| g * r).sum();
+                filtered[FAMILY_SIDES[family]] += f64::from(heard);
+                copies[family] = f64::from(copy) * t.copy_gain;
                 // Cut keeps new input out here, so what is on its way into the network still gets there
                 // (the reflections heard are cut at the output).
-                line.push((mix * t.family_gains[family] * feed) as f32);
+                line.push((mixes[family] * t.family_gains[family] * feed) as f32);
             }
             let [left_filter, right_filter] = &mut self.reflection_filters;
             let early = [direct[0] + left_filter.process(filtered[0]), direct[1] + right_filter.process(filtered[1])];
             // Stereo's delay, on the reflections heard; the network took them as they were read.
             let mut delayed = [0.0f64; 2];
+            let stereo_whole = self.ramps.stereo_delay.is_settled().then_some(reads_at.stereo);
             for ((out, line), x) in delayed.iter_mut().zip(&mut self.stereo_lines).zip(early) {
                 line.push(x as f32);
-                *out = f64::from(if stereo_settled {
-                    line.read(stereo_delay.round() as usize + 1)
+                *out = f64::from(if let Some(whole) = stereo_whole {
+                    line.read(whole)
                 } else {
                     line.read_linear(stereo_delay + 1.0)
                 });
             }
             let early = delayed;
             for (group, line) in groups.iter_mut().zip(&mut self.group_lines) {
-                let late = if settled { line.read(group_whole as usize) } else { line.read_hermite(group_delay) };
+                let late = if settled { line.read(reads_at.group as usize) } else { line.read_hermite(reads_at.group) };
                 line.push(*group as f32);
                 *group = f64::from(late);
             }
@@ -1524,7 +1553,7 @@ impl Device for Reverb {
                 if chorus_swing > 0.0 { (std::f64::consts::TAU * self.chorus_phase).sin_cos() } else { (0.0, 0.0) };
             let swing =
                 |(c, s): (f64, f64), length: f64| chorus_swing.min(0.5 * length) * (chorus_sin * c + chorus_cos * s);
-            let tail = self.network.process(&groups, &copies, &t.network, diffusion, &damping, swing, frozen);
+            let tail = self.network.process(&groups, &copies, &t.network, values.diffusion, &damping, swing, frozen);
             self.input.push(x as f32);
 
             // Output: the two parts, Stereo's rotation, then the mix.
@@ -1545,9 +1574,9 @@ impl Device for Reverb {
             }
 
             for (phase, (_, rate, _)) in self.spin_phases.iter_mut().zip(SPIN_VOICES) {
-                *phase = (*phase + spin_step * rate).fract();
+                *phase = wrap(*phase + spin_step * rate);
             }
-            self.chorus_phase = (self.chorus_phase + chorus_step).fract();
+            self.chorus_phase = wrap(self.chorus_phase + chorus_step);
             self.frame = self.frame.wrapping_add(1);
         }
     }

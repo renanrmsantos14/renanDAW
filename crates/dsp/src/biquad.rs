@@ -172,6 +172,56 @@ impl Biquad {
     }
 }
 
+/// `N` biquads side by side, each with its own coefficients and state: the same samples as `N`
+/// [`Biquad`]s, worked out together.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BiquadBank<const N: usize> {
+    b0: [f64; N],
+    b1: [f64; N],
+    b2: [f64; N],
+    a1: [f64; N],
+    a2: [f64; N],
+    z1: [f64; N],
+    z2: [f64; N],
+}
+
+impl<const N: usize> Default for BiquadBank<N> {
+    /// Silent filters that pass their input unchanged.
+    fn default() -> Self {
+        let zero = [0.0; N];
+        Self { b0: [1.0; N], b1: zero, b2: zero, a1: zero, a2: zero, z1: zero, z2: zero }
+    }
+}
+
+impl<const N: usize> BiquadBank<N> {
+    /// Changes filter `k`'s coefficients, keeping its state; there is none past the last.
+    pub fn set(&mut self, k: usize, coefficients: Coefficients) {
+        if k < N {
+            let Coefficients { b0, b1, b2, a1, a2 } = coefficients;
+            (self.b0[k], self.b1[k], self.b2[k], self.a1[k], self.a2[k]) = (b0, b1, b2, a1, a2);
+        }
+    }
+
+    /// One sample through each filter.
+    #[inline]
+    pub fn process(&mut self, x: &[f64; N]) -> [f64; N] {
+        let mut out = [0.0; N];
+        for k in 0..N {
+            let y = self.b0[k] * x[k] + self.z1[k];
+            self.z1[k] = flush(self.b1[k] * x[k] - self.a1[k] * y + self.z2[k]);
+            self.z2[k] = flush(self.b2[k] * x[k] - self.a2[k] * y);
+            out[k] = y;
+        }
+        out
+    }
+
+    /// Silences every filter.
+    pub fn reset(&mut self) {
+        self.z1 = [0.0; N];
+        self.z2 = [0.0; N];
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -284,5 +334,38 @@ pub(crate) mod tests {
             filter.process(0.0);
         }
         assert_eq!((filter.z1, filter.z2), (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_bank_runs_the_same_samples_as_its_filters_on_their_own() {
+        let coefficients = [
+            Coefficients::lowpass(SR, 250.0, 1.3),
+            Coefficients::high_shelf(SR, 4_000.0, 0.7, -9.0),
+            Coefficients::low_shelf(SR, 90.0, 0.7, 6.0),
+        ];
+        let mut alone = coefficients.map(Biquad::new);
+        let mut bank = BiquadBank::<3>::default();
+        assert_eq!(bank.process(&[0.5, -1.0, 2.0]), [0.5, -1.0, 2.0], "a new bank passes its input");
+        for (k, c) in coefficients.into_iter().enumerate() {
+            bank.set(k, c);
+        }
+        bank.set(3, Coefficients::IDENTITY);
+        for n in 0..2_000 {
+            // A burst, a broken sample and a tail long enough to leave the filters decaying.
+            let x = match n {
+                0..500 => (f64::from(n) * 0.3).sin(),
+                500 => f64::NAN,
+                _ => 0.0,
+            };
+            let (together, apart) = (bank.process(&[x, -x, 0.5 * x]), [x, -x, 0.5 * x]);
+            for ((filter, x), y) in alone.iter_mut().zip(apart).zip(together) {
+                let alone = filter.process(x);
+                // The sign of a NaN is up to the build, so any NaN matches another.
+                let same = alone.to_bits() == y.to_bits() || (alone.is_nan() && y.is_nan());
+                assert!(same, "frame {n}: {alone} alone, {y} in the bank");
+            }
+        }
+        bank.reset();
+        assert_eq!(bank.process(&[0.0; 3]), [0.0; 3]);
     }
 }

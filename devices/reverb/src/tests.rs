@@ -706,3 +706,41 @@ fn freeze_with_cut_from_the_start_is_silent() {
     let peak = signal.iter().fold(0.0f32, |a, v| a.max(v.abs()));
     assert!(peak < 1e-6, "peak {peak}");
 }
+
+/// A block's first frame works out everything kept between control points, so blocks of one frame
+/// keep nothing: longer ones have to sound the same, bit for bit.
+#[test]
+fn what_is_kept_between_control_points_does_not_change_the_sound() {
+    let render = |spin: f64, frames: usize| {
+        let settings =
+            [(param::SPIN, spin), (param::HIGH_DAMPING, 1.0), (param::LOW_DAMPING, 1.0), (param::SMOOTH, 2.0)];
+        let mut r = reverb(16_000.0, &settings);
+        let mut signal = burst(16_000.0, 1.5);
+        // Changes off the control grid, some while the ramps of the one before still run.
+        let changes = [
+            (param::PREDELAY, 0.02),
+            (param::STEREO, 40.0),
+            (param::SIZE, 60.0),
+            (param::HIGH_DAMPING_TYPE, 1.0),
+            (param::DENSITY, 3.0),
+            (param::SPIN, 1.0 - spin),
+            (param::SHAPE, 0.0),
+            (param::MIX, 0.6),
+        ];
+        for (n, stretch) in signal.chunks_mut(2 * 1_003).enumerate() {
+            if let Some(&(index, value)) = n.checked_sub(3).and_then(|n| changes.get(n)) {
+                r.set_param(index, value);
+            }
+            for block in stretch.chunks_mut(2 * frames) {
+                r.process(&ProcessContext::default(), block);
+            }
+        }
+        signal.into_iter().map(f32::to_bits).collect::<Vec<_>>()
+    };
+    for spin in [0.0, 1.0] {
+        let want = render(spin, 1);
+        for frames in [45, 512] {
+            assert!(render(spin, frames) == want, "spin {spin}, blocks of {frames} frames");
+        }
+    }
+}

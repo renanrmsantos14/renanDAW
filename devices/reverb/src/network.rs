@@ -24,7 +24,7 @@
 //! and the runs named below), where each arrival is one sample once the input's fixed filters are
 //! divided out.
 
-use renandaw_dsp::{Allpass, Biquad, Coefficients, DelayLine};
+use renandaw_dsp::{Allpass, BiquadBank, Coefficients, DelayLine};
 
 use crate::{Damper, Damping, Line};
 
@@ -514,6 +514,24 @@ fn loop_mix(design: &Design) -> [[f64; MAX_LINES]; MAX_LINES] {
     mix
 }
 
+/// `rows` by column, for [`weigh`].
+pub(crate) fn transposed<const N: usize>(rows: &[[f64; N]; N]) -> [[f64; N]; N] {
+    std::array::from_fn(|i| std::array::from_fn(|j| rows[j][i]))
+}
+
+/// The sum of `columns`, each times its `amounts`: a matrix times a vector, a whole column at a
+/// time so the rows add up side by side.
+#[inline]
+pub(crate) fn weigh<const N: usize>(columns: &[[f64; N]; N], amounts: &[f64; N]) -> [f64; N] {
+    let mut sums = [0.0; N];
+    for (column, amount) in columns.iter().zip(amounts) {
+        for (sum, weight) in sums.iter_mut().zip(column) {
+            *sum += weight * amount;
+        }
+    }
+    sums
+}
+
 /// The lengths and gains the network runs with, worked out at the control rate.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Lengths {
@@ -619,14 +637,18 @@ impl Lengths {
 /// The network's lines and state.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Network {
-    /// The lines, each with its allpass and damping; the design's first ones run.
+    /// The lines, each with its allpasses; the design's first ones run.
     pub lines: [Line; MAX_LINES],
+    /// The lines' damping.
+    pub damper: Damper,
     /// The copies' low-pass, the reflections' own.
-    copy_filters: [Biquad; MAX_LINES],
+    copy_filters: BiquadBank<MAX_LINES>,
     /// The network running.
     design: &'static Design,
-    /// Its mixing ([`loop_mix`]).
+    /// Its mixing ([`loop_mix`]), by the line it comes from ([`weigh`]).
     mix: [[f64; MAX_LINES]; MAX_LINES],
+    /// What each group feeds every line, by group ([`weigh`]).
+    inputs: [[f64; MAX_LINES]; MAX_GROUPS],
     /// Cosine and sine of each line's Chorus phase.
     chorus_phases: [(f64, f64); MAX_LINES],
 }
@@ -635,9 +657,11 @@ impl Default for Network {
     fn default() -> Self {
         Self {
             lines: Default::default(),
+            damper: Damper::default(),
             copy_filters: Default::default(),
             design: &LOW,
-            mix: loop_mix(&LOW),
+            mix: transposed(&loop_mix(&LOW)),
+            inputs: transposed(&LOW.inputs),
             chorus_phases: chorus_phases(&LOW),
         }
     }
@@ -651,7 +675,6 @@ impl Network {
                 delay: DelayLine::for_seconds(LINE_SECONDS, sample_rate),
                 diffuser: Allpass::for_seconds(ALLPASS_SECONDS, sample_rate),
                 second: Allpass::for_seconds(ALLPASS_SECONDS, sample_rate),
-                damper: Damper::default(),
             }),
             ..Self::default()
         }
@@ -661,7 +684,8 @@ impl Network {
     pub fn set_design(&mut self, design: &'static Design) {
         if !std::ptr::eq(self.design, design) {
             self.design = design;
-            self.mix = loop_mix(design);
+            self.mix = transposed(&loop_mix(design));
+            self.inputs = transposed(&design.inputs);
             self.chorus_phases = chorus_phases(design);
             self.clear();
         }
@@ -672,15 +696,14 @@ impl Network {
         for line in &mut self.lines {
             line.clear();
         }
-        for filter in &mut self.copy_filters {
-            filter.reset();
-        }
+        self.damper.clear();
+        self.copy_filters.reset();
     }
 
     /// Sets the copies' low-pass, the one the filtered reflections pass.
     pub fn set_copy_filter(&mut self, coefficients: Coefficients) {
-        for filter in &mut self.copy_filters {
-            filter.set(coefficients);
+        for k in 0..MAX_LINES {
+            self.copy_filters.set(k, coefficients);
         }
     }
 
@@ -702,12 +725,12 @@ impl Network {
     ) -> [f64; 2] {
         let d = self.design;
         let lines = d.lines;
-        let weigh = |row: &[f64; MAX_GROUPS]| row.iter().zip(groups).map(|(w, g)| w * g).sum::<f64>();
-        let families: [f64; MAX_LINES] = std::array::from_fn(|k| d.input_gains[k] * weigh(&d.inputs[k]));
+        let families = weigh(&self.inputs, groups);
         let mut heard = [0.0f64; MAX_LINES];
-        for ((copy, filter), &family) in heard.iter_mut().zip(&mut self.copy_filters).zip(&d.families).take(lines) {
-            *copy = filter.process(copies[family]);
+        for (copy, &family) in heard.iter_mut().zip(&d.families).take(lines) {
+            *copy = copies[family];
         }
+        let heard = self.copy_filters.process(&heard);
 
         let mut outs = [0.0f64; MAX_LINES];
         let mut tail = [0.0f64; 2];
@@ -721,14 +744,18 @@ impl Network {
             if n.seconds[k] > 0.0 {
                 y = line.second.process_lossy(y, n.seconds[k], diffusion, n.second_losses[k] as f32);
             }
-            *out = line.damper.damp(f64::from(y), damping) * n.gains[k];
+            *out = f64::from(y);
+        }
+        outs = self.damper.damp(outs, damping);
+        for (k, out) in outs.iter_mut().enumerate().take(lines) {
+            *out *= n.gains[k];
             tail[d.side(k)] += *out;
         }
         // Into the mix: each line's output and its family's copy.
         let into: [f64; MAX_LINES] = std::array::from_fn(|j| outs[j] + heard[j]);
+        let mixed = weigh(&self.mix, &into);
         for (k, line) in self.lines.iter_mut().enumerate().take(lines) {
-            let mixed: f64 = self.mix[k][..lines].iter().zip(&into).map(|(m, y)| m * y).sum();
-            let mut next = families[k] + mixed;
+            let mut next = d.input_gains[k] * families[k] + mixed[k];
             if frozen {
                 next = crate::limit(next);
             }
