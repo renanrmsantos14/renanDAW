@@ -93,9 +93,12 @@ copies and removes patterns.
 - Main first, then one strip per track, scrolled sideways; the selected strip's effects are in a
   panel at the right.
 - Strips fill the window's height: name and color, meter beside the fader, pan, mute, solo, arm,
-  and a switch for its send to the selected strip's target. Right click on mute solos.
+  and a switch for its send to the selected strip's target. Right click on mute solos. A switch
+  to a return that is on shows the send's knob in its place; Main and group strips switch the
+  selected track's output instead.
 - The effects panel lists the devices in order: on/off light, name (opens it), and a mix knob for
-  a device that has a mix parameter. A drag reorders; the last row adds one.
+  a device that has a mix parameter. A drag reorders, a right click offers Open, Move up, Move
+  down and Remove; the last row adds one.
 
 ## Commands
 

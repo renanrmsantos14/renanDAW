@@ -535,6 +535,8 @@ impl App {
             self.view.selected = Some(first);
         }
         self.frame_trace.mark("view setup");
+        // Loading a project resets the view state, so the window says each frame which strips it has.
+        self.view.mixer_only = self.in_workspace();
         if self.view.mixer_only {
             let (strips, side) = mixer_view::split(area);
             ui.scope_builder(egui::UiBuilder::new().max_rect(strips), |ui| {

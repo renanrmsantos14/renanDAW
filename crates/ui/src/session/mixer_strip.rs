@@ -677,7 +677,7 @@ fn name_row(ui: &Ui, painter: &egui::Painter, rect: Rect, column: &Column, id: I
 
 /// Where the track's audio goes: "→" and a dropdown of "Main" and the group tracks; picking one
 /// runs `track.setOutput`. A track cannot play into itself, so a group is not offered its own name.
-fn output_row(
+pub(in crate::session) fn output_row(
     ui: &Ui,
     painter: &egui::Painter,
     rect: Rect,
@@ -872,7 +872,7 @@ fn device_list(
 /// track listens (the same list the track menu shows, one `track.setAudioInput` a pick), and
 /// under it three monitor buttons. The one the track's monitoring is on now is lit.
 #[allow(clippy::too_many_arguments)]
-fn audio_block(
+pub(in crate::session) fn audio_block(
     ui: &Ui,
     painter: &egui::Painter,
     caption: Rect,
@@ -1070,7 +1070,7 @@ fn lies(fader: Rect) -> bool {
 
 /// The fader with its dB value over it: the column takes the drag, the wheel and the double-click.
 #[allow(clippy::too_many_arguments)]
-fn fader_column(
+pub(in crate::session) fn fader_column(
     ui: &Ui,
     painter: &egui::Painter,
     readout: Rect,
@@ -1403,7 +1403,14 @@ fn compact_volume(
 
 /// A track's A/B/off assign under its pan: a click cycles A, B, off through
 /// `track.setCrossfadeAssign`; the face reads the side and is lit while assigned.
-fn assign_button(ui: &Ui, painter: &egui::Painter, rect: Rect, column: &Column, id: Id, actions: &mut Vec<Action>) {
+pub(in crate::session) fn assign_button(
+    ui: &Ui,
+    painter: &egui::Painter,
+    rect: Rect,
+    column: &Column,
+    id: Id,
+    actions: &mut Vec<Action>,
+) {
     use renandaw_engine::model::CrossfadeAssign;
     let assign = column.crossfade_assign;
     let label = match assign {
@@ -1512,7 +1519,7 @@ pub fn main_crossfader(
 
 /// The full-width pan field, sharing its face with Arrangement.
 #[allow(clippy::too_many_arguments)]
-fn pan_row(
+pub(in crate::session) fn pan_row(
     ui: &Ui,
     painter: &egui::Painter,
     row: Rect,
@@ -1587,7 +1594,7 @@ fn pan_row(
 /// The labelled send fields, one per return from the left of `row`, as many as fit: dragged up or down for
 /// the level (`track.setSend`), double-click for none, right-click for before or after the fader
 /// (`track.setSendMode`). Returns the return's letter and the level while one is dragged.
-fn send_knobs(
+pub(in crate::session) fn send_knobs(
     ui: &Ui,
     painter: &egui::Painter,
     row: Rect,
