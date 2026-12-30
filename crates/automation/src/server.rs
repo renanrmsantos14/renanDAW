@@ -896,11 +896,12 @@ impl ServerHandler for RenanDawMcp {
             }
         }
         // A cancelled call is dropped, which takes back a question it has on the person's screen.
+        // The answer comes first: a denied connection also ends, and the agent should read why.
         let cancelled = context.ct.clone();
         tokio::select! {
             biased;
-            () = cancelled.cancelled() => Err(McpError::internal_error("the request was cancelled", None)),
             answer = self.tool_router.call(ToolCallContext::new(self, request, context)) => answer,
+            () = cancelled.cancelled() => Err(McpError::internal_error("the request was cancelled", None)),
         }
     }
 }
