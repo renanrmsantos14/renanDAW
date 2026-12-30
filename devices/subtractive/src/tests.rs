@@ -15,8 +15,12 @@ fn set(device: &mut Subtractive, id: &str, value: f64) {
 }
 
 fn render(device: &mut Subtractive, frames: usize) -> Vec<f32> {
+    render_in_blocks(device, frames, 256)
+}
+
+fn render_in_blocks(device: &mut Subtractive, frames: usize, block: usize) -> Vec<f32> {
     let mut out = vec![0.0f32; frames * 2];
-    for block in out.chunks_mut(512) {
+    for block in out.chunks_mut(block * 2) {
         device.process(&ProcessContext::default(), block);
     }
     out
@@ -1647,10 +1651,7 @@ fn render_changing_routes(block: usize) -> Vec<f32> {
         } else {
             device.event(NoteEvent::On { key, velocity: 0.8 });
         }
-        let mut stretch = vec![0.0f32; 800 * 2];
-        for chunk in stretch.chunks_mut(block * 2) {
-            device.process(&ProcessContext::default(), chunk);
-        }
+        let stretch = render_in_blocks(&mut device, 800, block);
         assert!(stretch.iter().any(|v| v.abs() > 1e-3), "step {index} is silent");
         out.extend(stretch);
     }
@@ -1665,5 +1666,35 @@ fn skipping_unheard_modulation_never_changes_the_sound() {
         let skipping = render_changing_routes(block);
         let first = complete.iter().zip(&skipping).position(|(a, b)| a.to_bits() != b.to_bits());
         assert_eq!(first, None, "blocks of {block} differ from single samples");
+    }
+}
+
+/// Env 2 stands for every source: they share one check, and here the pitch always hears the LFOs.
+#[test]
+fn every_modulation_source_choice_is_heard_between_block_ends() {
+    let routes: Vec<_> = INFO.params.iter().map(|p| p.id.to_string()).filter(|id| id.ends_with("_src")).collect();
+    assert!(routes.len() >= 10, "{routes:?}");
+    for route in routes {
+        let amount = route.replace("_src", "_amount");
+        let [complete, skipping] = [1, 160].map(|block| {
+            let mut device = Subtractive::new();
+            // Both LFOs move the pitch, so a change of either one's amount is heard.
+            for (id, value) in [("pitch_mod1_src", 3.0), ("pitch_mod2_src", 9.0), ("mod1_dst", 6.0)] {
+                set(&mut device, id, value);
+            }
+            // Low enough for the filter to have room to open.
+            set(&mut device, "filter_freq", 300.0);
+            for id in ["pitch_mod1_amount", "pitch_mod2_amount"] {
+                set(&mut device, id, 0.1);
+            }
+            for id in ["mod2_dst", "mod3_dst"] {
+                set(&mut device, id, 4.0);
+            }
+            set(&mut device, &route, params::SOURCE_ENV2 as f64);
+            set(&mut device, &amount, 0.5);
+            device.event(NoteEvent::On { key: 60, velocity: 0.8 });
+            render_in_blocks(&mut device, 800, block)
+        });
+        assert!(complete == skipping, "{route} depends on the block size");
     }
 }

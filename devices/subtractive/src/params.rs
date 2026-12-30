@@ -26,6 +26,16 @@ pub const DESTINATIONS: [&str; 13] = [
     "LFO 2 Rate",
 ];
 
+/// Places in [`SOURCES`] the voices single out.
+pub(crate) const SOURCE_ENV2: usize = 2;
+pub(crate) const SOURCE_LFO1: usize = 3;
+pub(crate) const SOURCE_LFO2: usize = 9;
+
+/// Places in [`DESTINATIONS`] of the modulation rates.
+pub(crate) const DESTINATION_LFO1_RATE: usize = 9;
+pub(crate) const DESTINATION_CYCLE_RATE: usize = 10;
+pub(crate) const DESTINATION_LFO2_RATE: usize = 12;
+
 /// The waves available to Osc 1.
 pub const OSC1_WAVES: [&str; 7] = ["Sine", "Triangle", "Shark Tooth", "Saturated", "Saw", "Pulse", "Rectangle"];
 

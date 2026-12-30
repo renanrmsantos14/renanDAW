@@ -12,7 +12,7 @@ use renandaw_dsp::shape::knee_clip;
 use renandaw_dsp::synth_filter::{FilterKind, SynthFilter, SynthFilterSettings};
 use renandaw_dsp::wrap_into;
 
-use crate::params::SYNC_BEATS;
+use crate::params::{self, SYNC_BEATS};
 
 /// Nominal linear amplitude of -6.0 dB, the filter's headroom reference.
 const REFERENCE_GAIN: f64 = 0.501_187_233_627_272_2;
@@ -102,8 +102,8 @@ pub(crate) struct FrameParams {
     pub filter_mods: [(usize, f64); 2],
     pub env1: [f64; 4],
     pub env2: [f64; 4],
-    /// Whether anything hears Env 2 on this sample; see `Subtractive::process`.
-    pub env2_heard: bool,
+    /// The modulation sources to work out on this sample; see `Subtractive::process`.
+    pub heard: Heard,
     pub env2_cycling: bool,
     pub env2_tilt: f64,
     pub env2_hold: f64,
@@ -118,8 +118,6 @@ pub(crate) struct FrameParams {
     pub lfo_ratio: f64,
     pub lfo_time: f64,
     pub lfo_beats: f64,
-    /// Whether anything hears the first LFO on this sample.
-    pub lfo_heard: bool,
     pub lfo_on: bool,
     pub lfo_amount: f64,
     pub lfo_amount_mod_src: usize,
@@ -130,8 +128,6 @@ pub(crate) struct FrameParams {
     pub lfo2_ratio: f64,
     pub lfo2_time: f64,
     pub lfo2_beats: f64,
-    /// Whether anything hears the second LFO on this sample.
-    pub lfo2_heard: bool,
     pub lfo2_on: bool,
     pub lfo2_amount: f64,
     pub lfo2_amount_mod_src: usize,
@@ -157,15 +153,29 @@ pub(crate) struct FrameParams {
     pub pitch_bend: f64,
 }
 
+/// The modulation sources something hears.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Heard {
+    pub env2: bool,
+    pub lfo: bool,
+    pub lfo2: bool,
+}
+
+impl Heard {
+    pub const ALL: Self = Self { env2: true, lfo: true, lfo2: true };
+}
+
 impl FrameParams {
     /// The matrix rows that do something.
     pub(crate) fn live_mods(&self) -> &[(usize, usize, f64)] {
-        self.mods.get(..self.live_mods).unwrap_or(&self.mods)
+        &self.mods[..self.live_mods]
     }
 
-    /// Whether anything can hear Env 2, LFO 1 and LFO 2: a modulation slot of nonzero amount
-    /// while the source is on, or an LFO amount's modulation source, which reads a raw LFO.
-    pub(crate) fn sources_heard(&self) -> [bool; 3] {
+    /// What can be heard: a source with a modulation slot of nonzero amount while it is on, or as an
+    /// LFO amount's modulation source, which reads a raw LFO. Osc 1 Shape's slot counts at any
+    /// amount, since that one is smoothed within the block. Every field that names a source has to
+    /// be read here, or its modulation stops between block ends.
+    pub(crate) fn sources_heard(&self) -> Heard {
         let heard = |source: usize, on: bool| {
             let routed = self.osc1_shape_mod_src == source
                 || self.pitch_mods.iter().chain(&self.filter_mods).any(|&(src, amount)| src == source && amount != 0.0)
@@ -173,7 +183,11 @@ impl FrameParams {
             let modulates_amount = self.lfo_amount_mod_src == source || self.lfo2_amount_mod_src == source;
             (on && routed) || modulates_amount
         };
-        [heard(2, true), heard(3, self.lfo_on), heard(9, self.lfo2_on)]
+        Heard {
+            env2: heard(params::SOURCE_ENV2, true),
+            lfo: heard(params::SOURCE_LFO1, self.lfo_on),
+            lfo2: heard(params::SOURCE_LFO2, self.lfo2_on),
+        }
     }
 }
 
@@ -410,14 +424,14 @@ impl Voice {
 
         let mut previous = [0.0f64; 10];
         previous[1] = env1;
-        previous[2] = self.env2_prev;
-        previous[3] = self.lfo_prev;
+        previous[params::SOURCE_ENV2] = self.env2_prev;
+        previous[params::SOURCE_LFO1] = self.lfo_prev;
         previous[4] = key_source;
         previous[5] = velocity;
         previous[6] = f.mod_wheel;
         previous[7] = pressure;
         previous[8] = slide;
-        previous[9] = self.lfo2_prev;
+        previous[params::SOURCE_LFO2] = self.lfo2_prev;
 
         // Matrix destinations for the rates are computed from the previous sample's sources
         // so the modulation has no algebraic loop.
@@ -426,11 +440,11 @@ impl Voice {
         let mut cyc_octaves = 0.0;
         for &(src, dst, amount) in f.live_mods() {
             let value = source_value(src, &previous);
-            if dst == 9 {
+            if dst == params::DESTINATION_LFO1_RATE {
                 lfo_octaves += value * amount * 4.0;
-            } else if dst == 10 {
+            } else if dst == params::DESTINATION_CYCLE_RATE {
                 cyc_octaves += value * amount * 4.0;
-            } else if dst == 12 {
+            } else if dst == params::DESTINATION_LFO2_RATE {
                 lfo2_octaves += value * amount * 4.0;
             }
         }
@@ -471,7 +485,7 @@ impl Voice {
                 self.lfo_phase -= 1e9;
             }
         }
-        let lfo_raw = if f.lfo_heard {
+        let lfo_raw = if f.heard.lfo {
             let seed = u64::from(f.variation_seed).wrapping_mul(0x9e37_79b9) ^ u64::from(self.slot);
             mod_wave(f.lfo_wave, self.lfo_phase, seed)
         } else {
@@ -496,7 +510,7 @@ impl Voice {
                 self.lfo2_phase -= 1e9;
             }
         }
-        let lfo2_raw = if f.lfo2_heard {
+        let lfo2_raw = if f.heard.lfo2 {
             let seed = u64::from(f.variation_seed).wrapping_mul(0x85eb_ca6b) ^ u64::from(self.slot) ^ 0x51ed_270b;
             mod_wave(f.lfo2_wave, self.lfo2_phase, seed)
         } else {
@@ -509,16 +523,16 @@ impl Voice {
             let cyc_frequency = rate_frequency(&cyc_choice, note_frequency, f.beats_per_second, f.sample_rate)
                 * self.cycle_speed.of(cyc_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
             self.cyc_phase = wrap_into(self.cyc_phase + (cyc_frequency / f.sample_rate).max(0.0), 1.0);
-            if f.env2_heard { cycling(f.env2_tilt, f.env2_hold, self.cyc_phase) } else { 0.0 }
+            if f.heard.env2 { cycling(f.env2_tilt, f.env2_hold, self.cyc_phase) } else { 0.0 }
         } else {
-            self.env2.advance(f.env2, f.sample_rate, f.env2_heard)
+            self.env2.advance(f.env2, f.sample_rate, f.heard.env2)
         };
 
         let mut sources = previous;
         sources[1] = env1;
-        sources[2] = env2;
-        sources[3] = lfo_raw;
-        sources[9] = lfo2_raw;
+        sources[params::SOURCE_ENV2] = env2;
+        sources[params::SOURCE_LFO1] = lfo_raw;
+        sources[params::SOURCE_LFO2] = lfo2_raw;
         let lfo_amount = if f.lfo_on {
             (f.lfo_amount + f.lfo_amount_mod_amount * source_value(f.lfo_amount_mod_src, &sources)).clamp(0.0, 1.0)
         } else {
@@ -531,8 +545,8 @@ impl Voice {
         };
         let lfo = lfo_raw * lfo_amount;
         let lfo2 = lfo2_raw * lfo2_amount;
-        sources[3] = lfo;
-        sources[9] = lfo2;
+        sources[params::SOURCE_LFO1] = lfo;
+        sources[params::SOURCE_LFO2] = lfo2;
 
         // Matrix destination sums, indexed by destination choice.
         let mut destination = [0.0f64; 13];

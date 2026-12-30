@@ -31,7 +31,8 @@ use renandaw_dsp::{Smoother, wrap_into};
 
 use crate::params::{COUNT, PARAMS, p};
 use crate::voice::{
-    FrameParams, Rate, Voice, VoiceRole, frequency_from_semitones, noise_seed, rate_frequency, sync_beats, voice_layout,
+    FrameParams, Heard, Rate, Voice, VoiceRole, frequency_from_semitones, noise_seed, rate_frequency, sync_beats,
+    voice_layout,
 };
 
 pub use crate::panel::layout;
@@ -319,9 +320,9 @@ impl Subtractive {
         self.choice(p::VOICE_MODE).min(params::VOICE_MODES.len() - 1)
     }
 
-    /// Everything the voices read, at the smoothed controls' current values, and how far the two
-    /// free-running LFO phases (for new notes with Retrigger off) move each sample. Settings only
-    /// change between blocks, so one block builds this once.
+    /// Everything the voices read, and how far the two free-running LFO phases (for new notes with
+    /// Retrigger off) move each sample. Settings only change between blocks, so one block builds
+    /// this once; [`Smoothed::advance`] fills in the smoothed controls on its first sample.
     fn build_frame(&self, beats_per_second: f64) -> (FrameParams, [f64; 2]) {
         let raw = *self.params.values();
         let value = |index: usize| raw.get(index).copied().unwrap_or(0.0);
@@ -329,22 +330,6 @@ impl Subtractive {
         let on = |index: usize| raw.get(index).copied().unwrap_or(0.0) >= 0.5;
         let wave1 = Waveform::osc1(choice(p::OSC1_WAVE).min(params::OSC1_WAVES.len() - 1)).unwrap_or(Waveform::Saw);
         let wave2 = Waveform::osc2(choice(p::OSC2_WAVE).min(params::OSC2_WAVES.len() - 1)).unwrap_or(Waveform::Saw);
-        let shape = f64::from(self.smooth.osc1_shape.current());
-        let shape_mod_amount = f64::from(self.smooth.osc1_shape_mod_amount.current());
-        let osc1_gain = f64::from(self.smooth.osc1_gain_db.current());
-        let osc2_detune = f64::from(self.smooth.osc2_detune.current());
-        let osc2_gain = f64::from(self.smooth.osc2_gain_db.current());
-        let noise_gain = f64::from(self.smooth.noise_gain_db.current());
-        let sub_gain = f64::from(self.smooth.sub_gain_db.current());
-        let filter_freq_log2 = f64::from(self.smooth.filter_freq_log2.current());
-        let filter_res = f64::from(self.smooth.filter_res.current());
-        let filter_hp_log2 = f64::from(self.smooth.filter_hp_log2.current());
-        let variation = f64::from(self.smooth.variation.current());
-        let volume_db = f64::from(self.smooth.volume_db.current());
-        let vel_to_vol = f64::from(self.smooth.vel_to_vol.current());
-        let mono_thickness = f64::from(self.smooth.mono_thickness.current());
-        let stereo_spread = f64::from(self.smooth.stereo_spread.current());
-        let unison_strength = f64::from(self.smooth.unison_strength.current());
         let filter_kind = FilterKind::from_index(choice(p::FILTER_TYPE)).unwrap_or(FilterKind::LowPass);
         let lfo_wave =
             ModShape::from_index(choice(p::LFO_WAVE).min(params::LFO_WAVES.len() - 1)).unwrap_or(ModShape::Sine);
@@ -370,8 +355,8 @@ impl Subtractive {
             step(Rate::new(lfo_rate_mode, lfo_rate, lfo_ratio, lfo_time, lfo_beats)),
             step(Rate::new(lfo2_rate_mode, lfo2_rate, lfo2_ratio, lfo2_time, lfo2_beats)),
         ];
-        let free_steps =
-            [if lfo_wave.is_one_shot() { 0.0 } else { steps[0] }, if lfo2_wave.is_one_shot() { 0.0 } else { steps[1] }];
+        let free_steps = [(lfo_wave, steps[0]), (lfo2_wave, steps[1])]
+            .map(|(wave, step)| if wave.is_one_shot() { 0.0 } else { step });
         let matrix = |src: usize, dst: usize, amount: usize| {
             (choice(src).min(params::SOURCES.len() - 1), choice(dst).min(params::DESTINATIONS.len() - 1), value(amount))
         };
@@ -390,8 +375,8 @@ impl Subtractive {
         }
         let moves = |target: usize| mods[..live_mods].iter().any(|&(_, dst, _)| dst == target);
         let lfo_fixed_steps = [
-            (lfo_rate_mode != 1 && !moves(9)).then_some(steps[0]),
-            (lfo2_rate_mode != 1 && !moves(12)).then_some(steps[1]),
+            (lfo_rate_mode != 1 && !moves(params::DESTINATION_LFO1_RATE)).then_some(steps[0]),
+            (lfo2_rate_mode != 1 && !moves(params::DESTINATION_LFO2_RATE)).then_some(steps[1]),
         ];
         let frame = FrameParams {
             sample_rate: self.sample_rate,
@@ -399,40 +384,40 @@ impl Subtractive {
             osc1_on: on(p::OSC1_ON),
             osc1_wave: wave1,
             osc1_oct: value(p::OSC1_OCT),
-            osc1_shape: shape,
+            osc1_shape: 0.0,
             osc1_shape_mod_src: choice(p::OSC1_SHAPE_MOD_SRC).min(params::SOURCES.len() - 1),
-            osc1_shape_mod_amount: shape_mod_amount,
-            osc1_gain_db: osc1_gain,
+            osc1_shape_mod_amount: 0.0,
+            osc1_gain_db: 0.0,
             osc1_to_filter: on(p::OSC1_TO_FILTER),
             osc2_on: on(p::OSC2_ON),
             osc2_wave: wave2,
             osc2_oct: value(p::OSC2_OCT),
-            osc2_detune,
-            osc2_gain_db: osc2_gain,
+            osc2_detune: 0.0,
+            osc2_gain_db: 0.0,
             osc2_to_filter: on(p::OSC2_TO_FILTER),
             noise_on: on(p::NOISE_ON),
-            noise_gain_db: noise_gain,
+            noise_gain_db: 0.0,
             noise_to_filter: on(p::NOISE_TO_FILTER),
             sub_on: on(p::SUB_ON),
             sub_oct: value(p::SUB_OCT),
-            sub_gain_db: sub_gain,
+            sub_gain_db: 0.0,
             sub_to_filter: on(p::SUB_TO_FILTER),
             pitch_mods: [
                 (choice(p::PITCH_MOD1_SRC).min(params::SOURCES.len() - 1), value(p::PITCH_MOD1_AMOUNT)),
                 (choice(p::PITCH_MOD2_SRC).min(params::SOURCES.len() - 1), value(p::PITCH_MOD2_AMOUNT)),
             ],
             filter_kind,
-            filter_freq_log2,
-            filter_res,
+            filter_freq_log2: 0.0,
+            filter_res: 0.0,
             filter_key: value(p::FILTER_KEY),
-            filter_hp_log2,
+            filter_hp_log2: 0.0,
             filter_mods: [
                 (choice(p::FILTER_MOD1_SRC).min(params::SOURCES.len() - 1), value(p::FILTER_MOD1_AMOUNT)),
                 (choice(p::FILTER_MOD2_SRC).min(params::SOURCES.len() - 1), value(p::FILTER_MOD2_AMOUNT)),
             ],
             env1: [value(p::ENV1_ATTACK), value(p::ENV1_DECAY), value(p::ENV1_SUSTAIN), value(p::ENV1_RELEASE)],
             env2: [value(p::ENV2_ATTACK), value(p::ENV2_DECAY), value(p::ENV2_SUSTAIN), value(p::ENV2_RELEASE)],
-            env2_heard: true,
+            heard: Heard::ALL,
             env2_cycling: on(p::ENV2_CYCLING),
             env2_tilt: value(p::ENV2_TILT),
             env2_hold: value(p::ENV2_HOLD),
@@ -447,7 +432,6 @@ impl Subtractive {
             lfo_ratio,
             lfo_time,
             lfo_beats,
-            lfo_heard: true,
             lfo_on: on(p::LFO_ON),
             lfo_amount: value(p::LFO_AMOUNT),
             lfo_amount_mod_src: choice(p::LFO_AMOUNT_MOD_SRC).min(params::SOURCES.len() - 1),
@@ -458,7 +442,6 @@ impl Subtractive {
             lfo2_ratio,
             lfo2_time,
             lfo2_beats,
-            lfo2_heard: true,
             lfo2_on: on(p::LFO2_ON),
             lfo2_amount: value(p::LFO2_AMOUNT),
             lfo2_amount_mod_src: choice(p::LFO2_AMOUNT_MOD_SRC).min(params::SOURCES.len() - 1),
@@ -466,17 +449,17 @@ impl Subtractive {
             mods,
             live_mods,
             lfo_fixed_steps,
-            variation,
+            variation: 0.0,
             variation_seed: choice(p::VARIATION_SEED).min(65_535) as u32,
             transpose: value(p::TRANSPOSE),
             pitch_bend_range: value(p::PB_RANGE),
             note_pb: on(p::NOTE_PB),
-            volume_db,
-            vel_to_vol,
+            volume_db: 0.0,
+            vel_to_vol: 0.0,
             glide_seconds: value(p::GLIDE),
-            mono_thickness,
-            stereo_spread,
-            unison_strength,
+            mono_thickness: 0.0,
+            stereo_spread: 0.0,
+            unison_strength: 0.0,
             mod_wheel: self.mod_wheel,
             pressure: self.pressure,
             pitch_bend: self.pitch_bend,
@@ -992,9 +975,7 @@ impl Device for Subtractive {
             self.free_lfo2_phase = wrap_into(self.free_lfo2_phase + free_steps[1], 1.0);
             // A source nobody hears is not worked out, except on the block's last sample: the next
             // block may route it, and its first sample reads the previous value.
-            f.env2_heard = heard[0] || index == last;
-            f.lfo_heard = heard[1] || index == last;
-            f.lfo2_heard = heard[2] || index == last;
+            f.heard = if index == last { Heard::ALL } else { heard };
             self.beat += frame_step;
             let mut left = 0.0f64;
             let mut right = 0.0f64;
@@ -1011,7 +992,8 @@ impl Device for Subtractive {
             peaks[1] = peaks[1].max((right as f32).abs());
         }
         if !frames.is_empty() {
-            self.active_voices = self.voices.iter().filter(|voice| voice.is_playing()).count() as f32;
+            self.active_voices =
+                sounding[..count].iter().filter(|&&slot| self.voices[slot].is_playing()).count() as f32;
         }
         self.peaks = peaks.map(|p| if p > 1e-5 { 20.0 * p.log10() } else { -100.0 });
     }

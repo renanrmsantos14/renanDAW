@@ -160,7 +160,7 @@ pub fn cycling(tilt: f64, hold: f64, phase: f64) -> f64 {
     if !phase.is_finite() {
         return 0.0;
     }
-    let phase = phase.rem_euclid(1.0);
+    let phase = crate::wrap_into(phase, 1.0);
     let tilt = if tilt.is_finite() { tilt.clamp(0.0, 1.0) } else { 0.5 };
     let hold = if hold.is_finite() { hold.clamp(0.0, 1.0) } else { 0.0 };
     let rising_share = 0.1 + 0.8 * tilt;
