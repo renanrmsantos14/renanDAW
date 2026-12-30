@@ -13,14 +13,14 @@ last_verified: 2026-12-30
 - Fora do escopo: comandos da IA que já existem, confirmação "Allow this action?", workflows, scripts de pacote, Cargo.lock, Launcher e Arrangement
 - Nível: 2 (várias telas)
 - Etapa: 5 de 7 Construir
-- Próximo passo: qualidade e PR Patterns; em paralelo, tarefas 6 e 8 · comigo
+- Próximo passo: CI do PR Patterns; depois rebase, revisão e PR de Piano Roll, Playlist e Mixer · comigo
 - Branch e PR: `claude/patterns-workspace` (construção) · plano em [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3)
 - Protótipo: [`prototipo.html`](prototipo.html)
 - Conceito: mesmo mapa, outra pintura · o pattern é a peça central: escolhe, desenha, espalha, mixa
 - Direção: produtor no notebook ou monitor, à noite; cor contida, vinda do conteúdo; densidade alta; assinatura: o pattern com a mesma cor nas quatro janelas
 - Go: 30/12/2026 00:12 por Renan
 - PROD: não se aplica
-- Atualizado: 30/12/2026 02:11
+- Atualizado: 30/12/2026 05:15
 
 ## Decisões
 
@@ -30,6 +30,7 @@ last_verified: 2026-12-30
 | 29/12/2026 | Janelas soltas na abertura | preferência dele, contra a sugestão de tudo encaixado | Renan |
 | 29/12/2026 | Uma branch e um PR por tela | revisão menor | Renan |
 | 29/12/2026 | Visual novo como tema próprio, padrão | mantém os temas atuais | Renan, no Go |
+| 30/12/2026 | Sair da área de patterns desliga o modo Pattern | senão o Arrangement tocaria só um pattern sem mostrar isso | Assumido |
 | 29/12/2026 | Só comandos novos ou parâmetro extra; nenhum atual muda | tocar só o pattern e editar pattern solto não existem hoje | Renan, no Go |
 
 ## Tarefas e provas
@@ -41,9 +42,9 @@ last_verified: 2026-12-30
 | 3 | PR Patterns: tocar só o pattern (motor e `transport.setPatternMode`) | — | C3, C13 | Opus | testes novos em `pattern_mode.rs` (sessão) e `pattern_mode` (motor) passam; o botão entrou na tarefa 5 |
 | 4 | PR Patterns: `pattern.rename`, `pattern.setLength`, `note.*` por pattern | — | C4, C13, C14 | Sonnet | `cargo test -p renandaw-session` passa, com testes novos em `pattern_notes.rs` |
 | 5 | PR Patterns: seletor, Pattern/Song e Channel Rack (tela: design-ui) | 2, 3, 4 | C3, C4, C5 | Sonnet | app aberto com ajustes novos, prints; `crates/ui/tests/pattern_workspace.rs`; suíte da UI passa |
-| 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | — |
+| 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | construída em `wip/piano-roll`, entra no PR Piano Roll; falta revisar |
 | 7 | PR Playlist: `pattern.setEnabled` e `lane.rename` | — | C8, C13 | Sonnet | pronta em `wip/playlist-commands`, entra no PR Playlist; testes da sessão passam |
-| 8 | PR Playlist: ferramentas, seletor lateral, clips (tela: design-ui) | 2, 7 | C8, C9 | Sonnet | — |
+| 8 | PR Playlist: ferramentas, seletor lateral, clips (tela: design-ui) | 2, 7 | C8, C9 | Sonnet | construída em `wip/playlist-view`, entra no PR Playlist; falta levar as ferramentas à linha do título, acender o clip que toca e revisar |
 | 9 | PR Mixer: faixas altas e painel de efeitos (tela: design-ui) | 2 | C10 | Sonnet | construída em `wip/mixer`, entra no PR Mixer; falta revisar |
 
 Prova de cada tela: app aberto na VM com o projeto demo, print antes/depois, e testes de `crates/ui/tests`.
@@ -54,6 +55,9 @@ Prova de cada tela: app aberto na VM com o projeto demo, print antes/depois, e t
 - Janelas fora da janela principal
 - A IA não lê quais patterns da Playlist estão mudos (`pattern.list` não informa)
 - Reabrir o app não lembra o pattern aberto no Piano Roll
+- Em modo Pattern, adicionar pelo atalho rápido ou pelo navegador usa o tempo do pattern, não o da música
+- Ligar uma saída de áudio durante o modo Pattern perde o ponto da música
+- `docs/commands.md` fica defasado: nenhum workflow deste repositório o regenera
 
 ## Retro
 -

@@ -19,3 +19,5 @@ __pycache__/
 /parity/
 # macOS Finder
 .DS_Store
+# Evidence of a verification run
+.verificacao/
