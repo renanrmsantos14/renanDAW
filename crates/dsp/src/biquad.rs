@@ -359,7 +359,10 @@ pub(crate) mod tests {
             };
             let (together, apart) = (bank.process(&[x, -x, 0.5 * x]), [x, -x, 0.5 * x]);
             for ((filter, x), y) in alone.iter_mut().zip(apart).zip(together) {
-                assert_eq!(filter.process(x).to_bits(), y.to_bits(), "frame {n}");
+                let alone = filter.process(x);
+                // The sign of a NaN is up to the build, so any NaN matches another.
+                let same = alone.to_bits() == y.to_bits() || (alone.is_nan() && y.is_nan());
+                assert!(same, "frame {n}: {alone} alone, {y} in the bank");
             }
         }
         bank.reset();

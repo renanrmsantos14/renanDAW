@@ -13,7 +13,7 @@ last_verified: 2026-12-30
 - Fora do escopo: sintetizador wavetable, biblioteca de sons e visual dos plugins
 - Nível: 2 (vários plugins e várias sessões)
 - Etapa: 5 de 7 Construir
-- Próximo passo: medir o item 5 no pacote do CI e gerar o áudio de antes e depois · sozinho
+- Próximo passo: gerar o áudio de antes e depois do item 5 · sozinho
 - Branch e PR: item 1 em [#9](https://github.com/renanrmsantos14/renanDAW/pull/9) (mergeado); item 5 em `perf/reverb-mais-leve`
 - Protótipo: sem protótipo
 - Go: 30/12/2026 10:07 por Renan (card "Os 5 itens, nessa ordem")
@@ -36,7 +36,8 @@ last_verified: 2026-12-30
 | 2 | Agudos mais limpos no Subtractive | 1 | C4, C5 | Opus | não |
 | 3 | Curva do EQ fiel perto do limite dos agudos | — | C5, C6 | Opus | não |
 | 4 | Limiter com teto em true peak | — | C5, C7 | Opus | não |
-| 5 | Reverb mais leve | — | C8 | Opus | código e testes prontos; falta medir o ganho e comparar o som no pacote do CI |
+| 5 | Reverb mais leve | — | C8 | Opus | −30% de CPU na bancada, som idêntico bit a bit; falta o áudio de antes e depois |
+| 6 | Cordas mais leves, som idêntico | — | C9 | Opus | medido na bancada; PR próprio |
 
 ## Pendências e fora de escopo
 - `renandaw-cli render` estoura a pilha no Windows: PR próprio.
