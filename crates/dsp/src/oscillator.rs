@@ -10,6 +10,8 @@
 
 use std::f64::consts::TAU;
 
+use crate::wrap_into;
+
 /// The waveforms of an oscillator. `Osc 2` uses the subset it exposes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waveform {
@@ -78,7 +80,7 @@ fn saw(phase: f64, dt: f64) -> f64 {
 fn pulse(phase: f64, width: f64, dt: f64) -> f64 {
     let width = if width.is_finite() { width.clamp(0.02, 0.98) } else { 0.5 };
     let base = if phase < width { 1.0 } else { -1.0 };
-    let falling = (phase - width).rem_euclid(1.0);
+    let falling = wrap_into(phase - width, 1.0);
     base + poly_blep(phase, dt) - poly_blep(falling, dt)
 }
 
@@ -98,7 +100,7 @@ fn triangle(phase: f64) -> f64 {
 ///
 /// Non-finite arguments fall back to neutral values and the result is always finite.
 pub fn sample(wave: Waveform, phase: f64, shape: f64, dt: f64) -> f64 {
-    let phase = if phase.is_finite() { phase.rem_euclid(1.0) } else { 0.0 };
+    let phase = if phase.is_finite() { wrap_into(phase, 1.0) } else { 0.0 };
     let shape = if shape.is_finite() { shape.clamp(0.0, 1.0) } else { 0.0 };
     let dt = if dt.is_finite() { dt.clamp(0.0, 0.49) } else { 0.0 };
     let value = match wave {
@@ -112,7 +114,7 @@ pub fn sample(wave: Waveform, phase: f64, shape: f64, dt: f64) -> f64 {
             // phase multiplier at the outer cycle boundary: the waveform stays periodic and
             // continuous for every Shape while still gaining fold harmonics.
             let folded = triangle(phase) * (1.0 + 3.0 * shape);
-            let wrapped = (folded + 1.0).rem_euclid(4.0);
+            let wrapped = wrap_into(folded + 1.0, 4.0);
             if wrapped <= 2.0 { wrapped - 1.0 } else { 3.0 - wrapped }
         }
         Waveform::SharkTooth => {
@@ -137,7 +139,7 @@ pub fn sample(wave: Waveform, phase: f64, shape: f64, dt: f64) -> f64 {
                     // Integer ratio: interior wraps are full saw edges and so is the outer wrap.
                     for k in 1..whole {
                         let boundary = k as f64 / ratio;
-                        value -= poly_blep((phase - boundary).rem_euclid(1.0), dt);
+                        value -= poly_blep(wrap_into(phase - boundary, 1.0), dt);
                     }
                     value -= poly_blep(phase, dt);
                 } else {
@@ -145,7 +147,7 @@ pub fn sample(wave: Waveform, phase: f64, shape: f64, dt: f64) -> f64 {
                     // the inner phase from `jump` to zero, a downward step of `2 * jump`.
                     for k in 1..=whole {
                         let boundary = k as f64 / ratio;
-                        value -= poly_blep((phase - boundary).rem_euclid(1.0), dt);
+                        value -= poly_blep(wrap_into(phase - boundary, 1.0), dt);
                     }
                     value -= jump * poly_blep(phase, dt);
                 }
@@ -194,13 +196,13 @@ impl Oscillator {
             0.0
         };
         let value = sample(wave, self.phase, shape, dt);
-        self.phase = (self.phase + dt).rem_euclid(1.0);
+        self.phase = wrap_into(self.phase + dt, 1.0);
         value
     }
 }
 
 fn wrap(phase: f64) -> f64 {
-    if phase.is_finite() { phase.rem_euclid(1.0) } else { 0.0 }
+    if phase.is_finite() { wrap_into(phase, 1.0) } else { 0.0 }
 }
 
 #[cfg(test)]

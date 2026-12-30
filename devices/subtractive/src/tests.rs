@@ -15,8 +15,12 @@ fn set(device: &mut Subtractive, id: &str, value: f64) {
 }
 
 fn render(device: &mut Subtractive, frames: usize) -> Vec<f32> {
+    render_in_blocks(device, frames, 256)
+}
+
+fn render_in_blocks(device: &mut Subtractive, frames: usize, block: usize) -> Vec<f32> {
     let mut out = vec![0.0f32; frames * 2];
-    for block in out.chunks_mut(512) {
+    for block in out.chunks_mut(block * 2) {
         device.process(&ProcessContext::default(), block);
     }
     out
@@ -1617,4 +1621,103 @@ fn a_memo_gives_the_functions_own_result_and_computes_only_when_the_input_moves(
     assert!(memo.of(f64::NAN, |x| x).is_nan());
     assert_eq!(memo.of(f64::NAN, |_| 3.0), 3.0);
     assert_eq!(memo.of(2.0, |x| x), 2.0);
+}
+
+/// Renders a patch that routes and unroutes the modulation sources, `block` frames at a time.
+fn render_changing_routes(block: usize) -> Vec<f32> {
+    let steps: [&[(&str, f64)]; 8] = [
+        // Nothing hears Env 2 or either LFO.
+        &[("filter_freq", 900.0), ("env2_decay", 0.05), ("lfo_rate", 7.0)],
+        // Env 2 on the filter, LFO 1 on the detune of Osc 2.
+        &[("mod1_src", 2.0), ("mod1_dst", 6.0), ("mod1_amount", 0.6)],
+        &[("mod2_src", 3.0), ("mod2_dst", 4.0), ("mod2_amount", 0.4), ("osc2_on", 0.0)],
+        // LFO 1 is off but its raw wave sets the amount of LFO 2, which moves its rate.
+        &[("lfo_on", 0.0), ("lfo2_amount_mod_src", 3.0), ("lfo2_amount_mod_amount", 0.7), ("osc2_on", 1.0)],
+        &[("mod3_src", 9.0), ("mod3_dst", 9.0), ("mod3_amount", 0.5), ("mod1_amount", 0.0)],
+        // The pitch hears LFO 1 and the matrix goes quiet.
+        &[("lfo_on", 1.0), ("pitch_mod1_src", 3.0), ("pitch_mod1_amount", 0.2), ("mod2_src", 0.0), ("mod3_dst", 0.0)],
+        &[("env2_cycling", 1.0), ("filter_type", 1.0), ("lfo_rate_mode", 1.0), ("mod1_amount", -0.5)],
+        &[("lfo2_on", 0.0), ("pitch_mod1_amount", 0.0), ("lfo_amount_mod_src", 2.0), ("lfo_amount_mod_amount", 1.0)],
+    ];
+    let mut device = Subtractive::new();
+    let mut out = Vec::new();
+    for (index, step) in steps.iter().enumerate() {
+        for &(id, value) in *step {
+            set(&mut device, id, value);
+        }
+        let key = 48 + 5 * (index as u8 % 3);
+        if index % 3 == 2 {
+            device.event(NoteEvent::Off { key: 48, velocity: 0.0 });
+        } else {
+            device.event(NoteEvent::On { key, velocity: 0.8 });
+        }
+        let stretch = render_in_blocks(&mut device, 800, block);
+        assert!(stretch.iter().any(|v| v.abs() > 1e-3), "step {index} is silent");
+        out.extend(stretch);
+    }
+    out
+}
+
+#[test]
+fn skipping_unheard_modulation_never_changes_the_sound() {
+    // One sample at a time every sample ends its block, and those work out every source.
+    let complete = render_changing_routes(1);
+    for block in [7, 160, 800] {
+        let skipping = render_changing_routes(block);
+        let first = complete.iter().zip(&skipping).position(|(a, b)| a.to_bits() != b.to_bits());
+        assert_eq!(first, None, "blocks of {block} differ from single samples");
+    }
+}
+
+/// The release starts from the level of the sample before it, which nothing heard until then.
+#[test]
+fn a_release_begun_while_env2_is_unheard_starts_from_its_exact_level() {
+    let renders = [1, 7, 160].map(|block| {
+        let mut device = Subtractive::new();
+        for (id, value) in [("filter_freq", 300.0), ("env2_decay", 0.05), ("env2_release", 0.5)] {
+            set(&mut device, id, value);
+        }
+        device.event(NoteEvent::On { key: 60, velocity: 0.8 });
+        // Past the 10 ms attack and still in the decay when the key goes up.
+        render_in_blocks(&mut device, 1_000, block);
+        device.event(NoteEvent::Off { key: 60, velocity: 0.0 });
+        render_in_blocks(&mut device, 160, block);
+        for (id, value) in [("mod1_src", 2.0), ("mod1_dst", 6.0), ("mod1_amount", 0.6)] {
+            set(&mut device, id, value);
+        }
+        render_in_blocks(&mut device, 800, block)
+    });
+    assert!(renders[0].iter().any(|v| v.abs() > 1e-3), "the release is silent");
+    assert!(renders[1] == renders[0], "blocks of 7 differ from single samples");
+    assert!(renders[2] == renders[0], "blocks of 160 differ from single samples");
+}
+
+/// Env 2 stands for every source: they share one check, and here the pitch always hears the LFOs.
+#[test]
+fn every_modulation_source_choice_is_heard_between_block_ends() {
+    let routes: Vec<_> = INFO.params.iter().map(|p| p.id.to_string()).filter(|id| id.ends_with("_src")).collect();
+    assert!(routes.len() >= 10, "{routes:?}");
+    for route in routes {
+        let amount = route.replace("_src", "_amount");
+        let [complete, skipping] = [1, 160].map(|block| {
+            let mut device = Subtractive::new();
+            // Both LFOs move the pitch, so a change of either one's amount is heard.
+            for (id, value) in [("pitch_mod1_src", 3.0), ("pitch_mod2_src", 9.0), ("mod1_dst", 6.0)] {
+                set(&mut device, id, value);
+            }
+            // Low enough for the filter to have room to open.
+            set(&mut device, "filter_freq", 300.0);
+            for id in ["pitch_mod1_amount", "pitch_mod2_amount"] {
+                set(&mut device, id, 0.1);
+            }
+            for id in ["mod2_dst", "mod3_dst"] {
+                set(&mut device, id, 4.0);
+            }
+            set(&mut device, &route, params::SOURCE_ENV2 as f64);
+            set(&mut device, &amount, 0.5);
+            device.event(NoteEvent::On { key: 60, velocity: 0.8 });
+            render_in_blocks(&mut device, 800, block)
+        });
+        assert!(complete == skipping, "{route} depends on the block size");
+    }
 }
