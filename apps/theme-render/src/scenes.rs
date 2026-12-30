@@ -328,7 +328,7 @@ fn context_menu(h: &mut Window) -> Result<(), String> {
 
 fn color_picker(h: &mut Window) -> Result<(), String> {
     click(h, "Track Drums")?;
-    h.key_press(Key::F2);
+    h.state_mut().queue_action("selection.color");
     settle(h)?;
     // A saved color, and a palette color chosen, as in the real window.
     let palette = renandaw_session::colors::PALETTE;

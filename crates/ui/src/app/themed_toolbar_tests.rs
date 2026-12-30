@@ -592,7 +592,7 @@ fn the_view_underline_is_cut_with_its_group() {
     // The clip of the one-point-high line under the shown view's name.
     let clip_of_underline = |harness: &Harness<'static, Fixture>| {
         harness.output().shapes.iter().find_map(|shape| match &shape.shape {
-            egui::Shape::Rect(rect) if rect.rect.height() == 1.0 && rect.fill.a() > 0 && rect.rect.width() > 20.0 => {
+            egui::Shape::Rect(rect) if rect.rect.height() == 1.0 && rect.fill.a() > 0 && rect.rect.width() >= 18.0 => {
                 Some(shape.clip_rect)
             }
             _ => None,

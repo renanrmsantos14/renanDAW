@@ -123,11 +123,9 @@ impl App {
             "file.saveAs" => self.save_active(true),
             "file.saveTemplate" => self.save_template(),
             "view.toggle" => {
-                self.shown = match self.shown {
-                    View::Session => View::Arrangement,
-                    View::Arrangement => View::Session,
-                };
+                self.toggle_view();
             }
+            _ if crate::settings::keymap::WORKSPACE_ACTIONS.contains(&action) => self.workspace_action(action),
             "view.session" => {
                 self.show_view(View::Session, false);
                 self.close_large_map();
@@ -223,15 +221,9 @@ impl App {
             "pianoRoll.quantize" if let Some(quantize) = self.audio_editor_quantize() => actions.extend(quantize),
             // Quantise in the piano roll, while it shows a clip.
             "pianoRoll.quantize" => {
-                let clip = match self.shown {
-                    View::Session => self.view.selected_slot.map(|(t, s)| detail_view::ClipRef::Slot(t, s)),
-                    View::Arrangement => {
-                        self.arrangement.selected_clip().map(|(t, i)| detail_view::ClipRef::Arrangement(t, i))
-                    }
-                };
-                let showing = self.detail_open
-                    && self.detail_showing == detail_view::Showing::Clip
-                    && self.piano_clip(clip).is_some();
+                let editor = self.window_open(WindowKind::PianoRoll)
+                    || (self.detail_open && !self.in_workspace() && self.detail_showing == detail_view::Showing::Clip);
+                let showing = editor && self.piano_clip(self.shown_clip()).is_some();
                 if showing && let Some(quantize) = self.piano_roll.quantize_selected() {
                     actions.push(quantize);
                 }
@@ -318,8 +310,9 @@ impl App {
                     ask_band_key(&ctx, track, &at, key);
                 }
             }
-            // The Playlist hides the Arrangement: the edit keys never act on what is selected
-            // there. Delete takes the selected block away.
+            // In the workspace the Arrangement is out of sight: the edit keys never act on what is
+            // selected there. In the Playlist, Delete takes the selected block away; the Channel
+            // Rack and a Piano Roll with no notes to edit have nothing for these keys.
             "selection.delete"
             | "selection.copy"
             | "selection.cut"
@@ -331,9 +324,13 @@ impl App {
             | "selection.mute"
             | "selection.group"
                 if self.shown == View::Arrangement
-                    && self.shows_own()
+                    && self.in_workspace()
+                    && !self.piano_has_keyboard()
                     && !(self.device_focus && self.selected_device.is_some()) =>
             {
+                if !matches!(self.active_window(), None | Some(WindowKind::Playlist)) {
+                    return;
+                }
                 if action != "selection.delete" {
                     self.status = Status::Hint("In the Playlist, click a row to place the chosen pattern".into());
                 } else if let Some(unplace) = self.unplace_selected() {

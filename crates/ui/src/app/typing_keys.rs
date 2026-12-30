@@ -122,9 +122,11 @@ impl App {
         ui.input_mut(|i| {
             i.events.retain(|event| match event {
                 egui::Event::Key { key, pressed, repeat, modifiers, .. }
-                    if !modifiers.command && !modifiers.alt && is_typing_key(*key) =>
+                    if !modifiers.command && !modifiers.alt && (is_typing_key(*key) || is_letter(*key)) =>
                 {
-                    if !repeat {
+                    // A letter that is no note runs no shortcut either: a finger that slips off
+                    // the notes must not record or switch a tool.
+                    if !repeat && is_typing_key(*key) {
                         events.push((*key, *pressed));
                     }
                     false
@@ -166,6 +168,12 @@ impl App {
 /// Whether `key` is one the computer keyboard takes: a note, or octave and velocity.
 fn is_typing_key(key: Key) -> bool {
     NOTE_KEYS.iter().any(|(k, _)| *k == key) || matches!(key, Key::Z | Key::X | Key::C | Key::V)
+}
+
+/// Whether `key` is a letter: with the computer keyboard on, letters are notes, not tools.
+fn is_letter(key: Key) -> bool {
+    let name = key.name();
+    name.len() == 1 && name.chars().all(|c| c.is_ascii_alphabetic())
 }
 
 #[cfg(test)]

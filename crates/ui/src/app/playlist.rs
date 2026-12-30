@@ -141,14 +141,12 @@ fn paint_block(painter: &egui::Painter, rect: Rect, pattern: &Pattern, length: f
 }
 
 impl App {
-    /// Opens the placed pattern `clip` in the piano roll, on its channel `track`.
-    fn open_placed(&mut self, track: TrackId, clip: ClipId) {
+    /// Selects the placed pattern `clip` on its channel `track`, which an open Piano Roll then
+    /// shows; `edit` opens the Piano Roll on it, with the keys.
+    fn pick_placed(&mut self, track: TrackId, clip: ClipId, edit: bool) {
         self.arrangement.select_one(track);
         self.arrangement.select_clip(track, clip);
-        self.arrangement.clip_opened = true;
-        self.detail_showing = detail_view::Showing::Clip;
-        self.track_devices = false;
-        self.show_editor();
+        self.arrangement.clip_opened |= edit;
     }
 
     /// Takes the selected block off its row, as a right-click on it does.
@@ -191,6 +189,7 @@ impl App {
         }
         let brush = patterns.iter().position(|p| Some(p.id) == state.brush);
         let mut open: Option<(TrackId, ClipId)> = None;
+        let mut edit = false;
 
         let area = ui.max_rect();
         let text = ui.visuals().text_color();
@@ -199,7 +198,7 @@ impl App {
         // The patterns, on the left.
         let side = Rect::from_min_size(area.min, vec2(PICKER, area.height())).shrink(8.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(side), |ui| {
-            ui.set_clip_rect(side);
+            ui.set_clip_rect(side.intersect(ui.clip_rect()));
             if controls::button(ui, "New pattern").clicked() {
                 let tracks =
                     brush.and_then(|b| patterns.get(b)).map_or(playable, |p| p.channels.iter().map(|t| t.0).collect());
@@ -248,7 +247,7 @@ impl App {
         ui.scope_builder(
             egui::UiBuilder::new().max_rect(tools).layout(egui::Layout::left_to_right(egui::Align::Center)),
             |ui| {
-                ui.set_clip_rect(tools);
+                ui.set_clip_rect(tools.intersect(ui.clip_rect()));
                 ui.label("Snap");
                 for (name, beats) in [("Bar", None), ("Beat", Some(1.0)), ("Step", Some(0.25))] {
                     if ui.selectable_label(state.snap == beats, name).clicked() {
@@ -292,7 +291,7 @@ impl App {
         let visible_beats = f64::from((grid.width() - HEAD) / zoom);
         let beats = (last + 8.0 * bar).max(visible_beats);
         ui.scope_builder(egui::UiBuilder::new().max_rect(grid), |ui| {
-            ui.set_clip_rect(grid);
+            ui.set_clip_rect(grid.intersect(ui.clip_rect()));
             let size = vec2(HEAD + beats as f32 * zoom, RULER + rows as f32 * ROW);
             egui::ScrollArea::both().id_salt("playlist-rows").auto_shrink(false).show(ui, |ui| {
                 let (all, surface) = ui.allocate_exact_size(size, Sense::click_and_drag());
@@ -389,6 +388,9 @@ impl App {
                         state.brush = Some(p.id);
                         let kept = picked.map(|(t, _)| t).filter(|t| p.played.contains(t));
                         open = kept.or_else(|| p.played.first().or(p.channels.first()).copied()).map(|t| (t, c.clip));
+                        // Of a double click on a block just placed, the second press selects it.
+                        edit = (surface.double_clicked() || surface.triple_clicked())
+                            && picked.is_some_and(|(_, clip)| clip == c.clip);
                     }
                     if surface.secondary_clicked() {
                         let at = json!({ "start": c.start, "row": c.row });
@@ -462,7 +464,7 @@ impl App {
 
         self.playlist = Some(state);
         if let Some((track, clip)) = open {
-            self.open_placed(track, clip);
+            self.pick_placed(track, clip, edit);
         }
     }
 }

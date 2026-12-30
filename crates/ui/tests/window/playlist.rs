@@ -61,13 +61,20 @@ fn a_click_places_a_pattern_a_drag_moves_it_and_a_right_click_takes_it_away() {
 }
 
 #[test]
-fn a_click_on_a_placed_pattern_opens_it_and_keeps_the_playlist() {
+fn a_click_on_a_placed_pattern_selects_it_and_a_double_click_opens_it() {
     let mut h = playlist();
     let to = at(&h, 0, 1.0);
     press(&mut h, to, egui::PointerButton::Primary);
     press(&mut h, to, egui::PointerButton::Primary);
     assert_eq!(places(&h), [(0, 0.0)], "the second click places nothing");
     assert!(h.state().session().unwrap().selected_clip().is_some());
+    assert!(h.query_by_label("Piano Roll window").is_none(), "one click only selects");
+    // Far enough from the last click in the window's own clock to be a new one.
+    h.input_mut().time = Some(h.ctx.input(|i| i.time) + 2.0);
+    h.step();
+    press(&mut h, to, egui::PointerButton::Primary);
+    press(&mut h, to, egui::PointerButton::Primary);
+    assert!(h.query_by_label("Piano Roll window").is_some(), "a double click opens the Piano Roll");
     assert!(h.query_by_label("Playlist rows").is_some());
 }
 

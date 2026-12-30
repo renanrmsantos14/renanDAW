@@ -48,6 +48,7 @@ mod temp_dir;
 mod track_color;
 mod waveforms;
 mod window;
+mod workspace;
 
 #[test]
 fn every_test_file_is_a_module() {

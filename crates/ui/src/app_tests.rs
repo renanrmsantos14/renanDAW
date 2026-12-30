@@ -3152,7 +3152,7 @@ fn plug_in_windows_follow_the_theme_and_their_button_sets_the_setting() {
 
 /// The plug-ins' own windows pass on the shortcuts that act on the project or the window as a
 /// whole (save, undo, record, the view's Tab), and keep with the plug-in those that act on what is
-/// selected behind it: Ctrl+R renames, F2 colors, Ctrl+C copies. A key moved in the key map
+/// selected behind it: Ctrl+R renames, Ctrl+C copies. F2 is nobody's key. A key moved in the key map
 /// follows.
 #[test]
 fn plug_in_windows_pass_on_only_the_window_wide_shortcuts() {
@@ -3167,7 +3167,7 @@ fn plug_in_windows_pass_on_only_the_window_wide_shortcuts() {
     let chord = |key: &str, ctrl: bool, shift: bool| KeyChord { key: key.into(), ctrl, shift, alt: false };
     let keys = harness.state().editor_keys_sent.clone().expect("the hosts were given the keys");
     for passed in
-        [chord("S", true, false), chord("Z", true, false), chord("F9", false, false), chord("Tab", false, false)]
+        [chord("S", true, false), chord("Z", true, false), chord("R", false, false), chord("Tab", false, false)]
     {
         assert!(keys.contains(&passed), "{passed:?} goes to the app");
     }

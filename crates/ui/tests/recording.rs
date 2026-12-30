@@ -92,14 +92,14 @@ fn the_record_key_records_into_the_arrangement_and_ends_the_take() {
         Renderer::stopped(&demo_project(), &AudioPool::new(), 48_000, renandaw_session::devices()).unwrap();
     let mut harness = app_with_engine(&mut renderer);
     let records = |h: &Harness<'static, App>| h.state().session().is_some_and(Session::records_arrangement);
-    assert_eq!(harness.state().keymap().binding_text("transport.toggleRecord").as_deref(), Some("F9"));
+    assert_eq!(harness.state().keymap().binding_text("transport.toggleRecord").as_deref(), Some("R"));
     harness.get_by_label("Arm Keys for recording").click();
     harness.run_steps(3);
-    harness.key_press(egui::Key::F9);
+    harness.key_press(egui::Key::R);
     harness.run_steps(3);
     assert!(records(&harness), "the key starts recording, as the record button does");
     render_a_block(&mut renderer);
-    harness.key_press(egui::Key::F9);
+    harness.key_press(egui::Key::R);
     harness.run_steps(3);
     assert!(!records(&harness), "and ends the take");
 }

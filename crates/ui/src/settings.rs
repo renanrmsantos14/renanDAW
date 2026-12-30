@@ -15,6 +15,7 @@ pub mod track_sizes;
 pub mod update_settings;
 pub mod view_settings;
 pub mod workflow;
+pub mod workspace_layout;
 
 /// Which side of the timeline the track headers are on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

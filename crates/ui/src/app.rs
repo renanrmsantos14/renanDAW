@@ -47,6 +47,7 @@ mod themed_toolbar;
 mod typing_keys;
 mod unfreeze_dialog;
 mod window_layout;
+mod workspace;
 
 use crate::kit::native_css::Region;
 pub mod updates;
@@ -86,6 +87,7 @@ use crate::settings::keymap::Keymap;
 use crate::settings::settings_view::{self, About, PageState, PluginRequest, PluginsView, Sources};
 use crate::settings::themes::{FileAction, ThemeEntry, Themes};
 use crate::settings::view_settings::FolderDrop;
+use crate::settings::workspace_layout::WindowKind;
 use crate::settings::{
     AtStart, DeviceLayout, EditorPlacement, MixerControls, OnOpen, PianoRollTop, PlayFrom, Settings, Side,
 };
@@ -595,6 +597,7 @@ pub struct App {
     /// Projects closed since the app last asked, so it can let go of their audio.
     closed: Vec<ProjectId>,
     shown: View,
+    workspace: workspace::Workspace,
     /// The playlist of patterns in the Arrangement view's place.
     playlist: Option<playlist::Playlist>,
     view: SessionViewState,
@@ -1026,6 +1029,7 @@ impl App {
             player_request: None,
             closed: Vec::new(),
             shown: View::Session,
+            workspace: workspace::Workspace::default(),
             playlist: None,
             view: SessionViewState::default(),
             meters_moved_at: 0.0,
@@ -2120,6 +2124,7 @@ impl App {
             self.sample_map.set_window(true, &mut self.browser);
         }
         self.settings = settings;
+        self.sync_workspace();
         ctx.request_repaint();
     }
 
@@ -2740,7 +2745,11 @@ impl App {
 
     /// A new project the user asked for, for the app to make and open in a new tab.
     pub fn take_new_request(&mut self) -> Option<NewProject> {
-        self.new_request.take()
+        let request = self.new_request.take();
+        if request.is_some() {
+            self.start_workspace();
+        }
+        request
     }
 
     /// A project file saved since the app last asked, for the recent projects.
@@ -4395,7 +4404,7 @@ impl App {
         self.apply_zoom(ui.ctx());
         self.frame_trace.mark("keys");
         self.sample_map_window(ui.ctx(), &mut actions);
-        if self.playlist.is_none() || self.shown != View::Arrangement {
+        if !self.in_workspace() {
             self.pattern_rack_window(ui.ctx(), &mut actions);
         }
         self.frame_trace.mark("sample map window");
@@ -4694,7 +4703,10 @@ impl App {
                 self.piano_roll.selected.clear();
             }
             let opened = std::mem::take(&mut self.arrangement.clip_opened) | std::mem::take(&mut self.view.clip_opened);
-            if opened && shown_clip.is_some() {
+            if opened && shown_clip.is_some() && self.in_workspace() {
+                self.open_window(WindowKind::PianoRoll);
+                self.piano_roll.focused = true;
+            } else if opened && shown_clip.is_some() {
                 if !self.detail_open {
                     self.show_editor();
                 }
@@ -4761,11 +4773,13 @@ impl App {
                     self.place_editors(&[]);
                     // A hidden piano roll does not keep the keyboard, nor the view to one track, and
                     // a note its audition sounds goes off.
-                    self.piano_roll.focused = false;
                     self.audio_editor.set_focused(false);
-                    actions.extend(self.piano_roll.stop_audition());
-                    actions.extend(self.piano_roll.settle_on_hide());
-                    self.arrangement.focus = None;
+                    if !self.window_open(WindowKind::PianoRoll) {
+                        self.piano_roll.focused = false;
+                        actions.extend(self.piano_roll.stop_audition());
+                        actions.extend(self.piano_roll.settle_on_hide());
+                        self.arrangement.focus = None;
+                    }
                     // Closed, the area keeps its splitter in the gap beside the view, to drag it open.
                     if let Some(detail) = closed.filter(|_| layout.detail_follows) {
                         self.collapsed_splitter(ui, main, detail);
@@ -4890,57 +4904,10 @@ impl App {
                 ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| match (&grid, self.shown) {
                     // The piano roll pulled to the top over the whole window: no view.
                     _ if inner.height() < 1.0 => {}
-                    (Some(grid), View::Session) => {
-                        self.view.keep_selection_on_launch = !self.settings.select_on_launch;
-                        self.view.knobs = self.settings.mixer_controls == MixerControls::Knob;
-                        // Both views fold the same groups: the Arrangement view keeps them.
-                        self.view.folded = self.arrangement.folds.groups();
-                        self.view.mixer_height = self.settings.view.mixer_height as f32;
-                        self.view.strip_fader = self.settings.view.strip_fader as f32;
-                        self.view.show_io = self.settings.view.mixer_io;
-                        self.view.io_restore = Some(self.settings.view.mixer_io_restore as f32).filter(|h| *h > 0.0);
-                        self.view.double_click_does_nothing = !self.settings.view.double_click_clip;
-                        self.view.device_picks = self.device_picks();
-                        // Both views select the same tracks (#208): the Arrangement view keeps them.
-                        self.view.selected_tracks.clone_from(&self.arrangement.selected_tracks);
-                        if let Some(&first) = self.view.selected_tracks.first()
-                            && !self.view.selected.is_some_and(|t| self.view.selected_tracks.contains(&t))
-                        {
-                            self.view.selected = Some(first);
-                        }
-                        self.frame_trace.mark("view setup");
-                        if self.view.mixer_only {
-                            let (strips, side) = mixer_view::split(inner);
-                            ui.scope_builder(egui::UiBuilder::new().max_rect(strips), |ui| {
-                                ui.set_clip_rect(strips.intersect(ui.clip_rect()));
-                                session_view::show(ui, grid, &progress, &mut self.view, &mut actions);
-                            });
-                            self.mixer_effects(ui, side, grid, &mut actions);
-                        } else {
-                            session_view::show(ui, grid, &progress, &mut self.view, &mut actions);
-                        }
-                        self.arrangement.selected_tracks.clone_from(&self.view.selected_tracks);
-                        self.frame_trace.mark("launcher view");
-                        self.frame_trace.note(|| format!("launcher view, {} tracks", grid.columns.len()));
-                        match self.view.device_event.take() {
-                            Some(session_view::DeviceEvent::Pick { track, index, add, run }) => {
-                                self.pick_device(track, detail_view::DeviceAt::at(index), add, run);
-                            }
-                            Some(session_view::DeviceEvent::Open { track, index, plugin }) => {
-                                self.pick_device(track, detail_view::DeviceAt::at(index), false, false);
-                                if plugin {
-                                    actions.push(Action::new(
-                                        "device.openEditor",
-                                        json!({ "track": track.0, "device": index }),
-                                    ));
-                                }
-                            }
-                            None => {}
-                        }
-                        self.arrangement.folds.set_groups(&self.view.folded);
-                        self.session_view_done();
+                    (Some(grid), _) if self.in_workspace() => {
+                        self.workspace_view(ui, inner, grid, &progress, &mut actions);
                     }
-                    (Some(_), View::Arrangement) if self.playlist.is_some() => self.playlist_view(ui, &mut actions),
+                    (Some(grid), View::Session) => self.session_area(ui, inner, grid, &progress, &mut actions),
                     (Some(_), View::Arrangement) => {
                         // The installed plug-ins that edit clips: an audio clip's menu offers
                         // to open it in each (ADR 0033 › Amendment: several ARA plug-ins on a
@@ -5450,6 +5417,7 @@ impl App {
             }
             // The ARA editor's ×: hides the editor as the piano roll's × does (View › Hide
             // editor); the plug-in keeps the clip and its edits.
+            "view.editor" if self.in_workspace() => self.close_window(WindowKind::PianoRoll),
             "view.editor" => self.hide_editor(),
             // The + after a chain's last device opens quick add for that track, listing only
             // what adds a device (instruments, effects and presets).

@@ -4,6 +4,7 @@
 //! The window's menu bar: the menus in `menus` and what their items run.
 
 use super::*;
+use crate::settings::keymap;
 
 impl App {
     /// The menu bar: the same actions as the shortcuts and the views' controls.
@@ -74,6 +75,13 @@ impl App {
         let view = vec![
             item("view.session", "Launcher").enabled(has_project).into(),
             item("view.arrangement", "Arrangement").enabled(has_project).into(),
+            Entry::Separator,
+            item(keymap::TOGGLE_PLAYLIST, "Playlist").enabled(has_project).into(),
+            item(keymap::TOGGLE_CHANNEL_RACK, "Channel Rack").enabled(has_project).into(),
+            item(keymap::TOGGLE_PIANO_ROLL, "Piano Roll").enabled(has_project).into(),
+            item(keymap::TOGGLE_MIXER, "Mixer").enabled(has_project).into(),
+            item(keymap::RESET_WINDOWS, "Reset windows").enabled(has_project).into(),
+            Entry::Separator,
             item(
                 "view.sampleMapWindow",
                 if self.sample_map.view.window { "Dock sample map" } else { "Sample map in a window" },
@@ -91,9 +99,16 @@ impl App {
                 .enabled(has_project)
                 .into(),
             // The selected clip's editor (› Least height and closing in ui-clip-editor.md).
-            item("view.editor", if self.detail_open { "Hide editor" } else { "Show editor" })
-                .enabled(has_project && self.shown_clip().is_some())
-                .into(),
+            item(
+                "view.editor",
+                if (self.detail_open && !self.in_workspace()) || self.window_open(WindowKind::PianoRoll) {
+                    "Hide editor"
+                } else {
+                    "Show editor"
+                },
+            )
+            .enabled(has_project && self.shown_clip().is_some())
+            .into(),
             // The detail area's Clip / Devices switch, for a clip with an editor.
             item("view.devices", if devices { "Show clip" } else { "Show devices" })
                 .enabled(has_project && self.piano_clip(self.shown_clip()).is_some())
@@ -158,6 +173,11 @@ impl App {
             "view.arrangement" if has_project => {
                 if self.close_settings() {
                     self.show_view(View::Arrangement, false);
+                }
+            }
+            _ if has_project && keymap::WORKSPACE_ACTIONS.contains(&id) => {
+                if self.close_settings() {
+                    self.workspace_action(id);
                 }
             }
             "view.sampleMapWindow" => self.toggle_map_window(),

@@ -978,7 +978,7 @@ impl App {
             return;
         }
         self.switch_hover = None;
-        self.shown = view;
+        self.show_view(view, false);
         self.close_large_map();
     }
 

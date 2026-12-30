@@ -109,23 +109,18 @@ impl App {
         }
     }
 
-    /// Shows `view`, or with `own` the window that takes its place: the Mixer for the Launcher,
-    /// the Playlist for the Arrangement.
+    /// Shows `view`, or with `own` the window that takes its place, in the workspace: the Mixer for
+    /// the Launcher, the Playlist for the Arrangement.
     pub(super) fn show_view(&mut self, view: View, own: bool) {
-        self.shown = view;
-        match view {
-            View::Session => {
-                self.view.mixer_only = own;
-                if own {
-                    // The Mixer has no slots: Delete there must not take a clip nobody sees.
-                    self.view.clear_slots();
-                }
-            }
-            View::Arrangement if !own => self.playlist = None,
-            View::Arrangement => {
-                self.playlist.get_or_insert_default();
-            }
+        if own {
+            self.open_window(match view {
+                View::Session => WindowKind::Mixer,
+                View::Arrangement => WindowKind::Playlist,
+            });
+            return;
         }
+        self.leave_workspace();
+        self.shown = view;
     }
 
     /// Opens the selected clip's editor as a double-click on the clip does (the next frame shows
@@ -163,6 +158,10 @@ impl App {
                 self.arrangement.clip_opened = true;
             }
         }
+        // The workspace opens the notes' window for a clip opened.
+        if self.in_workspace() {
+            return;
+        }
         self.show_editor();
         self.detail_showing = detail_view::Showing::Clip;
         self.track_devices = false;
@@ -185,6 +184,13 @@ impl App {
     /// The Clip / Devices switch's key and menu entry, for a clip with an editor: the other part,
     /// or the devices when the detail area is hidden, which opens it.
     pub(super) fn toggle_devices(&mut self) {
+        // In the workspace the area holds devices alone, the notes being in their window.
+        if self.in_workspace() {
+            self.detail_showing = detail_view::Showing::Devices;
+            self.detail_open = !self.detail_open;
+            self.editor_closed = false;
+            return;
+        }
         if self.piano_clip(self.shown_clip()).is_none()
             && self.ara_clip().is_none()
             && self.audio_clip(self.shown_clip()).is_none()
@@ -593,7 +599,11 @@ impl App {
                 self.arrangement.selected_clip().map(|(t, i)| ClipRef::Arrangement(t, i)),
             ),
         };
-        let (track, clip) = if self.track_devices { (clip.map(ClipRef::track).or(track), None) } else { (track, clip) };
+        let (track, clip) = if self.track_devices || self.in_workspace() {
+            (clip.map(ClipRef::track).or(track), None)
+        } else {
+            (track, clip)
+        };
         // Where each plug-in on the shown track stands, read first: reading it needs the session
         // itself, building the detail only the project; and an editor embedded in the panel
         // decides how tall the panel is.
@@ -1327,7 +1337,7 @@ impl App {
             }
             None => detail,
         };
-        if piano.is_none() {
+        if piano.is_none() && !self.window_open(WindowKind::PianoRoll) {
             // A note the audition sounds goes off with the piano roll, and the notes edited while
             // selected make room now.
             actions.extend(self.piano_roll.stop_audition());
@@ -1366,12 +1376,7 @@ impl App {
             })
             .unwrap_or_default();
         let mut places = Vec::new();
-        let options = piano_roll::Options {
-            toolbar_size: self.settings.toolbar_size,
-            workflow: self.keymap.workflow(),
-            bent_notes: self.settings.bent_notes,
-            bent_width: self.settings.bent_width,
-        };
+        let options = self.piano_roll_options();
         // The toolbar's tooltips show the keys the keymap has now, so a rebind (or a preset) is
         // visible on the button.
         let keymap = self.keymap.clone();
@@ -1553,9 +1558,28 @@ impl App {
         // Native child windows otherwise cover egui menus, including nested ARA menus.
         detail_view::make_room_for_menus(ui.ctx(), &mut places);
         self.place_editors(&places);
+        self.piano_roll_done();
+        view
+    }
+
+    pub(super) fn piano_roll_options(&self) -> piano_roll::Options {
+        piano_roll::Options {
+            toolbar_size: self.settings.toolbar_size,
+            workflow: self.keymap.workflow(),
+            bent_notes: self.settings.bent_notes,
+            bent_width: self.settings.bent_width,
+        }
+    }
+
+    /// What the piano roll asked of the window this frame, wherever it was drawn.
+    pub(super) fn piano_roll_done(&mut self) {
         // The toolbar's × hides the editor.
         if std::mem::take(&mut self.piano_roll.hide_requested) {
-            self.hide_editor();
+            if self.in_workspace() {
+                self.close_window(WindowKind::PianoRoll);
+            } else {
+                self.hide_editor();
+            }
         }
         // A workflow mode or setting picked in the piano roll's toolbar: kept in the keymap.
         if let Some(picked) = self.piano_roll.workflow_picked.take() {
@@ -1578,7 +1602,9 @@ impl App {
         if let Some(clip) = self.piano_roll.open_ghost.take() {
             match clip {
                 ClipRef::Arrangement(track, id) => {
-                    self.show_view(View::Arrangement, false);
+                    if !self.in_workspace() {
+                        self.show_view(View::Arrangement, false);
+                    }
                     self.arrangement.select_clip(track, id);
                 }
                 ClipRef::Slot(track, scene) => {
@@ -1592,7 +1618,6 @@ impl App {
         if let Some(picked) = self.piano_roll.grid_picked.take() {
             self.piano_grid = picked;
         }
-        view
     }
 
     /// Whether the detail area lies along the bottom: in a row, or with the devices stacked
@@ -1715,7 +1740,7 @@ impl App {
     }
 
     pub(super) fn shown_clip(&self) -> Option<ClipRef> {
-        match self.shown {
+        match if self.in_workspace() { View::Arrangement } else { self.shown } {
             View::Session => self.view.selected_slot.map(|(t, s)| ClipRef::Slot(t, s)),
             View::Arrangement => self.arrangement.selected_clip().map(|(t, i)| ClipRef::Arrangement(t, i)),
         }
@@ -1782,6 +1807,7 @@ impl App {
     /// stacked, where Devices opens them beside it and it stays open.
     pub(super) fn piano_roll_on_show(&self) -> bool {
         !self.track_devices
+            && !self.in_workspace()
             && (self.detail_showing == detail_view::Showing::Clip
                 || self.settings.device_layout == DeviceLayout::Stack
                 || self.settings.view.stack_in_piano_roll)
@@ -1789,21 +1815,22 @@ impl App {
 
     /// The params that name the clip the piano roll shows in a `note.*` command, if it shows one.
     pub fn piano_roll_address(&self) -> Option<serde_json::Value> {
-        if !self.piano_roll_on_show() {
+        if !self.piano_roll_on_show() && !self.window_open(WindowKind::PianoRoll) {
             return None;
         }
-        let clip = match self.shown {
-            View::Session => self.view.selected_slot.map(|(t, s)| detail_view::ClipRef::Slot(t, s)),
-            View::Arrangement => self.arrangement.selected_clip().map(|(t, i)| detail_view::ClipRef::Arrangement(t, i)),
-        };
-        self.piano_clip(clip).map(|c| c.address)
+        self.piano_clip(self.shown_clip()).map(|c| c.address)
+    }
+
+    /// Whether the piano roll is on screen: its window in the workspace, or the open detail area.
+    pub(super) fn piano_showing(&self) -> bool {
+        self.window_open(WindowKind::PianoRoll) || (self.detail_open && self.piano_roll_on_show())
     }
 
     /// Whether the keyboard is the piano roll's: it was pressed last and shows one clip's notes.
     /// Then an edit key acts on those notes or on nothing, and never on the clip or the view
     /// behind; only a press in another view takes the keyboard from it.
     pub(super) fn piano_has_keyboard(&self) -> bool {
-        self.piano_roll.focused && self.detail_open && self.piano_roll_on_show() && self.piano_shows_the_selection()
+        self.piano_roll.focused && self.piano_showing() && self.piano_shows_the_selection()
     }
 
     /// The EQ that has the keyboard: the one device picked, its panel (in the chain or expanded)
@@ -1880,8 +1907,7 @@ impl App {
     pub(super) fn piano_takes_paste(&self) -> bool {
         self.copied_last == CopiedLast::Notes
             && self.session().is_some_and(|s| s.copied_notes().is_some())
-            && self.detail_open
-            && self.piano_roll_on_show()
+            && self.piano_showing()
             && self.piano_shows_the_selection()
     }
 
@@ -2023,12 +2049,12 @@ impl App {
 
     /// What a key does in the piano roll, when it shows a clip and has the keyboard.
     pub(super) fn piano_key(&mut self, action: &str) -> Option<Action> {
-        if !self.piano_roll_on_show() {
+        if !self.piano_roll_on_show() && !self.window_open(WindowKind::PianoRoll) {
             return None;
         }
         // An audio clip's editor takes the grid keys (Ctrl+1 to Ctrl+4) for its own grid, and the
         // loop key (Ctrl+L) loops the clip over its time selection.
-        if let Some(audio) = self.audio_clip(self.shown_clip()) {
+        if let Some(audio) = self.audio_clip(self.shown_clip()).filter(|_| self.piano_roll_on_show()) {
             // The loop key is the editor's own (`audio_editor_loop`), as it sends two commands.
             if action == "pianoRoll.loop" {
                 return None;
@@ -2044,21 +2070,14 @@ impl App {
             }
             return None;
         }
-        let clip = match self.shown {
-            View::Session => self
-                .view
-                .selected_slot
-                .map(|(t, s)| detail_view::ClipRef::Slot(t, s))
-                .and_then(|clip| self.piano_clip(Some(clip)))?,
-            View::Arrangement => self
-                .arrangement
-                .selected_clip()
-                .map(|(t, i)| detail_view::ClipRef::Arrangement(t, i))
-                .and_then(|clip| self.piano_clip(Some(clip)))?,
-        };
+        let clip = self.piano_clip(self.shown_clip())?;
         // Where playback is, in the clip's placement's input (the arrangement's beat, or the
         // beats since a slot clip's launch); 0.0 while the transport is stopped.
         let playhead = match self.shown {
+            _ if self.in_workspace() => {
+                let monitor = self.session().and_then(|s| s.player()).map(|p| p.monitor());
+                monitor.filter(|m| m.running()).map_or(0.0, |m| m.beat())
+            }
             View::Arrangement => self.timeline.as_ref().map_or(0.0, |(_, _, t)| t.beat),
             View::Session => {
                 let (track, scene) = self.view.selected_slot?;

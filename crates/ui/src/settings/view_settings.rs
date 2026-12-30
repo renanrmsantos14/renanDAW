@@ -5,6 +5,8 @@
 //! file: the Launcher mixer's height, where the detail area goes, and whether a double-click on an
 //! empty slot or lane makes a clip (`docs/design/components.md` › Settings).
 
+use super::workspace_layout::WorkspaceLayout;
+
 /// The Launcher mixer's height in points: the least, the default and the most a file may say
 /// (the view clamps it further to the space it has).
 pub const MIXER_HEIGHTS: (u32, u32, u32) = (46, 166, 2000);
@@ -299,6 +301,8 @@ pub struct ViewSettings {
     pub menu_bar: bool,
     /// Draw the Launcher and Arrangement switch as icons instead of text.
     pub view_icons: bool,
+    /// The pattern workspace: whether it shows, and where its windows are.
+    pub workspace: WorkspaceLayout,
     /// Center the always-visible application name in the application bar.
     pub app_name_centered: bool,
     /// Show the active project's name in the application bar.
@@ -422,6 +426,7 @@ impl Default for ViewSettings {
             take_crossfade_custom: 10,
             menu_bar: true,
             view_icons: false,
+            workspace: WorkspaceLayout::default(),
             app_name_centered: false,
             bar_project_name: true,
             bar_project_timing: false,
@@ -542,6 +547,7 @@ selection_custom_color = {}
                 self.take_crossfade_custom
             )
             + &format!("view_switch = {}\n", if self.view_icons { "icons" } else { "text" })
+            + &format!("workspace = {}\n", self.workspace.to_text())
             + &format!("menu_bar = {}\n", if self.menu_bar { "on" } else { "off" })
             + &format!(
                 "app_name_centered = {}\nbar_project_name = {}\nbar_project_timing = {}\nbar_project_centered = {}\n",
@@ -597,6 +603,10 @@ selection_custom_color = {}
                 self.take_crossfade_custom = ms.parse().unwrap_or(10);
             }
             ("view_switch", "text" | "icons") => self.view_icons = value == "icons",
+            ("workspace", layout) => match WorkspaceLayout::parse(layout) {
+                Some(layout) => self.workspace = layout,
+                None => return false,
+            },
             ("menu_bar", "on" | "off") => self.menu_bar = value == "on",
             ("liquid_panel_strength" | "liquid_track_strength" | "liquid_clip_strength", strength) => {
                 let Ok(strength) = strength.parse::<u32>() else { return false };

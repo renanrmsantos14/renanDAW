@@ -15,33 +15,79 @@ pub(crate) use crate::kit::widgets::{snap_tempo, tempo_place, tempo_place_span};
 const VIEW_WIDTH: f32 = 30.0;
 const VIEW_GAP: f32 = 8.0;
 
-/// A grid of slots and three lanes of clips. Both take the toolbar's ink.
-fn view_icon(painter: &egui::Painter, center: Pos2, view: View, mixer: bool, color: egui::Color32) {
+/// The space between the full views' names and the group of the workspace's windows.
+const SWITCH_GAP: f32 = 10.0;
+/// The group's own padding, and a button's height and space at the sides of its name in it.
+const SWITCH_PAD: f32 = 3.0;
+const SWITCH_BUTTON: f32 = 26.0;
+const SWITCH_SIDE: f32 = 8.0;
+/// The space between a window's name and its key.
+const SWITCH_KEY_GAP: f32 = 5.0;
+
+/// How much of the workspace's windows the view switch has room to say.
+#[derive(Clone, Copy, PartialEq)]
+enum SwitchText {
+    /// Each window's name, with its key.
+    Keys,
+    Names,
+    Icons,
+    /// The full views' names go too.
+    AllIcons,
+}
+
+/// Rounded blocks of `color` in a 16-point square around `center`, each as its x, y and width.
+fn blocks(painter: &egui::Painter, center: Pos2, color: egui::Color32, at: &[(f32, f32, f32)]) {
     let corner = center - Vec2::splat(8.0);
-    let block = |x, y, width| {
-        painter.rect_filled(Rect::from_min_size(corner + Vec2::new(x, y), Vec2::new(width, 4.0)), 0.75, color);
-    };
+    for &(x, y, width) in at {
+        let block = Rect::from_min_size(corner + Vec2::new(x, y), Vec2::new(width, 4.0));
+        painter.rect_filled(block, 0.75, color);
+    }
+}
+
+/// A grid of slots and three lanes of clips. Both take the toolbar's ink.
+fn view_icon(painter: &egui::Painter, center: Pos2, view: View, color: egui::Color32) {
     match view {
-        // Three faders, each cap at its own height.
-        View::Session if mixer => {
-            for (x, y) in [(0.0, 9.0), (6.0, 2.0), (12.0, 6.0)] {
-                let line = Rect::from_min_size(corner + Vec2::new(x + 1.5, 0.0), Vec2::new(1.0, 16.0));
-                painter.rect_filled(line, 0.0, color);
-                block(x, y, 4.0);
-            }
-        }
         View::Session => {
             for y in [0.0, 6.0, 12.0] {
-                for x in [0.0, 6.0, 12.0] {
-                    block(x, y, 4.0);
-                }
+                blocks(painter, center, color, &[(0.0, y, 4.0), (6.0, y, 4.0), (12.0, y, 4.0)]);
             }
         }
         View::Arrangement => {
-            block(0.0, 0.0, 10.0);
-            block(5.0, 6.0, 11.0);
-            block(0.0, 12.0, 6.0);
-            block(8.0, 12.0, 8.0);
+            blocks(painter, center, color, &[(0.0, 0.0, 10.0), (5.0, 6.0, 11.0), (0.0, 12.0, 6.0), (8.0, 12.0, 8.0)]);
+        }
+    }
+}
+
+/// A window of the pattern workspace: placed blocks, a row of steps under its pattern, notes beside
+/// a keyboard, and three faders.
+fn window_icon(painter: &egui::Painter, center: Pos2, kind: WindowKind, color: egui::Color32) {
+    let corner = center - Vec2::splat(8.0);
+    let line = |x: f32, y: f32, size: Vec2| {
+        painter.rect_filled(Rect::from_min_size(corner + Vec2::new(x, y), size), 0.0, color);
+    };
+    match kind {
+        WindowKind::Playlist => {
+            blocks(painter, center, color, &[(0.0, 1.0, 7.0), (9.0, 1.0, 7.0), (4.0, 7.0, 9.0), (0.0, 13.0, 5.0)]);
+        }
+        WindowKind::ChannelRack => {
+            for (y, on) in [(1.0, 0b1001), (6.5, 0b0100), (12.0, 0b1111)] {
+                for step in 0..4_u8 {
+                    let ink = if on & (1 << step) != 0 { color } else { color.gamma_multiply(0.4) };
+                    let at = corner + Vec2::new(f32::from(step) * 4.3, y);
+                    painter.rect_filled(Rect::from_min_size(at, Vec2::splat(3.0)), 0.75, ink);
+                }
+            }
+        }
+        WindowKind::PianoRoll => {
+            line(3.0, 0.0, Vec2::new(1.0, 16.0));
+            blocks(painter, center, color, &[(6.0, 10.0, 5.0), (9.0, 5.0, 4.0), (12.0, 0.0, 4.0)]);
+        }
+        // Three faders, each cap at its own height.
+        WindowKind::Mixer => {
+            for (x, y) in [(0.0, 9.0), (6.0, 2.0), (12.0, 6.0)] {
+                line(x + 1.5, 0.0, Vec2::new(1.0, 16.0));
+                blocks(painter, center, color, &[(x, y, 4.0)]);
+            }
         }
     }
 }
@@ -179,17 +225,8 @@ impl App {
         use crate::kit::native_css::row::Item;
         let control = (theme::CONTROL_BAR - 2.0 * PAD).min(height.max(1.0));
         let font = theme::ui_font(theme::TEXT);
-        let views = if self.settings.view.view_icons {
-            4.0 * VIEW_WIDTH + 3.0 * VIEW_GAP
-        } else {
-            widgets::text_width(ui, "Launcher", font.clone())
-                + 12.0
-                + widgets::text_width(ui, "Mixer", font.clone())
-                + 12.0
-                + widgets::text_width(ui, "Arrangement", font.clone())
-                + 12.0
-                + widgets::text_width(ui, "Playlist", font.clone())
-        };
+        let switch = [SwitchText::Keys, SwitchText::Names, SwitchText::Icons, SwitchText::AllIcons]
+            .map(|text| self.views_width(ui, text));
         let mapping = widgets::text_width(ui, "Map", font.clone());
         let scale = scale_width(ui);
         let agents: Vec<f32> = self
@@ -201,7 +238,7 @@ impl App {
         let module = |id: &str, width: f32| Item::named("toolbar-module", id).width(width.max(1.0)).height(control);
         let full =
             |id: &str, width: f32| Item::named("toolbar-module", id).width(width.max(1.0)).height(height.max(1.0));
-        let width = |id: &str, captions: bool, performance: (bool, bool)| -> Option<f32> {
+        let width = |id: &str, captions: bool, windows: SwitchText, performance: (bool, bool)| -> Option<f32> {
             Some(match id {
                 "browser" => theme::ROW,
                 // The time signature fits "99 / 16" and its chevron in the bar's font; a theme that
@@ -223,31 +260,51 @@ impl App {
                     (false, true) => RAM_BLOCK,
                     (false, false) => return None,
                 },
-                "views" => views,
+                "views" => match windows {
+                    SwitchText::Keys => switch[0],
+                    SwitchText::Names => switch[1],
+                    SwitchText::Icons => switch[2],
+                    SwitchText::AllIcons => switch[3],
+                },
                 "agents" if !agents.is_empty() => agents_width,
                 _ => return None,
             })
         };
-        let item = |id: &str, captions: bool, performance: (bool, bool)| {
-            width(id, captions, performance).map(|w| if id == "views" { full(id, w) } else { module(id, w) })
+        let item = |id: &str, captions: bool, windows: SwitchText, performance: (bool, bool)| {
+            width(id, captions, windows, performance).map(|w| if id == "views" { full(id, w) } else { module(id, w) })
         };
         if let Some(order) = &theme_skin.toolbar {
             let items = order
                 .order
                 .iter()
                 .filter(|id| !order.hidden.contains(id))
-                .filter_map(|id| item(id, true, (cpu, ram)))
+                .filter_map(|id| item(id, true, SwitchText::Names, (cpu, ram)))
                 .collect();
             return vec![items];
         }
         // The default arrangement: what the toolbar has at its start, the transport and the
-        // position in the middle, and its end. A narrow window takes the captions first, then the
-        // count-in and the metronome, then from the end: the agents, the mapping button, the RAM
+        // position in the middle, and its end. A narrow window takes the windows' keys first, then
+        // the captions and the windows' names (each still named by its icon), then the count-in and
+        // the metronome, then the full views' names, then from the end: the agents, the mapping button, the RAM
         // and the CPU. The view switch always stays.
-        let step = |captions, count_in, agent, map, performance| Step { captions, count_in, agent, map, performance };
+        let step = |captions, count_in, agent, map, performance| Step {
+            captions,
+            windows: match (captions, count_in) {
+                (true, _) => SwitchText::Names,
+                (false, true) => SwitchText::Icons,
+                (false, false) => SwitchText::AllIcons,
+            },
+            count_in,
+            agent,
+            map,
+            performance,
+        };
         let steps = [
+            Step { windows: SwitchText::Keys, ..step(true, true, true, true, (cpu, ram)) },
             step(true, true, true, true, (cpu, ram)),
+            Step { windows: SwitchText::Names, ..step(false, true, true, true, (cpu, ram)) },
             step(false, true, true, true, (cpu, ram)),
+            Step { windows: SwitchText::Icons, ..step(false, false, true, true, (cpu, ram)) },
             step(false, false, true, true, (cpu, ram)),
             step(false, false, false, true, (cpu, ram)),
             step(false, false, false, false, (cpu, ram)),
@@ -255,13 +312,15 @@ impl App {
             step(false, false, false, false, (false, false)),
         ];
         let mut candidates: Vec<Vec<Item>> = Vec::new();
-        for Step { captions, count_in, agent, map, performance } in steps {
+        for Step { captions, windows, count_in, agent, map, performance } in steps {
             let mut items = vec![Item::named("group", "toolbar-start")];
             let start = ["browser", "tempo", "signature", "scale", "keys", "grid"]
                 .into_iter()
                 .chain(count_in.then_some(["count-in", "metronome"]).into_iter().flatten());
-            items.extend(start.filter_map(|id| item(id, captions, performance)).map(|i| i.in_group(0)));
-            items.extend(["transport", "position"].into_iter().filter_map(|id| item(id, captions, performance)));
+            items.extend(start.filter_map(|id| item(id, captions, windows, performance)).map(|i| i.in_group(0)));
+            items.extend(
+                ["transport", "position"].into_iter().filter_map(|id| item(id, captions, windows, performance)),
+            );
             let end = items.len();
             items.push(Item::named("group", "toolbar-end"));
             let shown = [("agents", agent), ("mapping", map), ("performance", true), ("views", true)];
@@ -269,7 +328,7 @@ impl App {
                 shown
                     .into_iter()
                     .filter(|(_, on)| *on)
-                    .filter_map(|(id, _)| item(id, captions, performance))
+                    .filter_map(|(id, _)| item(id, captions, windows, performance))
                     .map(|i| i.in_group(end)),
             );
             if candidates.last() != Some(&items) {
@@ -277,6 +336,93 @@ impl App {
             }
         }
         candidates
+    }
+
+    /// The view switch's width with `text` of the workspace's windows.
+    fn views_width(&self, ui: &Ui, text: SwitchText) -> f32 {
+        let views = if text == SwitchText::AllIcons || self.settings.view.view_icons {
+            2.0 * VIEW_WIDTH + VIEW_GAP
+        } else {
+            let font = theme::ui_font(theme::TEXT);
+            widgets::text_width(ui, "Launcher", font.clone()) + 12.0 + widgets::text_width(ui, "Arrangement", font)
+        };
+        views + SWITCH_GAP + self.window_switch_width(ui, text)
+    }
+
+    /// The width of the group of the workspace's windows with `text`.
+    fn window_switch_width(&self, ui: &Ui, text: SwitchText) -> f32 {
+        let buttons: f32 = WindowKind::ALL.iter().map(|kind| self.window_button_width(ui, *kind, text)).sum();
+        buttons + 2.0 * SWITCH_PAD + 2.0 * (WindowKind::ALL.len() as f32 - 1.0)
+    }
+
+    fn window_button_width(&self, ui: &Ui, kind: WindowKind, text: SwitchText) -> f32 {
+        if matches!(text, SwitchText::Icons | SwitchText::AllIcons) || self.settings.view.view_icons {
+            return SWITCH_BUTTON;
+        }
+        let font = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
+        let key = self.window_key(kind).filter(|_| text == SwitchText::Keys);
+        let key = key.map_or(0.0, |key| SWITCH_KEY_GAP + widgets::text_width(ui, &key, switch_key_font()));
+        (widgets::text_width(ui, kind.title(), font) + key + 2.0 * SWITCH_SIDE).ceil()
+    }
+
+    /// The key that opens and closes `kind`, as the person has it.
+    pub(super) fn window_key(&self, kind: WindowKind) -> Option<String> {
+        self.keymap.label(workspace::toggle_action(kind))
+    }
+
+    /// The most the view switch can say in `room` points.
+    fn switch_text(&self, ui: &Ui, room: f32) -> SwitchText {
+        [SwitchText::Keys, SwitchText::Names, SwitchText::Icons]
+            .into_iter()
+            .find(|text| self.views_width(ui, *text) <= room + 0.5)
+            .unwrap_or(SwitchText::AllIcons)
+    }
+
+    /// The group of the workspace's windows at the right of the view switch in `rect`: one button
+    /// each, lit while the window is open, that does what its key does.
+    fn window_switch(&mut self, ui: &mut Ui, painter: &egui::Painter, rect: Rect) {
+        let text = self.switch_text(ui, rect.width());
+        let icons = matches!(text, SwitchText::Icons | SwitchText::AllIcons) || self.settings.view.view_icons;
+        let width = self.window_switch_width(ui, text);
+        let height = (SWITCH_BUTTON + 2.0 * SWITCH_PAD).min(rect.height());
+        let group =
+            Rect::from_center_size(Pos2::new(rect.right() - width / 2.0, rect.center().y), Vec2::new(width, height));
+        let el = crate::kit::element::WINDOW_SWITCH.enter();
+        el.paint_with(painter, group, crate::kit::element::Native { radius: 0.0, fill: el.background() });
+        drop(el);
+        let font = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
+        let caption = caption_ink();
+        let mut left = group.left() + SWITCH_PAD;
+        for kind in WindowKind::ALL {
+            let size = Vec2::new(self.window_button_width(ui, kind, text), height - 2.0 * SWITCH_PAD);
+            let at = Rect::from_min_size(Pos2::new(left, group.top() + SWITCH_PAD), size);
+            left = at.right() + 2.0;
+            let (name, key, open) = (kind.title(), self.window_key(kind), self.window_open(kind));
+            let id = Id::unique(("window-switch", kind.name()));
+            let response = widgets::button_area(ui, at, id, format!("{name} view"));
+            let button = crate::kit::element::BUTTON
+                .attribute("kind", "window")
+                .response(&response)
+                .attr(crate::kit::element::Checked, open)
+                .enter();
+            let ink = widgets::hover_face(ui, painter, at, &button, &response, open, 6.0);
+            if icons {
+                window_icon(painter, at.center(), kind, ink);
+            } else {
+                let inner = at.shrink2(Vec2::new(SWITCH_SIDE, 0.0));
+                widgets::text_in(painter, inner, egui::Align2::LEFT_CENTER, name, font.clone(), ink);
+                if let Some(key) = key.as_ref().filter(|_| text == SwitchText::Keys) {
+                    widgets::text_in(painter, inner, egui::Align2::RIGHT_CENTER, key, switch_key_font(), caption);
+                }
+            }
+            if response.clicked() {
+                self.toggle_window(kind);
+            }
+            response.on_hover_text(match key {
+                Some(key) => format!("{name} ({key})"),
+                None => name.to_string(),
+            });
+        }
     }
 
     /// One module of the toolbar, given as its id, the rectangle the row gave it and the one its
@@ -505,27 +651,23 @@ impl App {
                 let mut left = rect.left();
                 let (shown_ink, other_ink) = (scope.color(), caption_ink());
                 let target = crate::kit::element::DROP_TARGET.attribute("kind", "area").look().color();
-                for (view, name, own) in [
-                    (View::Session, "Launcher", false),
-                    (View::Session, "Mixer", true),
-                    (View::Arrangement, "Arrangement", false),
-                    (View::Arrangement, "Playlist", true),
-                ] {
-                    let current = self.shown == view && own == self.shows_own();
+                let icons = self.settings.view.view_icons || self.switch_text(ui, rect.width()) == SwitchText::AllIcons;
+                for (view, name) in [(View::Session, "Launcher"), (View::Arrangement, "Arrangement")] {
+                    let current = !self.in_workspace() && self.shown == view;
                     let color = if current { shown_ink } else { other_ink };
-                    let label = (!self.settings.view.view_icons)
-                        .then(|| widgets::fitted(painter, name, theme::ui_font(theme::TEXT), color, 120.0));
+                    let label =
+                        (!icons).then(|| widgets::fitted(painter, name, theme::ui_font(theme::TEXT), color, 120.0));
                     let width = label.as_ref().map_or(VIEW_WIDTH, |g| g.size().x);
                     let at = Rect::from_min_size(Pos2::new(left, rect.top()), Vec2::new(width, rect.height()));
                     left = at.right() + if label.is_some() { 12.0 } else { VIEW_GAP };
                     let response = widgets::button_area(ui, at, Id::unique(("view", name)), format!("{name} view"));
                     if response.clicked() {
-                        self.show_view(view, own);
+                        self.show_view(view, false);
                     }
                     // Only where the button shows: a button cut by its group or the bar is not a target.
                     let shown_at = ui.clip_rect();
                     if carrying
-                        && self.shown != view
+                        && (self.in_workspace() || self.shown != view)
                         && pointer.is_some_and(|p| at.expand(4.0).contains(p) && shown_at.contains(p))
                     {
                         *hovered_switch = Some(view);
@@ -539,13 +681,14 @@ impl App {
                         (pos.x, pos.y + size.y + 1.0, size.x, shown_ink)
                     } else {
                         response.on_hover_text(format!("{name} view"));
-                        view_icon(painter, at.center(), view, own, color);
+                        view_icon(painter, at.center(), view, color);
                         (at.center().x - 9.0, at.center().y + 10.0, 18.0, shown_ink)
                     };
                     if current {
                         *underline = Some(line);
                     }
                 }
+                self.window_switch(ui, painter, rect);
             }
             "agents" => {
                 scope.paint_with(painter, outer, surface(egui::Color32::TRANSPARENT));
@@ -978,10 +1121,17 @@ const CPU_BLOCK: f32 = 56.0;
 /// metronome, the agents, the mapping button, and the CPU and the RAM.
 struct Step {
     captions: bool,
+    /// What the view switch says of the workspace's windows.
+    windows: SwitchText,
     count_in: bool,
     agent: bool,
     map: bool,
     performance: (bool, bool),
+}
+
+/// The font of a window's key beside its name.
+fn switch_key_font() -> egui::FontId {
+    theme::mono_font(11.0)
 }
 
 /// Where the view switch's underline goes: its x, y, width and color.

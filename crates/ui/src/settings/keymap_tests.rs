@@ -4,23 +4,68 @@
 use super::*;
 
 #[test]
-fn color_shortcut_preserves_older_f2_bindings_and_explicit_overrides() {
+fn the_color_window_has_no_key_until_one_is_given_and_f2_stays_free() {
     let (default, warnings) = Keymap::from_json("{}");
     assert!(warnings.is_empty());
-    assert_eq!(default.binding_text("selection.color").as_deref(), Some("F2"));
-    let (older, warnings) = Keymap::from_json(r#"{"selection.rename":["F2"]}"#);
-    assert!(warnings.is_empty());
-    assert_eq!(older.binding_text("selection.rename").as_deref(), Some("F2"));
-    assert!(older.keys("selection.color").is_empty());
-    assert!(older.conflicts().is_empty());
-    assert_eq!(Keymap::from_json(&older.to_json()).0, older);
-    for (input, expected) in [(r#"{"selection.color":[]}"#, None), (r#"{"selection.color":["Alt+C"]}"#, Some("Alt+C"))]
-    {
+    assert!(default.keys("selection.color").is_empty());
+    let f2 = Shortcut::parse("F2").expect("a key");
+    assert!(actions().iter().all(|a| !default.keys(&a.id).contains(&f2)), "F2 is left for renaming the pattern");
+    for (input, expected) in [
+        (r#"{"selection.color":[]}"#, None),
+        (r#"{"selection.color":["Alt+C"]}"#, Some("Alt+C")),
+        (r#"{"selection.color":["F2"]}"#, Some("F2")),
+    ] {
         let (keymap, warnings) = Keymap::from_json(input);
         assert!(warnings.is_empty());
         assert_eq!(keymap.binding_text("selection.color").as_deref(), expected);
         assert_eq!(Keymap::from_json(&keymap.to_json()).0, keymap);
     }
+}
+
+#[test]
+fn the_pattern_workspaces_keys_are_the_defaults_and_none_conflicts() {
+    let keymap = Keymap::default();
+    for (id, key) in [
+        (TOGGLE_PLAYLIST, "F5"),
+        (TOGGLE_CHANNEL_RACK, "F6"),
+        (TOGGLE_PIANO_ROLL, "F7"),
+        (TOGGLE_MIXER, "F9"),
+        (RESET_WINDOWS, "Ctrl+Shift+H"),
+        ("transport.toggleRecord", "R"),
+        ("view.toggle", "Tab"),
+    ] {
+        assert_eq!(keymap.binding_text(id).as_deref(), Some(key), "{id}");
+        assert!(in_piano_roll(id), "{id} works while notes are edited");
+    }
+    assert!(keymap.conflicts().is_empty(), "{:?}", keymap.conflicts());
+}
+
+#[test]
+fn an_older_keymap_file_follows_the_keys_that_moved_and_keeps_the_persons_own() {
+    // A file the program wrote before the workspace: every binding, without the windows' keys.
+    let older = |record: &str, extra: &str| {
+        format!(
+            r#"{{"file.new":["Ctrl+N"],"view.toggle":["Tab"],"selection.color":["F2"],"transport.toggleRecord":["{record}"]{extra}}}"#
+        )
+    };
+    let (keymap, warnings) = Keymap::from_json(&older("F9", ""));
+    assert!(warnings.is_empty());
+    assert_eq!(keymap.binding_text("transport.toggleRecord").as_deref(), Some("R"));
+    assert_eq!(keymap.binding_text(TOGGLE_MIXER).as_deref(), Some("F9"));
+    assert!(keymap.keys("selection.color").is_empty());
+    // A key the person gave to something else stays there, and the window goes without.
+    let (keymap, _) = Keymap::from_json(&older("F8", r#","selection.rename":["F6"],"file.open":["R"]"#));
+    assert_eq!(keymap.binding_text("transport.toggleRecord").as_deref(), Some("F8"));
+    assert_eq!(keymap.binding_text("selection.rename").as_deref(), Some("F6"));
+    assert!(keymap.keys(TOGGLE_CHANNEL_RACK).is_empty());
+    assert!(keymap.conflicts().is_empty(), "{:?}", keymap.conflicts());
+    let (keymap, _) = Keymap::from_json(r#"{"file.open":["R"]}"#);
+    assert!(keymap.keys("transport.toggleRecord").is_empty());
+    // Once written with the workspace's keys, F9 and F2 are the person's own choice.
+    let mut chosen = Keymap::default();
+    chosen.set(TOGGLE_MIXER, Vec::new());
+    chosen.set("transport.toggleRecord", vec![Shortcut::parse("F9").expect("a key")]);
+    assert_eq!(Keymap::from_json(&chosen.to_json()).0, chosen);
 }
 
 #[test]

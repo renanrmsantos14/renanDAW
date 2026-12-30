@@ -36,6 +36,11 @@ fn mixer(size: (f32, f32)) -> Harness<'static, App> {
     harness.run();
     harness.get_by_label("Mixer view").click();
     harness.run();
+    select_drums(&mut harness);
+    harness
+}
+
+fn select_drums(harness: &mut Harness<'static, App>) {
     // The name row shows in tall strips only; the strip itself always does.
     let at = harness.get_by_label("Drums channel strip").rect().center_top() + egui::vec2(0.0, 12.0);
     harness.hover_at(at);
@@ -43,7 +48,6 @@ fn mixer(size: (f32, f32)) -> Harness<'static, App> {
     harness.drag_at(at);
     harness.drop_at(at);
     harness.run();
-    harness
 }
 
 fn effects(harness: &Harness<'static, App>) -> Vec<(String, bool)> {
@@ -88,6 +92,8 @@ fn the_launcher_comes_back_as_it_was() {
 
 #[test]
 fn a_small_window_still_shows_the_strips_and_the_effects() {
-    let harness = mixer((640.0, 400.0));
+    let mut harness = mixer((640.0, 400.0));
+    click(&mut harness, "Maximize Mixer");
+    select_drums(&mut harness);
     assert!(harness.query_by_label("Turn 1 Utility off").is_some());
 }
