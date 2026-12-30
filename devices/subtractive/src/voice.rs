@@ -146,6 +146,28 @@ pub(crate) struct FrameParams {
     pub pitch_bend: f64,
 }
 
+/// The last result of a costly function of one number, computed again only when its input moves:
+/// most of a held voice's inputs stay put from sample to sample. The result is the function's own,
+/// bit for bit.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Memo {
+    input: f64,
+    output: f64,
+}
+
+impl Memo {
+    /// Holds nothing yet: no number equals NaN, so the first call computes.
+    pub(crate) const EMPTY: Self = Self { input: f64::NAN, output: 0.0 };
+
+    #[inline]
+    pub(crate) fn of(&mut self, input: f64, compute: impl FnOnce(f64) -> f64) -> f64 {
+        if input != self.input {
+            *self = Self { input, output: compute(input) };
+        }
+        self.output
+    }
+}
+
 /// A single voice slot.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Voice {
@@ -192,6 +214,16 @@ pub(crate) struct Voice {
     last_hz_sub: f64,
     last_note_semitones: f64,
     last_note_hz: f64,
+    lfo_speed: Memo,
+    lfo2_speed: Memo,
+    cycle_speed: Memo,
+    osc1_gain: Memo,
+    osc2_gain: Memo,
+    noise_gain: Memo,
+    sub_gain: Memo,
+    cutoff: Memo,
+    high_pass: Memo,
+    master: Memo,
 }
 
 impl Voice {
@@ -238,6 +270,16 @@ impl Voice {
             last_hz_sub: 0.0,
             last_note_semitones: f64::NAN,
             last_note_hz: 0.0,
+            lfo_speed: Memo::EMPTY,
+            lfo2_speed: Memo::EMPTY,
+            cycle_speed: Memo::EMPTY,
+            osc1_gain: Memo::EMPTY,
+            osc2_gain: Memo::EMPTY,
+            noise_gain: Memo::EMPTY,
+            sub_gain: Memo::EMPTY,
+            cutoff: Memo::EMPTY,
+            high_pass: Memo::EMPTY,
+            master: Memo::EMPTY,
         }
     }
 
@@ -396,7 +438,7 @@ impl Voice {
         // LFO phase and value.
         let lfo_choice = Rate::new(f.lfo_rate_mode, f.lfo_rate, f.lfo_ratio, f.lfo_time, f.lfo_beats);
         let lfo_frequency = rate_frequency(&lfo_choice, note_frequency, f.beats_per_second, f.sample_rate)
-            * 2.0f64.powf(lfo_octaves.clamp(-8.0, 8.0));
+            * self.lfo_speed.of(lfo_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
         let lfo_increment = (lfo_frequency / f.sample_rate).max(0.0);
         if f.lfo_wave.is_one_shot() {
             self.lfo_phase = (self.lfo_phase + lfo_increment).min(1.0);
@@ -417,7 +459,7 @@ impl Voice {
         // Second LFO phase and value: independent rate, wave and modulation.
         let lfo2_choice = Rate::new(f.lfo2_rate_mode, f.lfo2_rate, f.lfo2_ratio, f.lfo2_time, f.lfo2_beats);
         let lfo2_frequency = rate_frequency(&lfo2_choice, note_frequency, f.beats_per_second, f.sample_rate)
-            * 2.0f64.powf(lfo2_octaves.clamp(-8.0, 8.0));
+            * self.lfo2_speed.of(lfo2_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
         let lfo2_increment = (lfo2_frequency / f.sample_rate).max(0.0);
         if f.lfo2_wave.is_one_shot() {
             self.lfo2_phase = (self.lfo2_phase + lfo2_increment).min(1.0);
@@ -437,7 +479,7 @@ impl Voice {
         let env2 = if f.env2_cycling {
             let cyc_choice = Rate::new(f.env2_rate_mode, f.env2_rate, f.env2_ratio, f.env2_time, f.env2_beats);
             let cyc_frequency = rate_frequency(&cyc_choice, note_frequency, f.beats_per_second, f.sample_rate)
-                * 2.0f64.powf(cyc_octaves.clamp(-8.0, 8.0));
+                * self.cycle_speed.of(cyc_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
             self.cyc_phase = (self.cyc_phase + (cyc_frequency / f.sample_rate).max(0.0)).rem_euclid(1.0);
             cycling(f.env2_tilt, f.env2_hold, self.cyc_phase)
         } else {
@@ -522,10 +564,13 @@ impl Voice {
         };
         let sample_rate = if f.sample_rate > 0.0 { f.sample_rate } else { 48_000.0 };
 
-        let osc1_gain = if f.osc1_on { amplitude(f.osc1_gain_db + destination[1] * 36.0) } else { 0.0 };
-        let osc2_gain = if f.osc2_on { amplitude(f.osc2_gain_db + destination[3] * 36.0) } else { 0.0 };
-        let noise_gain = if f.noise_on { amplitude(f.noise_gain_db + destination[5] * 36.0) } else { 0.0 };
-        let sub_gain = if f.sub_on { amplitude(f.sub_gain_db) } else { 0.0 };
+        let osc1_gain =
+            if f.osc1_on { self.osc1_gain.of(f.osc1_gain_db + destination[1] * 36.0, amplitude) } else { 0.0 };
+        let osc2_gain =
+            if f.osc2_on { self.osc2_gain.of(f.osc2_gain_db + destination[3] * 36.0, amplitude) } else { 0.0 };
+        let noise_gain =
+            if f.noise_on { self.noise_gain.of(f.noise_gain_db + destination[5] * 36.0, amplitude) } else { 0.0 };
+        let sub_gain = if f.sub_on { self.sub_gain.of(f.sub_gain_db, amplitude) } else { 0.0 };
         let w1 = if f.osc1_on { self.osc1.tick(f.osc1_wave, shape, hz1, sample_rate) } else { 0.0 };
         let w2 = if f.osc2_on { self.osc2.tick(f.osc2_wave, 0.0, hz2, sample_rate) } else { 0.0 };
         let wsub = if f.sub_on { self.sub.tick(Waveform::Rectangle, 0.0, hz_sub, sample_rate) } else { 0.0 };
@@ -567,12 +612,12 @@ impl Voice {
         if !cutoff_octaves.is_finite() {
             cutoff_octaves = 13.0;
         }
-        let cutoff = 2.0f64.powf(cutoff_octaves.clamp(4.0, 15.0));
+        let cutoff = self.cutoff.of(cutoff_octaves.clamp(4.0, 15.0), |octaves| 2.0f64.powf(octaves));
         let mut hp_octaves = f.filter_hp_log2 + destination[8] * 9.0;
         if !hp_octaves.is_finite() {
             hp_octaves = 4.0;
         }
-        let high_pass = 2.0f64.powf(hp_octaves.clamp(3.0, 15.0));
+        let high_pass = self.high_pass.of(hp_octaves.clamp(3.0, 15.0), |octaves| 2.0f64.powf(octaves));
         let resonance = (f.filter_res + destination[7]).clamp(0.0, 1.3);
         self.filter.set(&SynthFilterSettings { sample_rate, kind: f.filter_kind, cutoff, resonance, high_pass });
         if resonance >= SELF_OSCILLATION_RESONANCE {
@@ -597,8 +642,11 @@ impl Voice {
         let velocity_gain = (1.0 - f.vel_to_vol) + f.vel_to_vol * velocity;
         let compensation_db = 2.5 * ((60.0 - f64::from(self.key)) / 36.0).clamp(0.0, 1.0).powi(2);
         let master_db = f.volume_db + destination[11] * 36.0;
-        let master =
-            if master_db.is_finite() && master_db > SILENCE_DB { amplitude(master_db + compensation_db) } else { 0.0 };
+        let master = if master_db.is_finite() && master_db > SILENCE_DB {
+            self.master.of(master_db + compensation_db, amplitude)
+        } else {
+            0.0
+        };
         let amplitude_out = env1 * velocity_gain * master * f64::from(self.level);
         let out = mixed * amplitude_out;
 
