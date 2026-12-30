@@ -287,7 +287,7 @@ From left to right: the clip's panel with its note tools (› Clip column, › N
    plays (before its start marker, or before its loop's start when that is earlier). Notes in a
    shaded part are drawn at a little under half their opacity, so a note outside the loop reads
    as not playing; they stay notes like any other (selected, moved and listed as before). Notes are drawn in the track color, their opacity rising
-   with velocity; a selected note has a light outline and is filled with the accent, or with `text.primary` where the clip's color is close to the accent; every note shows its name, cut at the block's edge when it
+   with velocity; a selected note has a light outline and is filled with the accent, or with `text.primary` where the clip's color is close to the accent; every note shows its name (none on rows under 10 points), cut at the block's edge when it
    does not fit.
    **Playhead** (built): while the transport runs, a 1 px line in the accent color over the
    ruler, the grid and the velocity lane shows where playback is in the clip's content, mapped
@@ -831,7 +831,8 @@ keys do.
   button deletes notes. A **right-click** on a note deletes it in the Draw and Paint tools when
   the **Draw-first** keymap preset is chosen (› Keymap presets), and in every tool when the
   **Mouse-first** preset's **Right click deletes a note** switch is on; otherwise it opens the
-  right-click menu (› Right-click menu).
+  right-click menu (› Right-click menu). In the Piano Roll window, Draw and Paint always delete
+  with the right button ([pattern workspace](ui-pattern-workspace.md) › Piano Roll).
 
 ## Right-click menu
 
@@ -1597,8 +1598,7 @@ same either way: the two are two ways of working on it.
   readable on rows zoomed tall, in the
   note's own fill (selected, muted and faded as a note is), with its name at its start. The
   row it starts in stays faint behind it, so the pitch the bend starts from is seen. A note
-  without a bend is a straight band of the same thickness along the middle of its row, its row
-  faint behind it, so every note is drawn alike while bends are drawn as bent notes. Zoomed so far
+  without a bend fills its row as any other block. Zoomed so far
   out that a cycle of a kept LFO's wave would be narrower than 24 points (and than four bands),
   the wave is drawn that wide: as deep, with its fade in and out and its delay, only slower, so
   it reads as the wave it is seen as zoomed in (lanes too). Its speed is the LFO's own when it
@@ -1762,8 +1762,10 @@ start, and a clip that does not exist; each is one undo step and changes nothing
 
 - **Alt+wheel over a note:** today it zooms the key rows. Proposed: over a note it changes that
   note's velocity (every selected note when the note under the pointer is selected) and over the
-  empty grid it keeps zooming the rows, as the Arrangement view's clip gain does. Not built: the
-  maintainer decides ([#443](https://github.com/suhina-daw/suhina-daw/issues/443)).
+  empty grid it keeps zooming the rows, as the Arrangement view's clip gain does. Built in the
+  Piano Roll window only ([pattern workspace](ui-pattern-workspace.md) › Piano Roll); the
+  maintainer decides for the detail area
+  ([#443](https://github.com/suhina-daw/suhina-daw/issues/443)).
 - **The toolbar size default: Large (125 %), as built.** Normal (100 %) was considered, and the
   maintainer decides ([#460](https://github.com/suhina-daw/suhina-daw/issues/460)); changing it is
   one constant and the default in Settings, and an existing `settings.txt` keeps the value it
