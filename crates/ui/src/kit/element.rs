@@ -1070,6 +1070,9 @@ names! {
     STATUS_BAR = "status-bar";
     NOTICE_BAR = "notice-bar";
     WORKSPACE_PANEL = "workspace-panel";
+    WORKSPACE_WINDOW = "workspace-window";
+    WORKSPACE_WINDOW_TITLE = "workspace-window-title";
+    WINDOW_SWITCH = "window-switch";
     DIVIDER = "divider";
     BROWSER = "browser";
     BROWSER_PLACE = "browser-place";

@@ -1,0 +1,47 @@
+---
+description: Cenários de aceite da nova área de patterns (Playlist, Channel Rack, Piano Roll e Mixer em janelas soltas)
+read_when: aceite da área de patterns, pattern workspace, cenários, antes e depois das quatro telas
+type: spec
+status: draft
+last_verified: 2026-12-29
+---
+
+# Spec · Área de patterns
+
+- Projeto: feature avulsa
+- Objetivo: refazer Piano Roll, Patterns, Mixer e Playlist com fluxo e atalhos familiares e visual moderno próprio
+- Fora do escopo: comandos da IA que já existem, confirmação "Allow this action?", workflows, scripts de pacote, Cargo.lock, Launcher e Arrangement
+
+Comportamento completo: [`docs/spec/ui-pattern-workspace.md`](../../spec/ui-pattern-workspace.md).
+
+## Cenários de aceite
+
+| ID | Cenário (ação → resultado) | Estado | Prova |
+|---|---|---|---|
+| C1 | Abrir projeto novo → Playlist ocupa a área; F6, F7 e F9 abrem as outras por cima | passou | app aberto com ajustes novos, print; `crates/ui/tests/workspace.rs` |
+| C2 | Mover, redimensionar e fechar janelas, reabrir o app → tudo volta onde estava; Ctrl+Shift+H restaura | passou | app fechado e reaberto, prints; `crates/ui/tests/workspace.rs` |
+| C3 | Trocar Pattern/Song (L) → toca só o pattern escolhido em loop, ou a Playlist | em andamento | motor, comando e tela com teste; falta ouvir num computador com som |
+| C4 | F4, F2, + e − → cria, renomeia e troca o pattern, sem abrir menu | passou | app aberto, print; `crates/ui/tests/pattern_workspace.rs` |
+| C14 | Criar pattern com F4 e abrir com F7, sem colocar na Playlist → desenha e ouve as notas | pendente | — |
+| C5 | Clicar passos no Channel Rack → esquerdo liga, direito desliga, arrastar pinta | passou | `crates/ui/tests/pattern_workspace.rs` |
+| C6 | Desenhar no Piano Roll → esquerdo cria com o último comprimento, borda estica, direito apaga | pendente | — |
+| C7 | Piano Roll aberto em janela própria → grade e velocity inteiros; notas das outras faixas ao fundo; nenhuma função atual some | pendente | — |
+| C8 | Na Playlist, pintar, cortar, deslizar, mutar, selecionar e apagar patterns → muda e soa igual ao que se vê; um desfazer por gesto | pendente | — |
+| C9 | Duplo clique num pattern da Playlist → abre no Piano Roll | pendente | — |
+| C10 | Abrir o Mixer → faixas usam a altura toda, cor da faixa visível, efeitos da selecionada à direita | pendente | — |
+| C11 | Olhar as quatro telas → visual do protótipo aprovado: grafite neutro, divisória fina, cabeçalho numa linha, cor vinda do conteúdo | em andamento | — |
+| C12 | Miniatura das quatro telas → ninguém confunde com outro produto | em andamento | — |
+| C13 | IA usar um comando atual → mesmo nome, mesmo resultado, mesma confirmação | pendente | — |
+
+## Dados e schema
+Formato do projeto não muda: "pattern mutado" e "nome da linha" já existem no modelo.
+Comandos novos: `transport.setPatternMode`, `pattern.rename`, `pattern.setLength`, `pattern.setEnabled` e `lane.rename`.
+Os `note.*` passam a aceitar também `pattern` no lugar de `clip`; quem usa `clip` não percebe diferença.
+
+## Quem depende do que muda
+- Atalhos: F2 (cor) e F9 (gravar) mudam de função; os testes deles mudam junto.
+- Lista de comandos vista pela CLI e pela IA: ganha cinco itens (C13).
+- Tema: o visual novo entra como tema próprio e vira o padrão, então Launcher e Arrangement mudam de cor, não de estrutura. Os temas atuais ficam.
+
+## Irreversível
+nada

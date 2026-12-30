@@ -823,6 +823,8 @@ fn a_clip_panel_s_words_lines_and_menus_take_their_own_rules() {
 #[test]
 fn a_color_for_a_whole_clip_column_leaves_its_dim_words_dim() {
     let mut h = walk_picked();
+    let ctx = h.ctx.clone();
+    h.state_mut().use_theme(&ctx, renandaw_ui::kit::theme::BUILT_IN);
     let css = format!("clip-info {{ color: {}; }}", hex(odd(79)));
     renandaw_ui::kit::native_css::set_user_sheet(Some(css.into()));
     for _ in 0..4 {
@@ -1484,7 +1486,11 @@ fn put_down(h: &mut Harness<'static, App>) {
 #[test]
 fn a_user_sheet_s_accent_reaches_a_drop_target_line_in_renandaw_studio() {
     let mut h = carrying_a_device(None);
-    assert_eq!(h.state().settings().theme, renandaw_ui::kit::theme::BUILT_IN);
+    let ctx = h.ctx.clone();
+    h.state_mut().use_theme(&ctx, renandaw_ui::kit::theme::BUILT_IN);
+    for _ in 0..4 {
+        h.step();
+    }
     // The line's place, from a rule for it alone.
     let line = under(&mut h, format!("drop-target[kind=\"insert\"] {{ color: {}; }}", hex(odd(129))), |h| {
         painted_at(h, odd(129))

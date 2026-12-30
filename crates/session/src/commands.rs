@@ -389,6 +389,18 @@ const CLIP_TRACK: Param = optional(
     ParamType::Track,
     "with index or scene: the clip's track, id or name; with clip only for a placed pattern: which of its channels",
 );
+/// A note command's `track`: [`CLIP_TRACK`], or the channel of its `pattern`.
+const NOTE_TRACK: Param = optional(
+    "track",
+    ParamType::Track,
+    "with index or scene: the clip's track, id or name; with clip only for a placed pattern, and with pattern: which of its channels",
+);
+/// A note command's pattern, in place of a clip: a pattern on no row has no clip to name.
+const NOTE_PATTERN: Param = optional(
+    "pattern",
+    ParamType::Integer,
+    "instead of clip, index and scene: a pattern's id, from pattern.list, placed or not; give track too",
+);
 /// A note command's clip: an arrangement clip by index, or a launcher clip by scene.
 const CLIP_INDEX: Param = optional(
     "index",

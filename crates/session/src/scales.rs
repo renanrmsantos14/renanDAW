@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::note_tools::{mode_of, root_of};
-use crate::notes::{copy_on_write, locate};
+use crate::notes::{content_of, copy_on_write, locate};
 use crate::{CommandError, Session};
 
 /// A scale as the commands return it: `{ "root": "F#", "mode": "minor" }`, or `null` for none.
@@ -28,7 +28,7 @@ pub(crate) fn scale_value(scale: Option<Scale>) -> Value {
 pub(crate) fn scale_of_clip(p: &Project, params: &Value) -> Result<Option<Scale>, CommandError> {
     // A MIDI clip's scale marks the piano roll's keys; an audio clip's says the key of its audio
     // (`docs/spec/clip-panel.md` › Scale).
-    let (_, content, _) = locate(p, params)?;
+    let (content, _) = content_of(p, params)?;
     Ok(p.content(content).and_then(|c| c.scale))
 }
 

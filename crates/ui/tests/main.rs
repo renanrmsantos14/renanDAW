@@ -24,6 +24,7 @@ mod meters;
 mod mixer_strip;
 mod mixer_view;
 mod open_recent;
+mod pattern_workspace;
 mod piano_roll;
 mod piano_roll_elements;
 mod piano_roll_fixes;
@@ -48,6 +49,7 @@ mod temp_dir;
 mod track_color;
 mod waveforms;
 mod window;
+mod workspace;
 
 #[test]
 fn every_test_file_is_a_module() {

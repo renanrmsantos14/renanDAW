@@ -369,7 +369,7 @@ step.
   (**End the recording on …**) ends the take with `clip.launch`.
 - The control bar has a record button right of play and stop (**Record into the
   arrangement**, **Stop recording** while lit), and a **Count-in** menu right of the launch
-  quantisation (Off, 1 bar, 2 bars, 4 bars). F9 (`transport.toggleRecord`, Settings › Keys) does
+  quantisation (Off, 1 bar, 2 bars, 4 bars). R (`transport.toggleRecord`, Settings › Keys) does
   what the record button does.
 - `selection.arm` (no default key; Settings › Keys gives it one) arms the selected tracks that
   take notes or audio, or disarms them when all are armed. Arming disarms the other tracks, as a

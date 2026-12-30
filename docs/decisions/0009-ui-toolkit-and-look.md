@@ -4,7 +4,7 @@ read_when: UI toolkit, egui, look and feel, trade dress, design rights, screensh
 type: decision
 status: accepted
 built: yes
-last_verified: 2026-11-23
+last_verified: 2026-12-30
 covers:
   - apps/renandaw/Cargo.toml
   - crates/ui/Cargo.toml
@@ -54,6 +54,7 @@ What the law protects decides how close the UI may get (summary, not legal advic
    is renanDAW's own: colors, typography, control shapes, icons, spacing and the visual language
    of states. [`docs/design/brief.md`](../design/brief.md) lists what stays familiar and what
    must differ.
+   *Amended 2026-12-30 for the pattern views, see Amendment: pattern workspace.*
 3. **Behaviour is specified in words.** Each view has a functional spec under `docs/spec/ui-*.md`
    written from using Live: regions, order, interactions, states, shortcuts. Specs contain no
    colors, sizes or images from Live.
@@ -82,6 +83,7 @@ What the law protects decides how close the UI may get (summary, not legal advic
    map's window is an eframe viewport drawn in the same frame as the main window (an immediate
    viewport), so it shares the window's state: the browser, the previews and drags into the main
    window ([sample map spec](../spec/sample-map.md) › Where the map is shown).
+   *Amended 2026-12-30, see Amendment: pattern workspace.*
 
 `AudioEffect` controls and visible node-flow views are also drawn with egui and the same theme tokens
 ([ADR 0021](0021-device-graph-files.md)).
@@ -104,3 +106,19 @@ move/resize commands; other platforms retain their native decorations.
   project revision; this is part of the UI architecture from the start.
 - UI implementation was planned to start after M3 (commands); it started in M8 alongside M3
   (#92), on the commands that existed.
+
+## Amendment: pattern workspace (2026-12-30)
+
+Decided with the plan in [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3).
+
+- **Whose map.** The Channel Rack, Piano Roll, Playlist and Mixer follow FL Studio's structure,
+  flow and shortcuts as decision 2 follows Live's: same map, different paint. The Launcher and
+  the Arrangement keep following Live. Decisions 3 and 4 hold for both products.
+- **Floating views.** These four open as windows that move, resize, dock and close *inside* the
+  main window (decision 7 stands: none is a system window). F5, F6, F7 and F9 show and hide them
+  ([spec](../spec/ui-pattern-workspace.md)).
+- **The look.** A new install starts in renanDAW Graphite, a neutral theme: gray surfaces, thin
+  dividers, and color only from the user's patterns and tracks, plus recording and the meters. A
+  pattern has one color in all four windows. renanDAW Studio stays as a theme and as the values a
+  theme leaves out.
+- **The check.** The brief's squint test applies against both products.

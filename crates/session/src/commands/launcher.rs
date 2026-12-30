@@ -61,7 +61,12 @@ fn launcher_state(session: &mut Session, _: &Value) -> Result<Value, CommandErro
     let meter = monitor.meter();
     let statuses = monitor.snapshot().ok_or("the Launcher state is being published; try again")?;
     let p = session.project();
-    let project_meter = p.transport.meter();
+    // A pattern has no place in the song, so its bars are the ones the project starts with.
+    let pattern = session.playing_pattern();
+    let project_meter = match pattern {
+        Some(_) => renandaw_model::Transport { time_signature_changes: Vec::new(), ..p.transport.clone() }.meter(),
+        None => p.transport.meter(),
+    };
     let tracks: Vec<Value> = p
         .launcher
         .columns
@@ -112,6 +117,8 @@ fn launcher_state(session: &mut Session, _: &Value) -> Result<Value, CommandErro
         "tracks": tracks,
         "preview": preview_state,
         "cpu": cpu,
+        "pattern_mode": pattern.is_some(),
+        "pattern": pattern.map(|id| id.0),
     }))
 }
 

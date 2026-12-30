@@ -313,6 +313,12 @@ impl Player {
         updated
     }
 
+    /// Makes the graphs built from now on play the pattern `content` in a loop in place of the
+    /// arrangement, or the arrangement again (`None`): heard with the next [`Player::update`].
+    pub(crate) fn set_pattern(&mut self, content: Option<renandaw_model::ContentId>) {
+        self.controller.set_pattern(content);
+    }
+
     /// Like [`Player::update`], for a project with one scene inserted or removed since the last
     /// update: what plays and what is queued move with their slots.
     pub fn update_with_scenes(

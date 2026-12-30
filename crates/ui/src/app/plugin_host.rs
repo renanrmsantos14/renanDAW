@@ -709,6 +709,11 @@ impl App {
 
     /// Hides the selected clip's editor (the detail area), or shows it again.
     pub(super) fn toggle_editor(&mut self) {
+        // The clip's editor in the workspace is the Piano Roll's window.
+        if self.in_workspace() {
+            self.toggle_window(WindowKind::PianoRoll);
+            return;
+        }
         if self.detail_open {
             self.hide_editor();
         } else {

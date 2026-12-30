@@ -60,7 +60,7 @@ pub(super) fn single_click(
             let beat = gesture.grid.place(gesture.layout.beat_at(pos.x), inputs.alt, true);
             state.insert_at = Some(beat);
             if clip.address.get("clip").is_some_and(serde_json::Value::is_number)
-                && let Some(at) = clip.placement.arrangement_beat(beat)
+                && let Some(at) = clip.heard().arrangement_beat(beat)
             {
                 actions.push(Action::new("transport.setStart", json!({ "beats": round_beat(at) })));
             }

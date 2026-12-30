@@ -1533,7 +1533,7 @@ impl Renderer {
             LaunchCommand::JumpOnGrid { beat } => self.jump_on_grid(beat),
             LaunchCommand::Locate { beat } => {
                 if beat.is_finite() {
-                    let beat = beat.clamp(0.0, MAX_START_BEAT);
+                    let beat = self.beat_in_pattern(beat.clamp(0.0, MAX_START_BEAT));
                     if self.transport.running {
                         self.jump_to(beat);
                         self.transport.chase = true;

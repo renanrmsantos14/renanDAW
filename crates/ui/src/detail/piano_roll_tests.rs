@@ -269,6 +269,7 @@ fn clip(notes: Vec<Note>) -> PianoClip {
         bar_beats: 4.0,
         grid: 0.25,
         placement: Placement { start: 16.0, length: 8.0, offset: 0.0, loop_range: None },
+        heard: None,
         grid_menu: PianoGrid::default(),
         shape: ClipShape { offset: 0.0, length: 8.0, loop_range: None, room: None },
         ghosts: Ghosts::default(),
@@ -1231,6 +1232,24 @@ fn the_legato_key_acts_on_the_selection_or_the_whole_clip() {
     let empty = clip(Vec::new());
     let mut state = focused_on(&empty);
     assert!(state.key_action("pianoRoll.legato", &empty, 0.0, None).is_none());
+}
+
+/// A pattern without a place on the Playlist is no clip: what the `clip.*` commands do has nothing
+/// to change on it, and the transport's beats play it only where Pattern mode says.
+#[test]
+fn a_pattern_without_a_place_gets_no_clip_commands() {
+    let mut pattern = clip_of_two();
+    pattern.address = json!({ "track": 1, "pattern": 7 });
+    for key in ["pianoRoll.loop", "pianoRoll.crop"] {
+        let mut state = span_state(&pattern, 0.0, 4.0);
+        assert!(state.key_action(key, &pattern, 0.0, None).is_none(), "{key}");
+    }
+    let mut state = span_state(&pattern, 1.0, 3.0);
+    assert!(state.split_clip_span(&pattern).is_none());
+
+    assert_eq!(pattern.heard(), pattern.placement);
+    pattern.heard = Some(Placement::default());
+    assert_eq!(pattern.heard().content_beat(0.0), None, "the Song does not play it");
 }
 
 /// Ctrl+L in the piano roll is the clip's own loop: over the time selection, off again when the

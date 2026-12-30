@@ -129,8 +129,36 @@ pub struct Action {
     pub group: &'static str,
 }
 
+/// The keys of the pattern workspace's windows (`docs/spec/ui-pattern-workspace.md`): each opens
+/// its window, brings it to the front, or closes it. `view.playlist` and `view.mixer` only show
+/// theirs, as a controller or the AI asks for them.
+pub const TOGGLE_PLAYLIST: &str = "view.togglePlaylist";
+pub const TOGGLE_CHANNEL_RACK: &str = "view.toggleChannelRack";
+pub const TOGGLE_PATTERN_MODE: &str = "view.togglePatternMode";
+pub const NEXT_PATTERN: &str = "view.nextPattern";
+pub const PREVIOUS_PATTERN: &str = "view.previousPattern";
+pub const NEW_PATTERN: &str = "view.newPattern";
+pub const RENAME_PATTERN: &str = "view.renamePattern";
+pub const TOGGLE_PIANO_ROLL: &str = "view.togglePianoRoll";
+pub const TOGGLE_MIXER: &str = "view.toggleMixer";
+/// Puts the pattern workspace's windows back where they first were.
+pub const RESET_WINDOWS: &str = "view.resetWindows";
+
+pub const WORKSPACE_ACTIONS: [&str; 10] = [
+    TOGGLE_PLAYLIST,
+    TOGGLE_CHANNEL_RACK,
+    TOGGLE_PIANO_ROLL,
+    TOGGLE_MIXER,
+    RESET_WINDOWS,
+    TOGGLE_PATTERN_MODE,
+    NEXT_PATTERN,
+    PREVIOUS_PATTERN,
+    NEW_PATTERN,
+    RENAME_PATTERN,
+];
+
 /// Actions the window does itself or on the selection, with their labels.
-const WINDOW_ACTIONS: [(&str, &str, &str); 108] = [
+const WINDOW_ACTIONS: [(&str, &str, &str); 118] = [
     ("selection.color", "Open the selected tracks' color window", "Tracks"),
     ("file.new", "New project or open one", "File"),
     ("file.open", "Open a project", "File"),
@@ -144,6 +172,16 @@ const WINDOW_ACTIONS: [(&str, &str, &str); 108] = [
     ("view.toggle", "Switch between Launcher and Arrangement", "View"),
     ("view.session", "Show the Launcher view", "View"),
     ("view.arrangement", "Show the Arrangement view", "View"),
+    ("view.togglePlaylist", "Open the Playlist window, bring it to the front, or close it", "View"),
+    ("view.toggleChannelRack", "Open the Channel Rack window, bring it to the front, or close it", "View"),
+    ("view.togglePatternMode", "Switch between playing the current pattern and the song", "View"),
+    ("view.nextPattern", "Pick the next pattern", "View"),
+    ("view.previousPattern", "Pick the previous pattern", "View"),
+    ("view.newPattern", "Make an empty pattern and pick it", "View"),
+    ("view.renamePattern", "Rename the current pattern in the control bar", "View"),
+    ("view.togglePianoRoll", "Open the Piano Roll window, bring it to the front, or close it", "View"),
+    ("view.toggleMixer", "Open the Mixer window, bring it to the front, or close it", "View"),
+    ("view.resetWindows", "Put the windows back in their first arrangement", "View"),
     ("settings.open", "Open or close Settings", "View"),
     ("view.detail", "Show or hide the detail area", "View"),
     ("view.editor", "Hide the clip editor, or show it again", "View"),
@@ -280,7 +318,7 @@ const IN_PIANO_ROLL_NAMESPACES: [&str; 6] = ["pianoRoll.", "file.", "edit.", "pr
 
 /// The other actions that run while the piano roll has the keyboard: the edit keys and the mute
 /// key, which act on its notes there, playback, and the window's views and panes.
-const IN_PIANO_ROLL: [&str; 26] = [
+const IN_PIANO_ROLL: [&str; 37] = [
     "selection.copy",
     "selection.cut",
     "selection.paste",
@@ -291,8 +329,19 @@ const IN_PIANO_ROLL: [&str; 26] = [
     "transport.play",
     "transport.stop",
     "transport.followTempoMap",
+    "transport.toggleRecord",
     "view.computerKeyboard",
     "view.toggle",
+    TOGGLE_PLAYLIST,
+    TOGGLE_PATTERN_MODE,
+    NEXT_PATTERN,
+    PREVIOUS_PATTERN,
+    NEW_PATTERN,
+    RENAME_PATTERN,
+    TOGGLE_CHANNEL_RACK,
+    TOGGLE_PIANO_ROLL,
+    TOGGLE_MIXER,
+    RESET_WINDOWS,
     "view.session",
     "view.arrangement",
     "view.detail",
@@ -329,8 +378,12 @@ pub fn not_in_piano_roll(action: &str) -> bool {
 const FROM_PLUGIN_WINDOW_NAMESPACES: [&str; 6] = ["file.", "edit.", "project.", "help.", "settings.", "transport."];
 
 /// The views a key pressed in a plug-in's editor window switches.
-const FROM_PLUGIN_WINDOW: [&str; 9] = [
+const FROM_PLUGIN_WINDOW: [&str; 13] = [
     "view.toggle",
+    TOGGLE_PLAYLIST,
+    TOGGLE_CHANNEL_RACK,
+    TOGGLE_PIANO_ROLL,
+    TOGGLE_MIXER,
     "view.session",
     "view.arrangement",
     "view.detail",
@@ -570,8 +623,7 @@ const PRESET_KEY: &str = "preset";
 /// The duplicate key of Draw-first, and the browser's key otherwise.
 const CTRL_B: Shortcut = Shortcut::new(Modifiers::COMMAND, Key::B);
 
-const DEFAULTS: [(&str, &[&str]); 108] = [
-    ("selection.color", &["F2"]),
+const DEFAULTS: [(&str, &[&str]); 117] = [
     ("file.new", &["Ctrl+N"]),
     ("track.addAudio", &["Ctrl+T"]),
     ("track.addMidi", &["Ctrl+Shift+T"]),
@@ -584,7 +636,17 @@ const DEFAULTS: [(&str, &[&str]); 108] = [
     ("file.saveAs", &["Ctrl+Shift+S"]),
     ("transport.toggle", &["Space"]),
     ("view.computerKeyboard", &["Ctrl+K"]),
-    ("transport.toggleRecord", &["F9"]),
+    ("transport.toggleRecord", &["R"]),
+    ("view.togglePlaylist", &["F5"]),
+    ("view.toggleChannelRack", &["F6"]),
+    ("view.togglePatternMode", &["L"]),
+    ("view.nextPattern", &["Plus", "Equals"]),
+    ("view.previousPattern", &["Minus"]),
+    ("view.newPattern", &["F4"]),
+    ("view.renamePattern", &["F2"]),
+    ("view.togglePianoRoll", &["F7"]),
+    ("view.toggleMixer", &["F9"]),
+    ("view.resetWindows", &["Ctrl+Shift+H"]),
     ("view.toggle", &["Tab"]),
     ("view.detail", &["Shift+Tab"]),
     ("view.editor", &["Ctrl+Shift+E"]),
@@ -757,20 +819,7 @@ impl Keymap {
             }
             keymap.bindings.insert(id.clone(), parsed);
         }
-        // Older keymaps could already use F2. A newly introduced default must not take
-        // that key from an explicit binding; an explicit color binding remains the user's.
-        if !map.contains_key("selection.color") {
-            let color_keys = keymap.keys("selection.color").to_vec();
-            let reserved = keymap.bindings.iter().any(|(id, keys)| {
-                id != "selection.color"
-                    && !piano_roll_only(id)
-                    && map.contains_key(id)
-                    && keys.iter().any(|key| color_keys.contains(key))
-            });
-            if reserved {
-                keymap.bindings.insert("selection.color".into(), Vec::new());
-            }
-        }
+        keymap.settle_newer_defaults(&map);
         keymap.workflow.read_json(&map, &mut warnings);
         // The duplicate key is the one bound, whatever the file's setting says; a file that binds
         // no key to it takes the setting's.
@@ -783,6 +832,36 @@ impl Keymap {
             keymap.preset = Preset::Custom;
         }
         (keymap, warnings)
+    }
+
+    /// Fits a file written before the pattern workspace to its keys. Such a file lists every
+    /// binding, so it holds the former defaults of record (F9) and of the color window (F2) as if
+    /// they had been picked: those follow the defaults of today. And a new default never takes a
+    /// key the file gives to something else.
+    fn settle_newer_defaults(&mut self, map: &serde_json::Map<String, Value>) {
+        let known = WORKSPACE_ACTIONS.iter().any(|id| map.contains_key(*id));
+        // Only a file the program wrote lists what nobody binds by hand.
+        if !known && map.contains_key("view.toggle") && map.contains_key("file.new") {
+            for (id, former) in [("transport.toggleRecord", "F9"), ("selection.color", "F2")] {
+                if Shortcut::parse(former).is_some_and(|former| self.keys(id) == [former]) {
+                    let today = Self::default().keys(id).to_vec();
+                    let free = !today.iter().any(|key| self.binds(id, map, key));
+                    self.set(id, if free { today } else { Vec::new() });
+                }
+            }
+        }
+        for id in WORKSPACE_ACTIONS.into_iter().chain(["transport.toggleRecord"]) {
+            if !map.contains_key(id) && self.keys(id).iter().any(|key| self.binds(id, map, key)) {
+                self.set(id, Vec::new());
+            }
+        }
+    }
+
+    /// Whether the file `map` gives `key` to an action of the window other than `id`.
+    fn binds(&self, id: &str, map: &serde_json::Map<String, Value>, key: &Shortcut) -> bool {
+        self.bindings.iter().any(|(other, keys)| {
+            other != id && !piano_roll_only(other) && map.contains_key(other) && keys.contains(key)
+        })
     }
 
     /// Every binding, the four mouse switches and the preset, as the keymap file keeps them.

@@ -26,7 +26,7 @@ const fn spec(
 pub(super) static COMMANDS: &[CommandSpec] = &[
     spec(
         "pattern.list",
-        "List the patterns, their channels, steps and places; note.* commands read and change a channel's notes, given a place's clip id and the channel's track",
+        "List the patterns, their channels, steps and places; note.* commands read and change a channel's notes, given the pattern (or a place's clip id) and the channel's track",
         &[],
         CommandKind::READ,
         list,
@@ -42,6 +42,28 @@ pub(super) static COMMANDS: &[CommandSpec] = &[
         CommandKind::EDIT,
         create,
     ),
+    CommandSpec {
+        id: "pattern.rename",
+        label: "Rename a pattern, placed on the Playlist or not; every place shows the new name",
+        params: &[PATTERN, param("name", ParamType::Text, "its new name, not empty")],
+        kind: CommandKind::EDIT,
+        run: rename,
+        policy: Policy::UNHEARD,
+    },
+    CommandSpec {
+        id: "pattern.setLength",
+        label: "Set how long a pattern is, in sixteenths, for all its channels. Notes past a shorter end are kept, as clip.setLength keeps them, and a longer length brings them back. A place that plays the whole pattern follows the new length, growing no further than the next pattern on its row; a place trimmed or stretched by hand keeps its length",
+        params: &[
+            PATTERN,
+            param("steps", ParamType::Integer, "how many sixteenths long, 1 … 256"),
+            crate::commands::GESTURE,
+        ],
+        kind: CommandKind::EDIT,
+        run: set_length,
+        // Each length of a drag is set on the places as they were before it: one passed on the way
+        // may equal a trimmed place's, which would follow the pattern from there on.
+        policy: Policy::replacing(&["steps"]),
+    },
     spec(
         "pattern.setStep",
         "Switch one step of one channel on or off",
@@ -52,6 +74,7 @@ pub(super) static COMMANDS: &[CommandSpec] = &[
             param("on", ParamType::Bool, "true puts a note there beside those of other keys, false clears the step"),
             optional("key", ParamType::Integer, "the MIDI key (default 60)"),
             optional("velocity", ParamType::Number, "0 … 1 (default 0.8)"),
+            crate::commands::GESTURE,
         ],
         CommandKind::EDIT,
         set_step,
@@ -171,7 +194,7 @@ fn check_free(clips: &[Clip], skip: Option<ClipId>, start: f64, length: f64) -> 
 }
 
 /// The index of the content that `pattern` names.
-fn pattern_index(p: &Project, params: &Value) -> Result<usize, CommandError> {
+pub(crate) fn pattern_index(p: &Project, params: &Value) -> Result<usize, CommandError> {
     let id = Args::new(params).index("pattern", "from pattern.list")?;
     p.contents
         .iter()
@@ -231,6 +254,47 @@ fn create(session: &mut Session, params: &Value) -> Result<Value, CommandError> 
         linked: true,
     });
     Ok(json!({ "pattern": id.0, "name": name }))
+}
+
+fn rename(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let index = pattern_index(&session.project, params)?;
+    let name = Args::new(params).name("name")?;
+    let content = session.project.contents.get_mut(index).ok_or("the pattern is missing")?;
+    content.name.clone_from(&name);
+    Ok(json!({ "pattern": content.id.0, "name": name }))
+}
+
+fn set_length(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let steps = Args::new(params).index("steps", "how many steps")?;
+    if !(1..=256).contains(&steps) {
+        return Err(format!("steps must be 1 to 256, got {steps}").into());
+    }
+    let p = &mut session.project;
+    let index = pattern_index(p, params)?;
+    let content = p.contents.get_mut(index).ok_or("the pattern is missing")?;
+    let length = steps as f64 * STEP;
+    let old = std::mem::replace(&mut content.length, length);
+    let id = content.id;
+    let mut changed = Vec::new();
+    for lane in p.arrangement.lanes.iter_mut().filter(|l| l.track.is_none()) {
+        let starts: Vec<(ClipId, f64)> = lane.clips.iter().map(|c| (c.id, c.start)).collect();
+        // The places that play the whole pattern, from its start and once.
+        let whole = lane
+            .clips
+            .iter_mut()
+            .filter(|c| c.content == id && c.offset == 0.0 && c.loop_range.is_none() && (c.length - old).abs() < 1e-9);
+        for clip in whole {
+            let next = starts.iter().filter(|(other, start)| *other != clip.id && *start > clip.start);
+            let room = next.map(|(_, start)| start - clip.start).fold(f64::INFINITY, f64::min);
+            let new = length.min(room.max(clip.length));
+            if new != clip.length {
+                clip.length = new;
+                clip.fit_fades();
+                changed.push(clip.id.0);
+            }
+        }
+    }
+    Ok(json!({ "pattern": id.0, "steps": steps, "beats": length, "clips": changed }))
 }
 
 fn set_step(session: &mut Session, params: &Value) -> Result<Value, CommandError> {

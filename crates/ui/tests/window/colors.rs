@@ -132,7 +132,7 @@ fn color_tool_previews_selected_headers_and_restores_the_selection_appearance_on
         }
         h.get_by_label("Track Drums").click();
         h.run();
-        h.key_press(Key::F2);
+        h.state_mut().queue_action("selection.color");
         h.run();
         let color = swatches()[7];
         h.get_by_label(&palette(color)).click();
@@ -172,11 +172,11 @@ fn color_tool_previews_selected_headers_and_restores_the_selection_appearance_on
 }
 
 #[test]
-fn f2_opens_a_nonmodal_picker_that_follows_tracks_and_reuses_saved_colors() {
+fn the_color_action_opens_a_nonmodal_picker_that_follows_tracks_and_reuses_saved_colors() {
     let mut h = window(demo_app());
     h.get_by_label("Track Drums").click();
     h.run();
-    h.key_press(Key::F2);
+    h.state_mut().queue_action("selection.color");
     h.run();
     assert!(h.query_by_label("Hex color").is_some());
     let color = swatches()[7];
@@ -454,7 +454,7 @@ fn picker_arrows_and_tab_stay_in_the_tool_and_main_shortcuts_resume_outside_it()
     let mut h = window(demo_app());
     h.get_by_label("Track Drums").click();
     h.run();
-    h.key_press(Key::F2);
+    h.state_mut().queue_action("selection.color");
     h.run();
     h.get_by_label("View: Field").click();
     h.run();
@@ -487,7 +487,7 @@ fn a_multitrack_choice_is_one_undo_and_project_switch_closes_the_picker() {
     h.run();
     h.get_by_label("Track Bass").click_modifiers(Modifiers::COMMAND);
     h.run();
-    h.key_press(Key::F2);
+    h.state_mut().queue_action("selection.color");
     h.run();
     let color = swatches()[6];
     h.get_by_label(&palette(color)).click();

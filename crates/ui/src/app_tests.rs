@@ -52,6 +52,28 @@ fn switching_tabs_keeps_each_tabs_device_and_piano_roll_state() {
 }
 
 #[test]
+fn each_tab_keeps_its_pattern_and_its_view_fits_the_workspace() {
+    let mut app = App::new();
+    let first = app.open_project(Session::new(crate::demo::demo_project()), &[], OpenAs::NewTab).unwrap();
+    app.run(&Action::new("pattern.create", json!({ "tracks": [1] })));
+    app.rename_current_pattern();
+    let made = app.workspace.patterns.picked;
+    assert!(made.is_some() && app.workspace.patterns.rename.is_some());
+    app.start_workspace();
+
+    app.open_project(Session::new(crate::demo::demo_project()), &[], OpenAs::NewTab).unwrap();
+    assert!(app.view.mixer_only, "the Mixer window of a tab opened in the workspace has no clip slots");
+    assert_eq!(app.workspace.patterns.picked, None);
+    assert!(app.workspace.patterns.rename.is_none(), "a name typed for one project never reaches another");
+
+    app.leave_workspace();
+    app.projects.switch(first).unwrap();
+    app.follow_active(&egui::Context::default());
+    assert!(!app.view.mixer_only, "the full Launcher shows its slots again");
+    assert_eq!(app.workspace.patterns.picked, made);
+}
+
+#[test]
 fn a_device_removed_while_a_tab_is_inactive_is_not_picked_on_return() {
     let mut app = App::new();
     let first = app.open_project(Session::new(crate::demo::demo_project()), &[], OpenAs::NewTab).unwrap();
@@ -3131,8 +3153,10 @@ fn plug_in_windows_follow_the_theme_and_their_button_sets_the_setting() {
         .with_size(Vec2::new(1280.0, 800.0))
         .build_ui_state(|ui, app: &mut App| app.ui(ui), app);
     harness.run();
+    let themes = crate::kit::theme::built_in_themes();
+    let (_, theme) = themes.iter().find(|(id, _)| *id == crate::kit::theme::DEFAULT).expect("the default theme");
     let rgb = |name: &str| {
-        let [r, g, b, _] = crate::kit::theme::studio(name).to_srgba_unmultiplied();
+        let [r, g, b, _] = theme.color(name).to_srgba_unmultiplied();
         [r, g, b]
     };
     let look = harness.state().window_look_sent.expect("the hosts were given a look");
@@ -3150,7 +3174,7 @@ fn plug_in_windows_follow_the_theme_and_their_button_sets_the_setting() {
 
 /// The plug-ins' own windows pass on the shortcuts that act on the project or the window as a
 /// whole (save, undo, record, the view's Tab), and keep with the plug-in those that act on what is
-/// selected behind it: Ctrl+R renames, F2 colors, Ctrl+C copies. A key moved in the key map
+/// selected behind it: Ctrl+R renames, Ctrl+C copies. F2 is nobody's key. A key moved in the key map
 /// follows.
 #[test]
 fn plug_in_windows_pass_on_only_the_window_wide_shortcuts() {
@@ -3165,7 +3189,7 @@ fn plug_in_windows_pass_on_only_the_window_wide_shortcuts() {
     let chord = |key: &str, ctrl: bool, shift: bool| KeyChord { key: key.into(), ctrl, shift, alt: false };
     let keys = harness.state().editor_keys_sent.clone().expect("the hosts were given the keys");
     for passed in
-        [chord("S", true, false), chord("Z", true, false), chord("F9", false, false), chord("Tab", false, false)]
+        [chord("S", true, false), chord("Z", true, false), chord("R", false, false), chord("Tab", false, false)]
     {
         assert!(keys.contains(&passed), "{passed:?} goes to the app");
     }

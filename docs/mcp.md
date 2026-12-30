@@ -76,7 +76,7 @@ renandaw-cli mcp --read-root ./projects --write-root ./renders [--audio]
   (the default one until `audio.setOutput` chooses another) with the transport stopped, and transport commands (`scene.launch`, `clip.launch`, `clip.release`, `track.stop`,
   `launcher.stopAll`, `launcher.setQuantization`, `launcher.backToArrangement`, `transport.play`, `transport.stop`,
   `transport.setPosition`, `transport.setStart` (the marker alone), `transport.jump` (a seek at the next launch
-  boundary, #657), `transport.setMetronome`,
+  boundary, #657), `transport.setMetronome`, `transport.setPatternMode` (one pattern looped in place of the Playlist),
   `launcher.state`) are heard. Without it they return an error, except `launcher.setQuantization`,
   which the project's session keeps and hands to an engine attached later; launch scripts in
   `project_render` work either way. Edits and undo/redo are heard by the playing engine from its

@@ -29,6 +29,11 @@ fn view_settings_survive_a_round_trip_through_the_settings_file() {
         },
         audio_color_strength: 64,
         header_color_strength: 75,
+        workspace: {
+            let mut workspace = crate::settings::workspace_layout::WorkspaceLayout::default();
+            workspace.open(crate::settings::workspace_layout::WindowKind::Mixer);
+            workspace
+        },
         mixer_height: 300,
         strip_fader: 90,
         mixer_io: true,
@@ -222,4 +227,20 @@ track_header_arm = off
     );
     assert_eq!(warnings.len(), 1, "{warnings:?}");
     assert_eq!(read.view.track_buttons, TrackButtons::default());
+}
+
+/// Where the pattern workspace's windows are comes back as it was written; a line that is not a
+/// whole layout is warned about and leaves the windows at their first places.
+#[test]
+fn the_workspaces_windows_read_back_and_a_malformed_line_changes_nothing() {
+    use crate::settings::workspace_layout::{WindowKind, WorkspaceLayout};
+    let mut settings = Settings::default();
+    settings.view.workspace.shown = true;
+    settings.view.workspace.open(WindowKind::PianoRoll);
+    let (read, warnings) = Settings::from_text(&settings.to_text());
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(read.view.workspace, settings.view.workspace);
+    let (read, warnings) = Settings::from_text("workspace = shown playlist:open:filled:9999999999999,,x\n");
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(read.view.workspace, WorkspaceLayout::default());
 }

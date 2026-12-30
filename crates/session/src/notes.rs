@@ -17,7 +17,7 @@ use renandaw_model::ExpressionKind;
 use renandaw_model::{Clip, ClipContent, ContentId, ContentLane, LaneData, Note, NoteId, Notes, Project, TrackId};
 use serde_json::{Map, Value, json};
 
-use crate::commands::{Args, named_clip, opt_scene_at, parse_quantization, track_id};
+use crate::commands::{Args, named_clip, opt_scene_at, parse_quantization, pattern::pattern_index, track_id};
 use crate::named::{Miss, Named};
 use crate::{CommandError, Session};
 
@@ -90,6 +90,31 @@ pub(crate) fn locate(p: &Project, params: &Value) -> Result<(ClipAt, ContentId, 
         }
     };
     Ok((at, clip.content, track))
+}
+
+/// The content and channel a note command reads and changes: a pattern's, named by `pattern` and
+/// `track`, placed or not, or those of the clip [`locate`] finds.
+pub(crate) fn content_of(p: &Project, params: &Value) -> Result<(ContentId, TrackId), CommandError> {
+    let args = Args::new(params);
+    if !args.has("pattern") {
+        let (_, content, track) = locate(p, params)?;
+        return Ok((content, track));
+    }
+    for key in ["clip", "index", "scene"] {
+        if args.has(key) {
+            return Err(format!("give pattern or {key}, not both").into());
+        }
+    }
+    let index = pattern_index(p, params)?;
+    if !args.has("track") {
+        return Err("give track too: the channel of the pattern".into());
+    }
+    let track = track_id(p, params)?;
+    let content = p.contents.get(index).ok_or("the pattern is missing")?;
+    if !content.lanes.iter().any(|l| l.target == Some(track)) {
+        return Err("the track is not a channel of this pattern".into());
+    }
+    Ok((content.id, track))
 }
 
 /// The clip at `at`.
@@ -243,6 +268,10 @@ pub(crate) fn copy_on_write(
     params: &Value,
     edit: impl FnOnce(&mut Project) -> Result<Value, CommandError>,
 ) -> Result<Value, CommandError> {
+    // A pattern named by itself is shared by all its places: no clip, nothing to copy.
+    if Args::new(params).has("pattern") {
+        return edit(p);
+    }
     let (at, id, _) = locate(p, params)?;
     let original = p
         .content(id)
@@ -301,7 +330,7 @@ fn names_channel(p: &Project, params: &Value) -> Result<(), CommandError> {
 /// The notes of the clip `params` names (none for an empty MIDI clip).
 pub(crate) fn notes_of<'a>(p: &'a Project, params: &Value) -> Result<&'a Notes, CommandError> {
     names_channel(p, params)?;
-    let (_, content, track) = locate(p, params)?;
+    let (content, track) = content_of(p, params)?;
     check_midi(p, content)?;
     let content = p.content(content).ok_or("the clip's content is missing")?;
     Ok(content
@@ -318,7 +347,7 @@ pub(crate) fn notes_of<'a>(p: &'a Project, params: &Value) -> Result<&'a Notes, 
 /// The notes of the clip `params` names, to change; an empty MIDI clip gets a note lane.
 pub(crate) fn notes_mut<'a>(p: &'a mut Project, params: &Value) -> Result<&'a mut Notes, CommandError> {
     names_channel(p, params)?;
-    let (_, id, track) = locate(p, params)?;
+    let (id, track) = content_of(p, params)?;
     check_midi(p, id)?;
     let content = p.contents.iter_mut().find(|c| c.id == id).ok_or("the clip's content is missing")?;
     let has_lane = content.lanes.iter().any(|l| plays_on(l, track) && matches!(l.data, LaneData::Notes(_)));

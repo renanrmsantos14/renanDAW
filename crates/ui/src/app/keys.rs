@@ -21,7 +21,7 @@ impl App {
             || self.missing.open
             || self.agent_waits()
             || self.plugin_configure.is_some();
-        let session_view = self.shown == View::Session && !self.sample_map.view.large;
+        let session_view = self.shown == View::Session && !self.in_workspace() && !self.sample_map.view.large;
         // A clicked slot or button keeps the focus; only a text field takes the keys away.
         let focused = session_view
             && !dialog

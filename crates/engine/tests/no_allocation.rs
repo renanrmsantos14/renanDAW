@@ -216,3 +216,36 @@ fn a_drum_kit_active_set_swap_allocates_nothing_on_the_render_thread() {
     });
     assert_eq!(counted.count_total, 0, "redoing a pad move allocates nothing on the render thread");
 }
+
+/// Pattern mode is a graph swap like an edit's: the render thread turns it on, plays it and goes
+/// back to the arrangement without allocating or freeing.
+#[test]
+fn turning_pattern_mode_on_and_off_allocates_nothing_on_the_render_thread() {
+    let mut project = project();
+    // The first track's clip made a pattern, which its place on the arrangement does not change.
+    let pattern = project.contents[0].id;
+    let track = project.tracks[0].id;
+    project.contents[0].lanes.iter_mut().for_each(|lane| lane.target = Some(track));
+    let mut renderer =
+        Renderer::build(&project, RenderInputs::new(renandaw_device_registry::factory()), SR, RenderOptions::PLAYING)
+            .unwrap();
+    renderer.set_offline(true);
+    let mut controller = renderer.controller();
+    let mut block = vec![0.0f32; BLOCK * 2];
+    for _ in 0..16 {
+        renderer.process(&mut block);
+    }
+    for content in [Some(pattern), None] {
+        controller.set_pattern(content);
+        controller.update(&project).unwrap();
+        let mut peak = 0.0f32;
+        let counted = allocation_counter::measure(|| {
+            for _ in 0..200 {
+                renderer.process(&mut block);
+                peak = block.iter().fold(peak, |p, s| p.max(s.abs()));
+            }
+        });
+        assert!(peak > 0.01, "{content:?} plays");
+        assert_eq!(counted.count_total, 0, "{content:?}");
+    }
+}

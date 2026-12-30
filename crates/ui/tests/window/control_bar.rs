@@ -172,13 +172,15 @@ fn the_view_switch_is_the_last_control_at_the_right_with_the_cpu_and_ram_left_of
     let session = harness.get_by_label("Launcher view").rect();
     assert!(session.right() < arrangement.left());
     let switch_left = arrangement.left().min(session.left());
-    // The Mixer and the Playlist stand after them.
-    let playlist = harness.get_by_label("Playlist view").rect();
-    let switch_right = arrangement.right().max(session.right()).max(playlist.right());
+    // The workspace's windows stand after them, the Mixer last.
+    let mixer = harness.get_by_label("Mixer view").rect();
+    assert!(arrangement.right() < harness.get_by_label("Playlist view").rect().left());
+    let switch_right = arrangement.right().max(session.right()).max(mixer.right());
     assert!(ram.right() <= cpu.left(), "RAM {ram:?} left of CPU {cpu:?}");
     assert!(cpu.right() <= switch_left, "CPU {cpu:?} left of the view switch at {switch_left}");
     // The switch keeps its place at the right edge.
-    assert!(SIZE.0 - switch_right <= 16.0, "the switch ends at {switch_right}");
+    // (its last button stands 3 points inside the group's own edge)
+    assert!(SIZE.0 - switch_right <= 16.0 + 3.0, "the switch ends at {switch_right}");
 }
 
 #[test]
@@ -213,7 +215,7 @@ fn a_narrow_window_leaves_out_what_would_reach_the_position_readout() {
     assert!(switch_left > transport_end, "the switch at {switch_left} clears the position");
     let cpu = harness.query_by_label_contains("CPU load").map(|n| n.rect());
     let ram = harness.query_by_label_contains("RAM usage").map(|n| n.rect());
-    // Four views leave no sure room for the CPU at 640 px: what shows must not overlap.
+    // The views and the windows leave no sure room for the CPU at 640 px: what shows must not overlap.
     if let Some(cpu) = cpu {
         assert!(cpu.left() >= transport_end && cpu.right() <= switch_left, "CPU at {cpu:?}");
     }

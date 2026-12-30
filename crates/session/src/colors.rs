@@ -60,6 +60,16 @@ pub fn parse_hex(text: &str) -> Option<Rgb> {
     Some(Rgb(part(0)?, part(2)?, part(4)?))
 }
 
+/// The color each pattern shows in every window, by its place among the patterns.
+pub const PATTERNS: [Rgb; 6] = [
+    Rgb(0xFF, 0x8F, 0x6B),
+    Rgb(0x6C, 0xB8, 0xFF),
+    Rgb(0x7F, 0xD6, 0xA4),
+    Rgb(0xD9, 0xA5, 0xFF),
+    Rgb(0xF2, 0xD5, 0x41),
+    Rgb(0xFF, 0x7F, 0x9C),
+];
+
 /// What a track saved without a color of its own shows, by its place among the tracks.
 pub use renandaw_model::LEGACY_TRACK_COLORS as LEGACY;
 

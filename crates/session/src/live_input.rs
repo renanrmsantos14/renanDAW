@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use renandaw_engine::{ClickFamily, ClickRoute, ClickSet, Quantization};
-use renandaw_model::TrackId;
+use renandaw_model::{ContentId, TrackId};
 
 use crate::recording::Recording;
 
@@ -34,6 +34,9 @@ pub(crate) struct LiveInput {
     /// A track with no instrument plays its notes as sine tones (#1384): the user's setting, off
     /// unless the app turns it on. A new output and an export get it.
     pub(crate) implicit_tones: bool,
+    /// The pattern the transport plays in place of the Playlist (Pattern mode,
+    /// `docs/spec/ui-pattern-workspace.md`), `None` for the Song. A new output gets it again.
+    pub(crate) pattern: Option<ContentId>,
 }
 
 impl Default for LiveInput {
@@ -49,6 +52,7 @@ impl Default for LiveInput {
             click_route: ClickRoute::PreFader,
             quantization: Quantization::Bars(1),
             implicit_tones: false,
+            pattern: None,
         }
     }
 }

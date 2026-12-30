@@ -10,7 +10,6 @@ use renandaw_engine::model::{ContentId, LaneData, Project, TrackId};
 use super::*;
 use crate::kit::controls;
 use crate::kit::element::{accent_ink, caption_ink, hint_ink};
-use crate::kit::theme::rgb;
 
 const PICKER: f32 = 168.0;
 const HEAD: f32 = 64.0;
@@ -19,34 +18,19 @@ const ROW: f32 = 44.0;
 /// Rows always shown; one empty row follows the last one in use.
 const MIN_ROWS: usize = 8;
 const MAX_ROWS: usize = 64;
-/// Fills of the patterns, in the order they were made: apart in hue, near in lightness.
-const FILLS: [Color32; 8] = [
-    rgb(0x5b8fc9),
-    rgb(0xc98a4b),
-    rgb(0x6aa56a),
-    rgb(0xb573a8),
-    rgb(0xc26a63),
-    rgb(0x4fa3a0),
-    rgb(0xa39a4c),
-    rgb(0x8a80c9),
-];
 
 pub(super) struct Playlist {
-    /// The pattern a click on an empty place puts there.
-    brush: Option<ContentId>,
     /// Points per beat.
     zoom: f32,
     /// Beats a placed or moved pattern lands on; `None` is the bar.
     snap: Option<f64>,
     /// The placed pattern being dragged: its clip, and the beats from its start to the pointer.
     drag: Option<(ClipId, f64)>,
-    /// Patterns there were when "New pattern" was pressed: the one made becomes the brush.
-    expects: Option<usize>,
 }
 
 impl Default for Playlist {
     fn default() -> Self {
-        Self { brush: None, zoom: 24.0, snap: None, drag: None, expects: None }
+        Self { zoom: 24.0, snap: None, drag: None }
     }
 }
 
@@ -98,7 +82,7 @@ fn patterns_of(project: &Project) -> (Vec<Pattern>, Vec<Placed>) {
                 id: c.id,
                 name: c.name.clone(),
                 length: c.length,
-                fill: FILLS[index % FILLS.len()],
+                fill: pattern_bar::pattern_color(index),
                 channels: c.lanes.iter().filter_map(|l| l.target).collect(),
                 notes,
                 uses: 0,
@@ -141,14 +125,12 @@ fn paint_block(painter: &egui::Painter, rect: Rect, pattern: &Pattern, length: f
 }
 
 impl App {
-    /// Opens the placed pattern `clip` in the piano roll, on its channel `track`.
-    fn open_placed(&mut self, track: TrackId, clip: ClipId) {
+    /// Selects the placed pattern `clip` on its channel `track`, which an open Piano Roll then
+    /// shows; `edit` opens the Piano Roll on it, with the keys.
+    fn pick_placed(&mut self, track: TrackId, clip: ClipId, edit: bool) {
         self.arrangement.select_one(track);
         self.arrangement.select_clip(track, clip);
-        self.arrangement.clip_opened = true;
-        self.detail_showing = detail_view::Showing::Clip;
-        self.track_devices = false;
-        self.show_editor();
+        self.arrangement.clip_opened |= edit;
     }
 
     /// Takes the selected block off its row, as a right-click on it does.
@@ -165,13 +147,9 @@ impl App {
         let project = session.project();
         let bar = project.transport.time_signature.bar_beats();
         let (patterns, placed) = patterns_of(project);
-        let playable: Vec<u32> = project
-            .tracks
-            .iter()
-            .filter(|t| project.arrangement.lanes.iter().any(|l| l.track == Some(t.id)))
-            .map(|t| t.id.0)
-            .collect();
-        let monitor = session.player().map(|p| p.monitor());
+        // In Pattern mode the transport's beats are places inside the pattern, not on the Playlist.
+        let in_song = session.playing_pattern().is_none();
+        let monitor = session.player().map(|p| p.monitor()).filter(|_| in_song);
         let (running, beat, start_beat) =
             monitor.map_or((false, 0.0, 0.0), |m| (m.running(), m.beat(), m.start_beat()));
         let picked = self.arrangement.selected_clip();
@@ -181,16 +159,13 @@ impl App {
             .and_then(|(_, clip)| patterns.get(clip.pattern))
             .map(|p| p.channels.iter().map(|t| (*t, project.shown_track_name(*t))).collect())
             .unwrap_or_default();
+        let mut current = self.workspace.patterns.current(project);
         let Some(mut state) = self.playlist.take() else { return };
-        if state.expects.is_some_and(|before| patterns.len() > before) {
-            state.expects = None;
-            state.brush = patterns.last().map(|p| p.id);
-        }
-        if !patterns.iter().any(|p| Some(p.id) == state.brush) {
-            state.brush = patterns.first().map(|p| p.id);
-        }
-        let brush = patterns.iter().position(|p| Some(p.id) == state.brush);
+        // The current pattern is the one a click on an empty place puts there.
+        let brush = patterns.iter().position(|p| Some(p.id) == current);
         let mut open: Option<(TrackId, ClipId)> = None;
+        let mut edit = false;
+        let mut needs_song = false;
 
         let area = ui.max_rect();
         let text = ui.visuals().text_color();
@@ -199,12 +174,9 @@ impl App {
         // The patterns, on the left.
         let side = Rect::from_min_size(area.min, vec2(PICKER, area.height())).shrink(8.0);
         ui.scope_builder(egui::UiBuilder::new().max_rect(side), |ui| {
-            ui.set_clip_rect(side);
+            ui.set_clip_rect(side.intersect(ui.clip_rect()));
             if controls::button(ui, "New pattern").clicked() {
-                let tracks =
-                    brush.and_then(|b| patterns.get(b)).map_or(playable, |p| p.channels.iter().map(|t| t.0).collect());
-                actions.push(Action::new("pattern.create", json!({ "tracks": tracks })));
-                state.expects = Some(patterns.len());
+                actions.extend(self.new_pattern_action());
             }
             ui.add_space(6.0);
             egui::ScrollArea::vertical().id_salt("playlist-patterns").show(ui, |ui| {
@@ -236,7 +208,7 @@ impl App {
                         ui.painter().rect_stroke(rect, CornerRadius::same(3), ring, egui::StrokeKind::Inside);
                     }
                     if response.clicked() {
-                        state.brush = Some(p.id);
+                        current = Some(p.id);
                     }
                 }
             });
@@ -248,7 +220,7 @@ impl App {
         ui.scope_builder(
             egui::UiBuilder::new().max_rect(tools).layout(egui::Layout::left_to_right(egui::Align::Center)),
             |ui| {
-                ui.set_clip_rect(tools);
+                ui.set_clip_rect(tools.intersect(ui.clip_rect()));
                 ui.label("Snap");
                 for (name, beats) in [("Bar", None), ("Beat", Some(1.0)), ("Step", Some(0.25))] {
                     if ui.selectable_label(state.snap == beats, name).clicked() {
@@ -292,7 +264,7 @@ impl App {
         let visible_beats = f64::from((grid.width() - HEAD) / zoom);
         let beats = (last + 8.0 * bar).max(visible_beats);
         ui.scope_builder(egui::UiBuilder::new().max_rect(grid), |ui| {
-            ui.set_clip_rect(grid);
+            ui.set_clip_rect(grid.intersect(ui.clip_rect()));
             let size = vec2(HEAD + beats as f32 * zoom, RULER + rows as f32 * ROW);
             egui::ScrollArea::both().id_salt("playlist-rows").auto_shrink(false).show(ui, |ui| {
                 let (all, surface) = ui.allocate_exact_size(size, Sense::click_and_drag());
@@ -386,9 +358,12 @@ impl App {
                     if surface.clicked()
                         && let Some(p) = patterns.get(c.pattern)
                     {
-                        state.brush = Some(p.id);
+                        current = Some(p.id);
                         let kept = picked.map(|(t, _)| t).filter(|t| p.played.contains(t));
                         open = kept.or_else(|| p.played.first().or(p.channels.first()).copied()).map(|t| (t, c.clip));
+                        // Of a double click on a block just placed, the second press selects it.
+                        edit = (surface.double_clicked() || surface.triple_clicked())
+                            && picked.is_some_and(|(_, clip)| clip == c.clip);
                     }
                     if surface.secondary_clicked() {
                         let at = json!({ "start": c.start, "row": c.row });
@@ -436,7 +411,12 @@ impl App {
                 if surface.clicked()
                     && let Some(at) = surface.interact_pointer_pos().filter(|p| ruler.contains(*p))
                 {
-                    actions.push(Action::new("transport.setPosition", json!({ "beats": snapped(place_at(at).0) })));
+                    if in_song {
+                        let beats = snapped(place_at(at).0);
+                        actions.push(Action::new("transport.setPosition", json!({ "beats": beats })));
+                    } else {
+                        needs_song = true;
+                    }
                 }
                 let heads = Rect::from_min_max(pos2(view.left(), view.top()), pos2(body.left(), view.bottom()));
                 let head_painter = ui.painter().with_clip_rect(heads);
@@ -450,7 +430,7 @@ impl App {
                 }
 
                 let at = x(if running { beat } else { start_beat });
-                if at >= body.left() {
+                if in_song && at >= body.left() {
                     let over = ui.painter().with_clip_rect(Rect::from_min_max(ruler.min, body.max));
                     over.vline(at, ruler.top()..=body.bottom(), Stroke::new(1.5, accent_ink()));
                 }
@@ -460,9 +440,13 @@ impl App {
             });
         });
 
+        self.workspace.patterns.picked = current;
         self.playlist = Some(state);
+        if needs_song {
+            self.status = Status::Hint("Switch to Song to move the playhead on the Playlist".into());
+        }
         if let Some((track, clip)) = open {
-            self.open_placed(track, clip);
+            self.pick_placed(track, clip, edit);
         }
     }
 }

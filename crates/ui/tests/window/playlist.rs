@@ -61,13 +61,20 @@ fn a_click_places_a_pattern_a_drag_moves_it_and_a_right_click_takes_it_away() {
 }
 
 #[test]
-fn a_click_on_a_placed_pattern_opens_it_and_keeps_the_playlist() {
+fn a_click_on_a_placed_pattern_selects_it_and_a_double_click_opens_it() {
     let mut h = playlist();
     let to = at(&h, 0, 1.0);
     press(&mut h, to, egui::PointerButton::Primary);
     press(&mut h, to, egui::PointerButton::Primary);
     assert_eq!(places(&h), [(0, 0.0)], "the second click places nothing");
     assert!(h.state().session().unwrap().selected_clip().is_some());
+    assert!(h.query_by_label("Piano Roll window").is_none(), "one click only selects");
+    // Far enough from the last click in the window's own clock to be a new one.
+    h.input_mut().time = Some(h.ctx.input(|i| i.time) + 2.0);
+    h.step();
+    press(&mut h, to, egui::PointerButton::Primary);
+    press(&mut h, to, egui::PointerButton::Primary);
+    assert!(h.query_by_label("Piano Roll window").is_some(), "a double click opens the Piano Roll");
     assert!(h.query_by_label("Playlist rows").is_some());
 }
 
@@ -85,7 +92,7 @@ fn the_playlist_and_the_arrangement_take_each_others_place() {
 }
 
 #[test]
-fn a_step_of_the_channel_rack_goes_on_and_off_with_a_click() {
+fn a_step_of_the_channel_rack_goes_on_with_a_left_click_and_off_with_a_right_one() {
     let mut app = demo_app();
     let track = app.session().unwrap().project().tracks[0].clone();
     app.run(&Action::new("pattern.create", json!({ "tracks": [track.id.0] })));
@@ -102,6 +109,9 @@ fn a_step_of_the_channel_rack_goes_on_and_off_with_a_click() {
     assert_eq!(notes(&h), [1.0]);
     h.get_by_label(&label).click();
     h.run();
+    assert_eq!(notes(&h), [1.0], "a second left click leaves it on");
+    let at = h.get_by_label(&label).rect().center();
+    press(&mut h, at, egui::PointerButton::Secondary);
     assert_eq!(notes(&h), [] as [f64; 0]);
 }
 

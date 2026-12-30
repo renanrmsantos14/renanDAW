@@ -162,6 +162,21 @@ pub(super) static COMMANDS: &[CommandSpec] = &[
         policy: Policy::DEFAULT,
     },
     CommandSpec {
+        id: "transport.setPatternMode",
+        label: "Turn Pattern mode on or off: on, the transport plays one pattern in a loop, from its start, in place of the Playlist; off, it plays the Song again. Neither starts nor stops it, and it is not part of the project",
+        params: &[
+            param("on", ParamType::Bool, "true plays the pattern, false the Song"),
+            optional(
+                "pattern",
+                ParamType::Integer,
+                "the id of the pattern to play, from pattern.list; required with on: true",
+            ),
+        ],
+        kind: CommandKind::TRANSPORT,
+        run: set_pattern_mode,
+        policy: Policy::DEFAULT,
+    },
+    CommandSpec {
         id: "transport.metronomeSounds",
         label: "List the metronome's sounds by family: the built-in ones, then each folder of the library's Sounds/Metronome, its sound files the family's sounds",
         params: &[],
@@ -220,6 +235,26 @@ fn set_loop_enabled(session: &mut Session, params: &Value) -> Result<Value, Comm
     }
     transport.loop_enabled = enabled;
     Ok(loop_value(&session.project))
+}
+
+fn set_pattern_mode(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    // Like the other transport commands: without an engine nothing plays, whatever the pattern.
+    session.player_mut()?;
+    let pattern = if Args::new(params).bool("on")? {
+        let index = super::pattern::pattern_index(&session.project, params)?;
+        let content = session.project.contents.get(index).ok_or("the pattern is missing")?;
+        Some((content.id, content.name.clone(), content.length))
+    } else {
+        None
+    };
+    if pattern.is_some() && session.records_arrangement() {
+        return Err("the Playlist is being recorded; stop recording before turning Pattern mode on".into());
+    }
+    session.set_playing_pattern(pattern.as_ref().map(|(id, _, _)| *id))?;
+    Ok(match pattern {
+        Some((id, name, length)) => json!({ "pattern_mode": true, "pattern": id.0, "name": name, "length": length }),
+        None => json!({ "pattern_mode": false, "pattern": null }),
+    })
 }
 
 fn set_metronome(session: &mut Session, params: &Value) -> Result<Value, CommandError> {

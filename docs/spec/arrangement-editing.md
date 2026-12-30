@@ -1008,7 +1008,7 @@ have one too. While the track is off its header is grey, the user-agent sheet's
 `arrangement track-header[muted]` background (`#A9A6A0`, `#B5B2AC` while selected), as its clips are, and the
 band keeps the track's color at full strength (#1393). A click on the band opens the color palette under
 it, the same palette grid as the menu's, with its arrows to the saved colors. A swatch sets the color of the
-selected tracks atomically (`track.setColor`, one undo step). **More colors** and **F2**
+selected tracks atomically (`track.setColor`, one undo step). **More colors** and `selection.color`
 open the persistent, non-modal [color window](color-picker.md), whose changes appear live.
 A press on the band that drags still resizes the header column where the band meets its inner
 edge ([Launcher view](ui-session-view.md) › Track color).
