@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::named::find_one;
-use crate::notes::{edit_notes, indices, locate, note_miss, notes_of, velocity_of};
+use crate::notes::{content_of, edit_notes, indices, note_miss, notes_of, velocity_of};
 use crate::{CommandError, Session};
 
 /// `note.setExpression`: `points` (`[[offset, value], …]`, offsets in beats from the note's start,
@@ -80,7 +80,7 @@ fn point(value: &Value, at: usize) -> Result<ExpressionPoint, CommandError> {
 /// How many expression points the notes of the content of the clip `params` names hold, in all
 /// its lanes.
 fn content_points(p: &Project, params: &Value) -> Result<usize, CommandError> {
-    let (_, id, _) = locate(p, params)?;
+    let (id, _) = content_of(p, params)?;
     let content = p.content(id).ok_or("the clip's content is missing")?;
     Ok(content
         .lanes

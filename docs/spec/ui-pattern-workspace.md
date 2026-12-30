@@ -95,8 +95,10 @@ command changes its name, its parameters' meaning or its result:
 | `lane.rename` | Renames a row of the Playlist |
 | `note.*` with `pattern` | The note commands take `pattern` and `track` where they take `clip`, so a pattern on no row can be edited |
 
-*Today* a pattern on no row takes only `pattern.setStep`: the note commands find their notes through
-a placed clip.
+*Today* `pattern.rename`, `pattern.setLength` and `note.*` with `pattern` exist. Shortening a
+pattern keeps the notes past its end, as `clip.setLength` does. A place that plays the whole pattern
+follows its new length, growing no further than the next pattern on its row; a place trimmed or
+stretched by hand keeps its own.
 
 ## Not planned here
 
