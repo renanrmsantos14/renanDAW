@@ -42,7 +42,7 @@ last_verified: 2026-12-30
 | 3 | PR Patterns: tocar só o pattern (motor e `transport.setPatternMode`) | — | C3, C13 | Opus | testes novos em `pattern_mode.rs` (sessão) e `pattern_mode` (motor) passam; o botão entrou na tarefa 5 |
 | 4 | PR Patterns: `pattern.rename`, `pattern.setLength`, `note.*` por pattern | — | C4, C13, C14 | Sonnet | `cargo test -p renandaw-session` passa, com testes novos em `pattern_notes.rs` |
 | 5 | PR Patterns: seletor, Pattern/Song e Channel Rack (tela: design-ui) | 2, 3, 4 | C3, C4, C5 | Sonnet | app aberto com ajustes novos, prints; `crates/ui/tests/pattern_workspace.rs`; suíte da UI passa |
-| 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | construída em `wip/piano-roll`, entra no PR Piano Roll; falta revisar |
+| 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | app aberto: desenhar, apagar com botão direito, Alt+roda, atalhos e maximizar, com prints; testes de `piano_roll_window` e suíte da UI passam |
 | 7 | PR Playlist: `pattern.setEnabled` e `lane.rename` | — | C8, C13 | Sonnet | pronta em `wip/playlist-commands`, entra no PR Playlist; testes da sessão passam |
 | 8 | PR Playlist: ferramentas, seletor lateral, clips (tela: design-ui) | 2, 7 | C8, C9 | Sonnet | construída em `wip/playlist-view`, entra no PR Playlist; falta levar as ferramentas à linha do título, acender o clip que toca e revisar |
 | 9 | PR Mixer: faixas altas e painel de efeitos (tela: design-ui) | 2 | C10 | Sonnet | construída em `wip/mixer`, entra no PR Mixer; falta revisar |

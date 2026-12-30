@@ -275,6 +275,11 @@ pub(super) fn lanes_height(state: &PianoRollState) -> f32 {
     HEADER + LANE_START * state.mpe.lanes.iter().filter(|on| **on).count().max(1) as f32
 }
 
+/// The lanes MPE shows, in their order.
+pub(super) fn shown_lanes(state: &PianoRollState) -> Vec<Lane> {
+    Lane::ALL.iter().zip(state.mpe.lanes).filter(|(_, on)| *on).map(|(l, _)| *l).collect()
+}
+
 /// Splits `room`, the space below the notes, into the lanes shown while MPE is on, and returns
 /// the velocity lane's part (empty at the room's foot when it is hidden). With MPE off the room
 /// is the velocity lane's.
@@ -286,7 +291,7 @@ pub(super) fn split_lanes(state: &mut PianoRollState, room: Rect) -> Rect {
     }
     let header = Rect::from_min_max(room.min, Pos2::new(room.right(), (room.top() + HEADER).min(room.bottom())));
     state.mpe.header = Some(header);
-    let shown: Vec<Lane> = Lane::ALL.iter().zip(state.mpe.lanes).filter(|(_, on)| *on).map(|(l, _)| *l).collect();
+    let shown = shown_lanes(state);
     let body = Rect::from_min_max(Pos2::new(room.left(), header.bottom()), room.max);
     let each = body.height() / shown.len().max(1) as f32;
     let mut velocity = Rect::from_min_max(room.left_bottom(), room.right_bottom());

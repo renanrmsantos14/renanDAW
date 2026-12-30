@@ -425,12 +425,13 @@ impl App {
             self.workspace.header_slot = None;
             // Short of room, the pattern's name says what the window is.
             let mut left = room.left();
-            if room.width() >= NAMED_TITLE || self.piano_target().is_none() {
+            let shown = self.piano_target().map(|piano| piano.color);
+            if room.width() >= NAMED_TITLE || shown.is_none() {
                 widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, title, font.clone(), el.color());
                 left += widgets::text_width(ui, title, font) + 12.0;
             }
-            if self.piano_target().is_some() {
-                let after = self.piano_heading(ui, id, room.with_min_x(left));
+            if let Some(color) = shown {
+                let after = self.piano_heading(ui, id, room.with_min_x(left), color);
                 let slot = Rect::from_min_max(pos2(after, bar.top()), pos2(room.right(), bar.bottom() - 1.0));
                 self.workspace.header_slot = slot.is_positive().then_some(slot);
             }
@@ -448,10 +449,10 @@ impl App {
         }
     }
 
-    /// The pattern or clip the Piano Roll edits, with its color, and the menu of its tracks, in
-    /// `room`; the tracks holding notes are marked. Returns where they end.
-    fn piano_heading(&mut self, ui: &mut Ui, id: Id, room: Rect) -> f32 {
-        let Some(heading) = self.piano_heading_of() else { return room.left() };
+    /// The pattern or clip the Piano Roll edits, with its color (`color` when it is no pattern),
+    /// and the menu of its tracks, in `room`; the tracks holding notes are marked. Returns where they end.
+    fn piano_heading(&mut self, ui: &mut Ui, id: Id, room: Rect, color: Color32) -> f32 {
+        let Some(heading) = self.piano_heading_of(color) else { return room.left() };
         let mut x = room.left();
         let font = theme::ui_font_weight(ui.ctx(), theme::TEXT, theme::UI_BOLD);
         let swatch = Rect::from_center_size(pos2(x + 5.0, room.center().y), Vec2::splat(10.0));
@@ -460,13 +461,12 @@ impl App {
         }
         ui.painter().rect_filled(swatch, 3.0, heading.color);
         x = swatch.right() + 7.0;
-        let track = heading.tracks.iter().find(|t| t.id == heading.track);
+        let Some(track) = heading.tracks.iter().find(|t| t.id == heading.track) else { return x };
         let track_font = theme::ui_font(theme::TEXT);
         let mut wide = widgets::text_width(ui, &heading.name, font.clone()).min(NAME_MAX);
-        let mut word = track.map_or(0.0, |t| widgets::text_width(ui, &t.name, track_font.clone()).min(NAME_MAX));
+        let mut word = widgets::text_width(ui, &track.name, track_font.clone()).min(NAME_MAX);
         // Long names give way to the tools, each keeping up to half of what is left.
-        let around = if track.is_some() { 10.0 + 30.0 + 8.0 } else { 10.0 };
-        let both = (room.right() - TOOLS_LEAST - x - around).max(0.0);
+        let both = (room.right() - TOOLS_LEAST - x - (10.0 + 30.0 + 8.0)).max(0.0);
         if wide + word > both {
             wide = wide.min((both / 2.0).max(both - word));
             word = word.min(both - wide);
@@ -480,7 +480,6 @@ impl App {
             });
             x = at.right() + 10.0;
         }
-        let Some(track) = track else { return x };
         let at = Rect::from_min_size(pos2(x, room.center().y - 13.0), vec2(word + 30.0, 26.0));
         if at.right() > room.right() {
             return x;
@@ -491,11 +490,7 @@ impl App {
         let ink = widgets::hover_face(ui, ui.painter(), at, &button, &response, false, 6.0);
         let words = Rect::from_min_max(pos2(at.left() + 8.0, at.top()), pos2(at.left() + 8.0 + word, at.bottom()));
         widgets::text_in(ui.painter(), words, Align2::LEFT_CENTER, &track.name, track_font, ink);
-        let tip = pos2(at.right() - 11.0, at.center().y);
-        ui.painter().add(egui::Shape::line(
-            vec![tip + vec2(-3.5, -1.5), tip + vec2(0.0, 2.0), tip + vec2(3.5, -1.5)],
-            Stroke::new(1.2, ink),
-        ));
+        crate::detail::piano_roll::chevron(ui.painter(), pos2(at.right() - 11.0, at.center().y), ink);
         let mut picked = None;
         egui::Popup::menu(&response).show(|ui| {
             for entry in &heading.tracks {
@@ -521,15 +516,11 @@ impl App {
     }
 
     /// What [`App::piano_heading`] shows.
-    fn piano_heading_of(&self) -> Option<Heading> {
+    fn piano_heading_of(&self, color: Color32) -> Option<Heading> {
         let (content, track) = self.piano_content()?;
         let project = self.session()?.project();
         let of = project.content(content)?;
-        let patterns = self.pattern_names();
-        let color = match patterns.iter().position(|p| p.0 == content) {
-            Some(index) => super::pattern_bar::pattern_color(index),
-            None => self.piano_target()?.color,
-        };
+        let color = super::pattern_bar::pattern_tint(project, content).unwrap_or(color);
         let noted = |lane: &LaneData| !matches!(lane, LaneData::Notes(notes) if notes.is_empty());
         let mut tracks: Vec<HeadingTrack> = of
             .lanes
@@ -740,10 +731,10 @@ impl App {
             }
         }
         // A pattern has its own color in every window.
-        if let Some((content, _)) = self.piano_content()
-            && let Some(index) = self.pattern_names().iter().position(|p| p.0 == content)
+        if let Some((session, (content, _))) = self.session().zip(self.piano_content())
+            && let Some(color) = super::pattern_bar::pattern_tint(session.project(), content)
         {
-            piano.color = super::pattern_bar::pattern_color(index);
+            piano.color = color;
         }
         let keymap = self.keymap.clone();
         let copied = self.session().and_then(Session::copied_notes);
@@ -766,15 +757,8 @@ impl App {
         let beside = crate::detail::detail_view::window_tools_width();
         if self.piano_roll.tools_open && area.width() >= beside * 2.0 {
             let selected = self.piano_roll.acting().clone();
-            let nothing = selected.is_empty() && self.piano_roll.span_end().is_some();
-            let tools = crate::detail::midi_tools::Tools {
-                address: &piano.address,
-                notes: &piano.notes,
-                selected: &selected,
-                length: piano.length,
-                bar_beats: piano.bar_beats,
-                nothing,
-            };
+            let span = self.piano_roll.span_end().is_some();
+            let tools = crate::detail::midi_tools::Tools::of(&piano, &selected, span);
             let part = area.with_min_x(area.right() - beside);
             area.max.x = part.left();
             let midi =

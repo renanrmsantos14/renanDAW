@@ -1442,16 +1442,8 @@ impl App {
                 // tools beside them while they are shown (the toolbar's three-slider button;
                 // › Note tools).
                 let selected = piano_roll.acting().clone();
-                // A time selection with no note in it gives the tools nothing to act on.
-                let nothing = selected.is_empty() && piano_roll.span_end().is_some();
-                let tools = crate::detail::midi_tools::Tools {
-                    address: &piano.address,
-                    notes: &piano.notes,
-                    selected: &selected,
-                    length: piano.length,
-                    bar_beats: piano.bar_beats,
-                    nothing,
-                };
+                let span = piano_roll.span_end().is_some();
+                let tools = crate::detail::midi_tools::Tools::of(piano, &selected, span);
                 piano_roll.set_window(false);
                 let show_tools = piano_roll.tools_open;
                 let midi = (!info.audio).then_some(detail_view::MidiTools {

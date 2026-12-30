@@ -410,7 +410,7 @@ fn tool_face<'a>(
 }
 
 /// A small chevron pointing down, centered on `at`: a toolbar menu's sign that it opens a list.
-fn chevron(painter: &egui::Painter, at: Pos2, color: Color32) {
+pub(crate) fn chevron(painter: &egui::Painter, at: Pos2, color: Color32) {
     let half = CHEVRON / 2.0;
     painter.add(egui::Shape::line(
         vec![at + Vec2::new(-half, -1.5), at + Vec2::new(0.0, 2.0), at + Vec2::new(half, -1.5)],
@@ -560,12 +560,8 @@ fn more_menu(
     egui::Popup::menu(&response).show(|ui| {
         if compact {
             let selected = !state.acting().is_empty();
-            for button in [IconButton::Cut, IconButton::Copy, IconButton::Paste, IconButton::Duplicate] {
-                let enabled = matches!(button, IconButton::Paste) || selected;
-                if Entry::new(&icon_hint(button, keymap)).enabled(enabled).compact().show(ui).clicked() {
-                    actions.extend(state.clipboard_action(button, clip, copied));
-                    ui.close();
-                }
+            if let Some(button) = clipboard_entries(ui, keymap, selected) {
+                actions.extend(state.clipboard_action(button, clip, copied));
             }
             menu::separator(ui);
         }
@@ -659,17 +655,22 @@ fn row_toggle(
 fn edit_menu(paint: &ButtonPaint<'_>, area: Rect, selected: bool) -> Option<IconButton> {
     let response = menu_button(paint, area, "piano-roll-edit-menu", IconButton::Copy, "Edit");
     let mut picked = None;
-    egui::Popup::menu(&response).show(|ui| {
-        for button in [IconButton::Cut, IconButton::Copy, IconButton::Paste, IconButton::Duplicate] {
-            let enabled = matches!(button, IconButton::Paste) || selected;
-            let text = icon_hint(button, paint.keymap);
-            if crate::kit::menu::Entry::new(&text).enabled(enabled).compact().show(ui).clicked() {
-                picked = Some(button);
-                ui.close();
-            }
-        }
-    });
+    egui::Popup::menu(&response).show(|ui| picked = clipboard_entries(ui, paint.keymap, selected));
     response.on_hover_text("Edit: cut, copy, paste, duplicate");
+    picked
+}
+
+/// The note clipboard's menu entries. Returns the one picked.
+fn clipboard_entries(ui: &mut Ui, keymap: &crate::settings::keymap::Keymap, selected: bool) -> Option<IconButton> {
+    let mut picked = None;
+    for button in [IconButton::Cut, IconButton::Copy, IconButton::Paste, IconButton::Duplicate] {
+        let enabled = matches!(button, IconButton::Paste) || selected;
+        let text = icon_hint(button, keymap);
+        if crate::kit::menu::Entry::new(&text).enabled(enabled).compact().show(ui).clicked() {
+            picked = Some(button);
+            ui.close();
+        }
+    }
     picked
 }
 

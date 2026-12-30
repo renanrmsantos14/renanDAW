@@ -8,7 +8,7 @@
 use egui::{Ui, Vec2};
 use serde_json::{Value, json};
 
-use super::expression::Lane;
+use super::expression::{Lane, shown_lanes};
 use super::layout::{Layout, note_at};
 use super::state::PianoRollState;
 use super::{Effect, PianoClip};
@@ -75,9 +75,9 @@ pub(super) fn wheel_value(
                 if !state.selected.contains(&index) {
                     state.selected = std::collections::BTreeSet::from([index]);
                 }
-                let lanes = state.mpe.lanes;
-                let shown = |lane: Lane| Lane::ALL.iter().zip(lanes).any(|(l, on)| *l == lane && on);
-                let release = state.expression.is_some() && shown(Lane::Release) && !shown(Lane::Velocity);
+                let shown = shown_lanes(state);
+                let release =
+                    state.expression.is_some() && shown.contains(&Lane::Release) && !shown.contains(&Lane::Velocity);
                 let notes = state.selected.iter().copied().collect();
                 let start = clip.notes.get(index).map_or(1.0, |note| value(note, release));
                 let address = clip.address.clone();

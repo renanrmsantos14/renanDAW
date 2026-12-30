@@ -7,7 +7,7 @@
 use egui::{Align2, Id, Rect, Stroke, Ui, pos2, vec2};
 use renandaw_engine::model::ExpressionKind;
 
-use super::expression::Lane;
+use super::expression::{Lane, shown_lanes};
 use super::state::PianoRollState;
 use crate::kit::element;
 use crate::kit::{theme, widgets};
@@ -19,11 +19,7 @@ const OFFERED: [Lane; 4] = [Lane::Velocity, Lane::Release, Lane::Slide, Lane::Pr
 /// `left`.
 pub(super) fn lane_choice(ui: &mut Ui, left: f32, lanes: Rect, state: &mut PianoRollState) {
     let column = Rect::from_min_max(pos2(left, lanes.top()), pos2(lanes.left(), lanes.bottom()));
-    let shown: Vec<Lane> = if state.expression.is_some() {
-        Lane::ALL.iter().zip(state.mpe.lanes).filter_map(|(lane, on)| on.then_some(*lane)).collect()
-    } else {
-        vec![Lane::Velocity]
-    };
+    let shown = if state.expression.is_some() { shown_lanes(state) } else { vec![Lane::Velocity] };
     let name = match shown.as_slice() {
         [one] => one.name(),
         _ => "Lanes",
