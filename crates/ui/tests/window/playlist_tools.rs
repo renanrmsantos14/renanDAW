@@ -166,6 +166,17 @@ fn slip_moves_the_contents_and_leaves_the_block() {
 }
 
 #[test]
+fn slip_works_at_a_snap_as_long_as_the_pattern_and_a_click_slips_nothing() {
+    let mut h = with_one();
+    key(&mut h, Key::S);
+    let (from, to) = (at(&h, 0, 2.0), at(&h, 0, 1.0));
+    left(&mut h, from, to);
+    assert_eq!(places(&h)[0].3, 1.0, "the snap is a bar, as long as the pattern");
+    click(&mut h, to);
+    assert_eq!(places(&h)[0].3, 1.0);
+}
+
+#[test]
 fn slice_cuts_a_block_at_the_pointer() {
     let mut h = with_one();
     snap(&mut h, "Beat");
@@ -272,4 +283,74 @@ fn the_letters_are_the_computer_keyboards_while_it_is_on() {
     let p = at(&h, 1, 1.0);
     click(&mut h, p);
     assert_eq!(places(&h).len(), 2, "still the Draw tool");
+}
+
+#[test]
+fn a_narrow_window_keeps_one_line_of_tools_and_puts_the_rest_in_a_menu() {
+    let mut h = playlist();
+    let title = h.get_by_label("Playlist window").rect();
+    assert!(h.query_by_label("More Playlist tools").is_none(), "all fit");
+    // The tools stand in the title bar, and the grid starts right under it.
+    assert!(title.contains_rect(h.get_by_label("Draw tool").rect()));
+    assert!(h.get_by_label("Playlist rows").rect().top() - title.bottom() < 4.0);
+
+    h.set_size(egui::vec2(470.0, 600.0));
+    h.run();
+    let title = h.get_by_label("Playlist window").rect();
+    let more = h.get_by_label("More Playlist tools").rect();
+    assert!(title.contains_rect(more), "{title:?} {more:?}");
+    assert!(title.contains_rect(h.get_by_label("Draw tool").rect()));
+    assert!(h.query_by_label("Zoom in").is_none());
+    label(&mut h, "More Playlist tools");
+    assert!(h.query_by_label("Zoom in").is_some(), "the zoom is in the menu");
+    label(&mut h, "Step");
+    label(&mut h, "More Playlist tools");
+    assert!(h.query_by_label("Make unique").is_none(), "the pattern is used by no block");
+}
+
+/// The Playlist with a player, and its renderer, run by hand.
+#[allow(clippy::expect_used)] // a test helper outside a #[test] function
+fn playing() -> (Harness<'static, App>, renandaw_engine::Renderer) {
+    let project = demo_project();
+    let pool = renandaw_engine::AudioPool::new();
+    let mut renderer =
+        renandaw_engine::Renderer::stopped(&project, &pool, 48_000, renandaw_session::devices()).expect("a renderer");
+    let mut session = Session::new(project);
+    session.attach_player(renandaw_session::Player::new(renderer.controller(), None));
+    let mut app = demo_app();
+    app.set_session(session, &[]);
+    let mut h = window_with_step(app, 1.0 / 60.0);
+    label(&mut h, "Playlist view");
+    label(&mut h, "New pattern");
+    (h, renderer)
+}
+
+/// Lets the renderer play a few blocks and the window show it.
+fn run_engine(h: &mut Harness<'static, App>, renderer: &mut renandaw_engine::Renderer) {
+    let mut out = [0.0f32; 512];
+    for _ in 0..4 {
+        renderer.process(&mut out);
+    }
+    h.run_steps(20);
+}
+
+#[test]
+fn the_block_under_the_playhead_is_lit_only_while_the_song_plays() {
+    let (mut h, mut renderer) = playing();
+    for beat in [1.0, 9.0] {
+        let pos = at(&h, 0, beat);
+        click(&mut h, pos);
+    }
+    run_engine(&mut h, &mut renderer);
+    let lit = |h: &Harness<'static, App>| h.query_all_by_label_contains(", playing").count();
+    assert_eq!(lit(&h), 0, "stopped");
+    h.key_press(Key::Space);
+    h.run_steps(2);
+    run_engine(&mut h, &mut renderer);
+    assert_eq!(lit(&h), 1, "the first block, not the later one");
+    assert!(h.query_by_label_contains("beat 0, playing").is_some());
+    h.key_press(Key::Space);
+    h.run_steps(2);
+    run_engine(&mut h, &mut renderer);
+    assert_eq!(lit(&h), 0);
 }

@@ -21,8 +21,8 @@ says so.
 
 *Today:* everything under [Windows](#windows), [Patterns and transport](#patterns-and-transport) and
 [Channel Rack](#channel-rack) is built, and so are the keys R (record), F2 and F9 losing their old
-meaning, and letters being notes while the computer keyboard plays. The Playlist places, moves,
-copies and removes patterns.
+meaning, and letters being notes while the computer keyboard plays. Everything under
+[Playlist](#playlist) is built too.
 
 ## Windows
 
@@ -78,8 +78,10 @@ copies and removes patterns.
 
 ## Playlist
 
-- Left: the picker, a list of patterns to choose from or drag. Top: tools, snap, and a ruler with
-  markers. Rows have a name and a mute switch.
+- Left: the picker, a list of patterns to choose from or drag. In the title bar, on one line with
+  the window's name and buttons: tools, snap, zoom and the channel of the pattern being edited;
+  what does not fit goes to a menu at the end of the line. The grid starts right under it, with a
+  ruler with markers. Rows have a name and a mute switch.
 - Draw P: left click on empty space places the picked pattern, a drag moves it, an edge resizes
   it, Shift+drag copies. Paint B repeats it along the drag. Delete D, Mute T, Slip S, Slice C,
   Select E. Right click on a clip deletes it, and a right drag deletes every clip it crosses.
@@ -87,9 +89,15 @@ copies and removes patterns.
   during a gesture. Ctrl+wheel zooms.
 - A clip shows its pattern's name, color and notes. A muted clip is grayed and silent. Muting a
   row mutes its clips.
+- While the Song plays, the clips under the playhead light up in their pattern's color (theme
+  element `playlist-clip`, state `playing`). Muted clips do not, and nothing changes while the
+  transport is stopped.
 - The tool letters act while the Playlist has the focus and the computer keyboard is off. A
   double click on a row's name renames it. Escape cancels a gesture or clears the selection.
   Dragging a block's left edge does not reach before the start of a pattern that does not repeat.
+  While the Playlist has the focus, P is Draw rather than the key map's plug-in editor, and the
+  tool letters cannot be changed in Settings.
+- Slip moves by the snap, or by sixteenths when the snap is as long as the pattern.
 
 ## Mixer
 

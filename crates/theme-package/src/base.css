@@ -491,6 +491,7 @@ playlist-grid[kind="end"] { color: color-mix(in srgb, var(--panel-background), v
 playlist-grid[kind="marker"] { color: var(--text-secondary); }
 playlist-clip { border-radius: 6px; border-color: var(--text-primary); }
 playlist-clip[muted] { color: var(--text-secondary); }
+playlist-clip[playing] { background-color: color-mix(in srgb, var(--text-primary) 8%, transparent); }
 piano-slice[kind="cut"] { color: var(--accent); }
 piano-slice[kind="delete"] { color: var(--recording); background-color: var(--window-background); }
 marquee[kind="notes"] { color: var(--text-secondary); }

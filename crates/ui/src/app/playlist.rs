@@ -256,6 +256,10 @@ impl App {
 
     /// Takes the selected places off their rows, as a right click on each does.
     pub(super) fn unplace_selected(&mut self) -> Option<Action> {
+        // Never blocks out of sight.
+        if !self.window_open(WindowKind::Playlist) {
+            return None;
+        }
         let model = Model::of(self.session()?.project());
         let mut clips = std::mem::take(&mut self.playlist.get_or_insert_default().selected);
         clips.retain(|c| model.place(*c).is_some());
@@ -277,7 +281,8 @@ impl App {
             return;
         }
         let Some(state) = self.playlist.as_mut() else { return };
-        let busy = state.gesture.is_some() || !state.selected.is_empty();
+        // An open menu keeps its Escape.
+        let busy = (state.gesture.is_some() || !state.selected.is_empty()) && !egui::Popup::is_any_open(ui.ctx());
         let mut deselected = false;
         ui.input_mut(|i| {
             if i.modifiers.any() {
@@ -301,6 +306,7 @@ impl App {
     pub(super) fn playlist_view(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         let Some(mut state) = self.playlist.take() else { return };
         let new_pattern = self.new_pattern_action();
+        let header = self.workspace.header_slot.unwrap_or(Rect::NOTHING);
         let Some(session) = self.session() else {
             self.playlist = Some(state);
             return;
@@ -336,12 +342,19 @@ impl App {
         panels::picker(ui, picker, &model, new_pattern, &mut current, &mut state, actions);
         ui.painter().vline(picker.right(), area.y_range(), rule);
 
-        let right = Rect::from_min_max(pos2(picker.right() + 1.0, area.top()), area.max);
-        let bottom = panels::toolbar(ui, right, &mut state, edited, current, &model, &channels, &mut open, actions);
-        ui.painter().hline(right.x_range(), bottom, rule);
+        let grid = Rect::from_min_max(pos2(picker.right() + 1.0, area.top()), area.max);
+        panels::Toolbar {
+            state: &mut state,
+            edited,
+            current,
+            model: &model,
+            channels: &channels,
+            open: &mut open,
+            actions,
+        }
+        .show(ui, header);
 
         // The rows.
-        let grid = Rect::from_min_max(pos2(right.left(), bottom + 1.0), area.max);
         let fill = ((grid.height() - RULER) / ROW).ceil().max(0.0) as usize;
         let used = model.placed.iter().map(|c| c.row + 2).max().unwrap_or(0);
         let rows = used.max(fill).clamp(MIN_ROWS, MAX_ROWS);

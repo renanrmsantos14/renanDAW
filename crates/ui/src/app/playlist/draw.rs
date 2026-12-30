@@ -8,7 +8,7 @@ use egui::{Align2, Color32, Id, Painter, Shape, Ui};
 
 use super::gesture::{Done, Geo, Gesture, Move};
 use super::*;
-use crate::kit::{theme, widgets};
+use crate::kit::{motion, theme, widgets};
 
 /// Everything the drawing reads.
 pub(super) struct Scene<'a> {
@@ -23,7 +23,8 @@ pub(super) struct Scene<'a> {
     pub rows: usize,
     pub bar: f64,
     pub end: f64,
-    pub playhead: f64,
+    /// The song position, `None` in Pattern mode.
+    pub playhead: Option<f64>,
     /// The song position while it plays.
     pub sounding: Option<f64>,
     pub markers: &'a [(f64, String)],
@@ -77,7 +78,8 @@ pub(super) fn grid(ui: &Ui, scene: &Scene) {
 /// How a block looks.
 #[derive(Clone, Copy, Default)]
 struct Look {
-    sounding: bool,
+    /// How far lit, 0 to 1: the song plays over it.
+    playing: f32,
     selected: bool,
     muted: bool,
     /// Where something would land: half there.
@@ -132,26 +134,20 @@ fn block(ui: &Ui, painter: &Painter, rect: Rect, pattern: &Pattern, c: &Placed, 
     let radius = el.radius_or(6.0);
     let fill = if look.muted { muted_ink() } else { pattern.fill };
     let strength = if look.ghost { 0.5 } else { 1.0 };
-    let solid = look.sounding && !look.muted;
     let behind = ui.visuals().panel_fill;
     painter.rect_filled(rect, radius, behind.gamma_multiply(strength));
-    let wash = if solid {
-        1.0
-    } else if look.muted {
-        0.14
-    } else {
-        0.24
-    };
+    let wash = if look.muted { 0.14 } else { 0.24 + 0.2 * look.playing };
     painter.rect_filled(rect, radius, fill.gamma_multiply(wash * strength));
-    // Words and notes: dark on a sounding block, else the pattern's color (the text's on a light
-    // look, where that color would not read).
-    let ink = if solid {
-        theme::text_on(fill)
-    } else if ui.visuals().dark_mode || look.muted {
-        fill
-    } else {
-        ui.visuals().text_color()
-    };
+    if look.playing > 0.0 {
+        let lit = element::PLAYLIST_CLIP.attr(element::Playing, true).look().background();
+        painter.rect_filled(rect, radius, lit.gamma_multiply(look.playing));
+        let rim = Stroke::new(1.0, fill.gamma_multiply(look.playing));
+        painter.rect_stroke(rect, radius, rim, StrokeKind::Inside);
+    }
+    // Words and notes: the pattern's color, toward the text's while the block is lit (the text's
+    // alone on a light look, where that color would not read).
+    let text = ui.visuals().text_color();
+    let ink = if ui.visuals().dark_mode || look.muted { motion::mix(fill, text, 0.6 * look.playing) } else { text };
     let ink = ink.gamma_multiply(strength);
     let inner = painter.with_clip_rect(rect.shrink(1.0).intersect(painter.clip_rect()));
     let name = Rect::from_min_max(rect.min + vec2(7.0, 3.0), pos2(rect.right() - 4.0, rect.top() + 18.0));
@@ -193,12 +189,11 @@ pub(super) fn places(ui: &mut Ui, scene: &Scene) {
     for c in &model.placed {
         let Some(pattern) = model.patterns.get(c.pattern) else { continue };
         let mut shown = *c;
-        let mut look = Look {
-            selected: state.selected.contains(&c.clip),
-            muted: !c.enabled,
-            sounding: scene.sounding.is_some_and(|b| b >= c.start && b < c.end()),
-            ghost: false,
-        };
+        let mut look =
+            Look { selected: state.selected.contains(&c.clip), muted: !c.enabled, playing: 0.0, ghost: false };
+        let playing = !look.muted && scene.sounding.is_some_and(|b| b >= c.start && b < c.end());
+        let id = Id::unique(("playlist-playing", c.clip.0));
+        look.playing = motion::toward(ui.ctx(), id, playing, motion::VALUE);
         match &state.gesture {
             Some(Gesture::Move { clips, to: Some(Move { copy: false, .. }), .. }) => {
                 look.ghost = clips.contains(&c.clip);
@@ -220,12 +215,13 @@ pub(super) fn places(ui: &mut Ui, scene: &Scene) {
         }
         block(ui, &painter, rect, pattern, &shown, look);
         let spoken = format!(
-            "Clip {} row {} beat {}{}{}",
+            "Clip {} row {} beat {}{}{}{}",
             pattern.name,
             c.row + 1,
             c.start,
             if c.enabled { "" } else { ", muted" },
             if look.selected { ", selected" } else { "" },
+            if playing { ", playing" } else { "" },
         );
         let seen = rect.intersect(scene.body);
         let response = ui.interact(seen, Id::unique(("playlist-clip", c.clip.0)), Sense::hover());
@@ -308,8 +304,9 @@ pub(super) fn ruler(ui: &Ui, scene: &Scene) {
         painter.vline(at, flag.top()..=ruler.bottom(), Stroke::new(1.5, marker));
         painter.text(flag.left_center() + vec2(5.0, 0.0), Align2::LEFT_CENTER, name, font.clone(), marker);
     }
-    let at = geo.x(scene.playhead);
-    if at >= body.left() {
+    if let Some(at) = scene.playhead.map(|beat| geo.x(beat))
+        && at >= body.left()
+    {
         let color = grid_color("playhead");
         let over = ui.painter().with_clip_rect(Rect::from_min_max(ruler.min, body.max));
         over.vline(at, ruler.top()..=body.bottom(), Stroke::new(1.5, color));
@@ -338,6 +335,8 @@ pub(super) fn heads(
     for row in 0..scene.rows {
         let at = Rect::from_min_max(pos2(all.left(), geo.y(row)), pos2(all.right() - 1.0, geo.y(row + 1)));
         if !at.intersects(shown) {
+            // A name field scrolled out of sight is given up.
+            renaming.take_if(|r| r.0 == row);
             continue;
         }
         names.hline(at.x_range(), at.top(), Stroke::new(1.0, line.gamma_multiply(0.7)));

@@ -14,6 +14,7 @@ const EDGE: f32 = 6.0;
 const SLOP: f32 = 4.0;
 /// The finest step there is, used while snap is off.
 const FINE: f64 = 1.0 / 64.0;
+const SIXTEENTH: f64 = 0.25;
 /// The most places one paint stroke adds (`pattern.placeMany`'s limit).
 const PAINT_MAX: usize = 1024;
 
@@ -155,7 +156,6 @@ pub(super) struct Done {
     pub clicked: Option<ClipId>,
     /// The empty place a click would fill: row, start and whether it has room.
     pub ghost: Option<(ContentId, usize, f64)>,
-    /// The place under the pointer.
     /// The pattern Draw and Paint place.
     pub current: Option<ContentId>,
 }
@@ -422,20 +422,23 @@ fn follow(
                 *starts = stroke(model, *row, *first, geo.beat(at.x), p.length);
             }
         }
-        Gesture::Delete { clips, last } => {
-            crossed(model, geo, *last, at, clips);
-            *last = at;
-        }
-        Gesture::Mute { clips, last, .. } => {
+        Gesture::Delete { clips, last } | Gesture::Mute { clips, last, .. } => {
             crossed(model, geo, *last, at, clips);
             *last = at;
         }
         Gesture::Slip { clip, from, was, offset } => {
             let Some(c) = model.place(*clip) else { return };
             let Some(p) = model.patterns.get(c.pattern) else { return };
+            // A click slips nothing.
+            if (at.x - from.x).abs() <= SLOP {
+                *offset = *was;
+                return;
+            }
+            // A snap as long as the pattern would leave one place to start at: sixteenths then.
+            let step = if step < p.length { step } else { SIXTEENTH.min(p.length / 2.0) };
             // Dragging the contents right starts the place earlier in the pattern.
             let by = round(geo.beat(at.x) - geo.beat(from.x), step);
-            *offset = (*was - by).clamp(0.0, (p.length - step.min(p.length)).max(0.0));
+            *offset = (*was - by).clamp(0.0, (p.length - step).max(0.0));
         }
         Gesture::Select { from, to, at: origin, base, on } => {
             *to = (geo.beat(at.x), (at.y - geo.top) / ROW);

@@ -51,6 +51,9 @@ pub(super) struct Workspace {
     /// Which set of layers holds the windows. egui keeps the order of its layers between runs, and
     /// has no way to say what it is: a set it kept in another order is left for a new one.
     layers: u32,
+    /// The room the title bar of the window being drawn leaves after its name, for the tools a
+    /// window keeps there.
+    pub(super) header_slot: Option<Rect>,
     /// The full view shown before, for the key that goes back to it.
     full_view: Option<View>,
     /// Whether the detail area was open in the full views.
@@ -393,6 +396,8 @@ impl App {
         let font = super::pattern_bar::label_font(ui);
         let room = Rect::from_min_max(pos2(bar.left() + 12.0, bar.top()), pos2(right - 4.0, bar.bottom()));
         widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, title, font.clone(), el.color());
+        let named = widgets::text_width(ui, title, font.clone()) + 12.0;
+        self.workspace.header_slot = Some(room.with_min_x(room.left() + named));
         // What the window shows, beside its name.
         if let Some(what) = self.window_subject(kind) {
             let left = room.left() + widgets::text_width(ui, title, font) + 10.0;
