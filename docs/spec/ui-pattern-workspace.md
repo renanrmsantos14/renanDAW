@@ -87,6 +87,9 @@ copies and removes patterns.
   during a gesture. Ctrl+wheel zooms.
 - A clip shows its pattern's name, color and notes. A muted clip is grayed and silent. Muting a
   row mutes its clips.
+- The tool letters act while the Playlist has the focus and the computer keyboard is off. A
+  double click on a row's name renames it. Escape cancels a gesture or clears the selection.
+  Dragging a block's left edge does not reach before the start of a pattern that does not repeat.
 
 ## Mixer
 
@@ -108,9 +111,11 @@ command changes its name, its parameters' meaning or its result:
 | `pattern.rename`, `pattern.setLength` | Name and length of a pattern that may be on no row yet |
 | `pattern.setEnabled` | Mutes or unmutes placed patterns, by clip, as one undo step |
 | `lane.rename` | Renames a row of the Playlist |
+| `pattern.placeMany`, `pattern.moveMany`, `pattern.remove` | Places, moves (or copies) and removes several placed patterns as one undo step |
+| `pattern.slip` | Moves what a placed pattern plays inside its block |
 | `note.*` with `pattern` | The note commands take `pattern` and `track` where they take `clip`, so a pattern on no row can be edited |
 
-All of these exist; no control on screen runs `pattern.setEnabled` or `lane.rename` yet. Shortening a
+All of these exist. Shortening a
 pattern keeps the notes past its end, as `clip.setLength` does. A place that plays the whole pattern
 follows its new length, growing no further than the next pattern on its row; a place trimmed or
 stretched by hand keeps its own.
@@ -121,6 +126,12 @@ track's lane can be muted; it keeps its spot and its saved state, and the patter
 still play. A row is muted by passing all its places. `lane.rename` takes `row` (from 0, as
 `pattern.place`) and `name`, and returns `{ "row", "lane", "name" }`; naming a row not used yet
 makes it, with the rows before it.
+
+`pattern.placeMany` takes `pattern`, `starts` (beats, at most 1024) and optionally `row`, and
+returns `{ "row", "clips" }`. `pattern.moveMany` takes `clips`, `beats` and `rows` (both
+differences) and optionally `copy`, and returns `{ "clips" }`. `pattern.remove` takes `clips` and
+returns `{ "removed" }`. Each does all of it or nothing. `pattern.slip` takes `clip` (an id) and
+`offset`, in beats from 0 to below the pattern's length, and returns `{ "clip", "offset" }`.
 
 ### Pattern mode
 

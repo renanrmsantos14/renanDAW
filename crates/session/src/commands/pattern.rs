@@ -122,6 +122,46 @@ pub(super) static COMMANDS: &[CommandSpec] = &[
         CommandKind::EDIT,
         set_enabled,
     ),
+    spec(
+        "pattern.placeMany",
+        "Place a pattern several times on one Playlist row, in one undo step; nothing is placed when any place is taken",
+        &[PATTERN, param("starts", ParamType::Numbers, "the beats the places start at"), ROW],
+        CommandKind::EDIT,
+        place_many,
+    ),
+    spec(
+        "pattern.moveMany",
+        "Move or copy placed patterns together on the Playlist, by the same number of beats and rows, in one undo step; each keeps its length, offset, color and mute. Nothing changes when any would not fit",
+        &[
+            param("clips", ParamType::Clips, "the placed patterns, each { \"clip\": id }, from pattern.list"),
+            param("beats", ParamType::Number, "how many beats to move, negative to the left"),
+            param("rows", ParamType::Integer, "how many rows to move, negative upwards"),
+            optional("copy", ParamType::Bool, "leave the originals and place copies (default false)"),
+        ],
+        CommandKind::EDIT,
+        move_many,
+    ),
+    spec(
+        "pattern.remove",
+        "Take placed patterns off the Playlist, in one undo step; the patterns themselves stay",
+        &[param("clips", ParamType::Clips, "the placed patterns, each { \"clip\": id }, from pattern.list")],
+        CommandKind::EDIT,
+        remove,
+    ),
+    spec(
+        "pattern.slip",
+        "Slide what a placed pattern plays inside it: it keeps its start and length and plays the pattern from another beat",
+        &[
+            CLIP,
+            param(
+                "offset",
+                ParamType::Number,
+                "the pattern's beat the place starts playing at, from 0, less than the pattern's length",
+            ),
+        ],
+        CommandKind::EDIT,
+        slip,
+    ),
 ];
 
 const CLIP: Param = param("clip", ParamType::Integer, "the placed pattern's clip id, from pattern.list");
@@ -226,6 +266,134 @@ fn set_enabled(session: &mut Session, params: &Value) -> Result<Value, CommandEr
     }
     let ids: Vec<u32> = ids.iter().map(|id| id.0).collect();
     Ok(json!({ "enabled": enabled, "clips": ids }))
+}
+
+/// The placed patterns `clips` names, each with its free row.
+fn rows_of(p: &Project, params: &Value) -> Result<Vec<(usize, Clip)>, CommandError> {
+    let ids = placed_list(p, params)?;
+    let mut found = Vec::with_capacity(ids.len());
+    for id in ids {
+        let rows = p.arrangement.lanes.iter().filter(|l| l.track.is_none()).enumerate();
+        let mut at = rows.flat_map(|(row, l)| l.clips.iter().map(move |c| (row, c)));
+        let (row, clip) = at.find(|(_, c)| c.id == id).ok_or("clips names placed patterns, from pattern.list")?;
+        found.push((row, clip.clone()));
+    }
+    Ok(found)
+}
+
+/// The clips of free row `row`, empty while the row is not used yet.
+fn row_clips(p: &Project, row: usize) -> &[Clip] {
+    let mut rows = p.arrangement.lanes.iter().filter(|l| l.track.is_none());
+    rows.nth(row).map_or(&[], |l| &l.clips)
+}
+
+/// Puts `clip` on free row `row`, in the order of the starts.
+fn put(p: &mut Project, row: usize, clip: Clip) -> Result<(), CommandError> {
+    let lane = free_row(p, row)?;
+    let clips = &mut p.arrangement.lanes.get_mut(lane).ok_or("the row is missing")?.clips;
+    clips.push(clip);
+    clips.sort_by(|a, b| a.start.total_cmp(&b.start));
+    Ok(())
+}
+
+/// Takes the places `ids` off their rows.
+fn take(p: &mut Project, ids: &HashSet<ClipId>) {
+    for lane in p.arrangement.lanes.iter_mut().filter(|l| l.track.is_none()) {
+        lane.clips.retain(|c| !ids.contains(&c.id));
+    }
+}
+
+/// Refuses `places`, each a row, a start and a length, when one meets another or a clip of its row
+/// that `skip` does not name.
+fn check_places(p: &Project, places: &[(usize, f64, f64)], skip: &HashSet<ClipId>) -> Result<(), CommandError> {
+    let meet = |a: f64, al: f64, b: f64, bl: f64| a < b + bl - 1e-9 && b < a + al - 1e-9;
+    for (at, &(row, start, length)) in places.iter().enumerate() {
+        if row > 63 {
+            return Err("row must be 0 to 63".into());
+        }
+        if !(0.0..=MAX_START_BEAT).contains(&start) {
+            return Err(format!("start must be between 0 and {MAX_START_BEAT}, got {start}").into());
+        }
+        let taken = row_clips(p, row).iter().any(|c| !skip.contains(&c.id) && meet(c.start, c.length, start, length));
+        let others = places.get(..at).unwrap_or_default();
+        if taken || others.iter().any(|&(r, s, l)| r == row && meet(s, l, start, length)) {
+            return Err("another pattern is there already".into());
+        }
+    }
+    Ok(())
+}
+
+fn place_many(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let args = Args::new(params);
+    let row = args.opt_index("row", "a free row")?.unwrap_or(0);
+    let starts = args.value("starts").and_then(Value::as_array).ok_or("starts must be a list of beats")?;
+    if starts.len() > 1024 {
+        return Err("starts holds at most 1024 beats".into());
+    }
+    let p = &mut session.project;
+    let index = pattern_index(p, params)?;
+    let (content, length): (ContentId, f64) =
+        p.contents.get(index).map(|c| (c.id, c.length)).ok_or("the pattern is missing")?;
+    let places: Vec<(usize, f64, f64)> = starts
+        .iter()
+        .map(|v| v.as_f64().map(|start| (row, start, length)).ok_or("starts must be a list of beats"))
+        .collect::<Result<_, _>>()?;
+    check_places(p, &places, &HashSet::new())?;
+    let mut made = Vec::with_capacity(places.len());
+    for (row, start, length) in places {
+        let id = p.new_clip_id()?;
+        put(p, row, Clip { id, ..Clip::new(content, start, length) })?;
+        made.push(id.0);
+    }
+    Ok(json!({ "row": row, "clips": made }))
+}
+
+fn move_many(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let args = Args::new(params);
+    let beats = args.f64("beats")?;
+    let rows = args.value("rows").and_then(Value::as_i64).ok_or("rows must be a whole number")?;
+    let copy = args.value("copy").map(|_| args.bool("copy")).transpose()?.unwrap_or(false);
+    let p = &mut session.project;
+    let found = rows_of(p, params)?;
+    let mut places = Vec::with_capacity(found.len());
+    for (row, clip) in &found {
+        let row = i64::try_from(*row).ok().and_then(|r| r.checked_add(rows)).and_then(|r| usize::try_from(r).ok());
+        places.push((row.ok_or("row must be 0 to 63")?, clip.start + beats, clip.length));
+    }
+    let leaving: HashSet<ClipId> = if copy { HashSet::new() } else { found.iter().map(|(_, c)| c.id).collect() };
+    check_places(p, &places, &leaving)?;
+    take(p, &leaving);
+    let mut made = Vec::with_capacity(found.len());
+    for ((_, mut clip), (row, start, _)) in found.into_iter().zip(places) {
+        clip.start = start;
+        if copy {
+            clip.id = p.new_clip_id()?;
+        }
+        made.push(clip.id.0);
+        put(p, row, clip)?;
+    }
+    Ok(json!({ "clips": made }))
+}
+
+fn remove(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let p = &mut session.project;
+    let ids: Vec<ClipId> = rows_of(p, params)?.into_iter().map(|(_, c)| c.id).collect();
+    take(p, &ids.iter().copied().collect());
+    Ok(json!({ "removed": ids.iter().map(|id| id.0).collect::<Vec<_>>() }))
+}
+
+fn slip(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let offset = Args::new(params).f64("offset")?;
+    let p = &mut session.project;
+    let (lane, index) = placed(p, params)?;
+    let clip = p.arrangement.lanes.get(lane).and_then(|l| l.clips.get(index)).ok_or("the clip is missing")?;
+    let length = p.contents.iter().find(|c| c.id == clip.content).map(|c| c.length).ok_or("the pattern is missing")?;
+    if !(offset >= 0.0 && offset < length) {
+        return Err(format!("offset must be from 0 to less than the pattern's {length} beats, got {offset}").into());
+    }
+    let clip = p.arrangement.lanes.get_mut(lane).and_then(|l| l.clips.get_mut(index)).ok_or("the clip is missing")?;
+    clip.offset = offset;
+    Ok(json!({ "clip": clip.id.0, "offset": offset }))
 }
 
 /// "Pattern n", with the first free n after the number of patterns there are.

@@ -74,7 +74,8 @@ renandaw-cli mcp --read-root ./projects --write-root ./renders [--audio]
   the one their `project` argument names, without switching. At most 32 are open.
 - **Playlist rows.** `pattern.setEnabled` mutes placed patterns by the clip ids `pattern.list`
   gives (pass all of a row's to mute the row), and `lane.rename` names a row by its number, as
-  `pattern.place` does (both through `command_run`).
+  `pattern.place` does. `pattern.placeMany`, `pattern.moveMany`, `pattern.remove` and
+  `pattern.slip` draw, move, copy, delete and slip placed patterns (all through `command_run`).
 - **Audio output.** With `--audio`, each opened project also plays on the chosen output device
   (the default one until `audio.setOutput` chooses another) with the transport stopped, and transport commands (`scene.launch`, `clip.launch`, `clip.release`, `track.stop`,
   `launcher.stopAll`, `launcher.setQuantization`, `launcher.backToArrangement`, `transport.play`, `transport.stop`,

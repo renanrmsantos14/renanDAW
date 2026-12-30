@@ -484,6 +484,13 @@ velocity[muted] { color: var(--text-hint); }
 velocity[selected] { color: var(--text-primary); }
 velocity[kind="line"] { color: var(--accent); }
 velocity[kind="label"] { background-color: var(--control-background); color: var(--text-primary); }
+playlist-grid { color: color-mix(in srgb, var(--panel-background), var(--text-primary) 14%); background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 2%); }
+playlist-grid[kind="head"] { color: var(--text-secondary); background-color: var(--panel-background); }
+playlist-grid[kind="playhead"] { color: var(--text-primary); }
+playlist-grid[kind="end"] { color: color-mix(in srgb, var(--panel-background), var(--text-primary) 40%); }
+playlist-grid[kind="marker"] { color: var(--text-secondary); }
+playlist-clip { border-radius: 6px; border-color: var(--text-primary); }
+playlist-clip[muted] { color: var(--text-secondary); }
 piano-slice[kind="cut"] { color: var(--accent); }
 piano-slice[kind="delete"] { color: var(--recording); background-color: var(--window-background); }
 marquee[kind="notes"] { color: var(--text-secondary); }

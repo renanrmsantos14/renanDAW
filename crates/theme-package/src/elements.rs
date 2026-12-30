@@ -497,6 +497,10 @@ pub const ELEMENTS: &[Element] = &[
         .attributes(&["selected", "muted", "kind"]),
     element("piano-slice", Drawn, "The line a slice drag cuts along, `kind=\"cut\"` or `kind=\"delete\"` for the right button's; its `background-color` over what a delete takes away.")
         .attributes(&["kind"]),
+    element("playlist-grid", Drawn, "The Playlist's grid: its `color` for the lines and its `background-color` over every other row; `kind=\"head\"` the ruler and the rows' names (`color` their words), `kind=\"playhead\"` the song position, `kind=\"end\"` the song's end and `kind=\"marker\"` a marker.")
+        .attributes(&["kind"]),
+    element("playlist-clip", Drawn, "A pattern placed in the Playlist, filled with the pattern's color: its `border-radius`, its `border-color` around it while selected and, `[muted]`, the `color` that grays it.")
+        .attributes(&["muted"]),
     element("piano-tool", Control, "A button of the piano roll's toolbar, `[checked]` while chosen or on, `:disabled` while it cannot be used; `kind` is its id without `#` (`piano-fold`). Every one has the same look: no fill until hovered, and the `[checked]` fill while on. The toolbar's menus (Grid, Workflow, Ghosts) are `piano-tool[kind=\"menu\"]`, `[checked]` while open and `[muted]` while what they name is off.")
         .ids(Ids::Prefixed("piano-"))
         .attributes(&["checked", "kind", "muted"])

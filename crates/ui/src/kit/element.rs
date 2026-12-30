@@ -1156,6 +1156,8 @@ names! {
     PIANO_NOTE = "piano-note";
     VELOCITY = "velocity";
     PIANO_SLICE = "piano-slice";
+    PLAYLIST_GRID = "playlist-grid";
+    PLAYLIST_CLIP = "playlist-clip";
     PIANO_TOOL = "piano-tool";
     MIDI_TOOLS = "midi-tools";
     TAB_ROW = "tab-row";

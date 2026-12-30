@@ -16,7 +16,7 @@ fn places(h: &Harness<'static, App>) -> Vec<(usize, f64)> {
 /// A point of the Playlist: `beat` on `row` (24 points a beat, after the rows' names and the ruler).
 fn at(h: &Harness<'static, App>, row: usize, beat: f32) -> egui::Pos2 {
     let rows = h.get_by_label("Playlist rows").rect();
-    rows.min + egui::vec2(64.0 + beat * 24.0, 24.0 + (row as f32 + 0.5) * 44.0)
+    rows.min + egui::vec2(104.0 + beat * 24.0, 24.0 + (row as f32 + 0.5) * 44.0)
 }
 
 fn press(h: &mut Harness<'static, App>, at: egui::Pos2, button: egui::PointerButton) {

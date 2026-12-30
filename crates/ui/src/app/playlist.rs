@@ -1,36 +1,116 @@
 // Copyright (C) 2026 The Suhina contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The playlist: free rows that belong to no track, with patterns placed on
-//! them; picking a placed pattern opens it in the piano roll below. Everything it does is a command.
+//! The Playlist: free rows that belong to no track, with patterns placed on them; a double click
+//! on a placed pattern opens it in the Piano Roll. Everything it does is a command: a gesture
+//! shows its result while the button is down ([`gesture`]) and runs one command when it is let go,
+//! so one gesture is one undo step.
 
-use egui::{Align2, Color32, CornerRadius, CursorIcon, FontId, Sense, Stroke, pos2, vec2};
-use renandaw_engine::model::{ContentId, LaneData, Project, TrackId};
+mod draw;
+mod gesture;
+mod panels;
+
+use egui::{CornerRadius, CursorIcon, Key, Modifiers, PointerButton, Sense, Stroke, StrokeKind, pos2, vec2};
+use renandaw_engine::model::{ContentId, LaneData, LoopRange, Project, TrackId};
 
 use super::*;
-use crate::kit::controls;
-use crate::kit::element::{accent_ink, caption_ink, hint_ink};
+use crate::kit::element;
+use gesture::{Geo, Gesture, Pointer};
 
-const PICKER: f32 = 168.0;
-const HEAD: f32 = 64.0;
+const HEAD: f32 = 104.0;
 const RULER: f32 = 24.0;
 const ROW: f32 = 44.0;
-/// Rows always shown; one empty row follows the last one in use.
+/// Rows always there; one empty row follows the last one in use.
 const MIN_ROWS: usize = 8;
 const MAX_ROWS: usize = 64;
+const ZOOM: (f32, f32) = (6.0, 160.0);
+
+/// What the pointer does on the grid, each with its letter.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Tool {
+    #[default]
+    Draw,
+    Paint,
+    Delete,
+    Mute,
+    Slip,
+    Slice,
+    Select,
+}
+
+impl Tool {
+    const ALL: [(Self, &'static str, Key, &'static str); 7] = [
+        (Self::Draw, "Draw", Key::P, "P"),
+        (Self::Paint, "Paint", Key::B, "B"),
+        (Self::Delete, "Delete", Key::D, "D"),
+        (Self::Mute, "Mute", Key::T, "T"),
+        (Self::Slip, "Slip", Key::S, "S"),
+        (Self::Slice, "Slice", Key::C, "C"),
+        (Self::Select, "Select", Key::E, "E"),
+    ];
+}
+
+/// The beats a placed, moved or resized pattern lands on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Snap {
+    #[default]
+    Bar,
+    Beat,
+    Step,
+    None,
+}
+
+impl Snap {
+    const ALL: [(Self, &'static str); 4] =
+        [(Self::Bar, "Bar"), (Self::Beat, "Beat"), (Self::Step, "Step"), (Self::None, "None")];
+
+    fn name(self) -> &'static str {
+        Self::ALL.iter().find(|s| s.0 == self).map_or("", |s| s.1)
+    }
+
+    /// The beats of one snap; 0 is no snap.
+    fn beats(self, bar: f64) -> f64 {
+        match self {
+            Self::Bar => bar,
+            Self::Beat => 1.0,
+            Self::Step => 0.25,
+            Self::None => 0.0,
+        }
+    }
+}
 
 pub(super) struct Playlist {
     /// Points per beat.
     zoom: f32,
-    /// Beats a placed or moved pattern lands on; `None` is the bar.
-    snap: Option<f64>,
-    /// The placed pattern being dragged: its clip, and the beats from its start to the pointer.
-    drag: Option<(ClipId, f64)>,
+    snap: Snap,
+    tool: Tool,
+    /// The places picked together, which move and are deleted as one.
+    selected: Vec<ClipId>,
+    gesture: Option<Gesture>,
+    /// The rows' scroll, as last drawn, and the one a zoom at the pointer asks for.
+    scroll_x: f32,
+    scroll_to: Option<f32>,
+    /// The row being renamed: its number, the draft and whether the field asks for the keys.
+    renaming: Option<(usize, String, bool)>,
+    /// The ruler is held, and the song position follows the pointer.
+    scrubbing: bool,
+    scrubbed: Option<f64>,
 }
 
 impl Default for Playlist {
     fn default() -> Self {
-        Self { zoom: 24.0, snap: None, drag: None }
+        Self {
+            zoom: 24.0,
+            snap: Snap::Bar,
+            tool: Tool::Draw,
+            selected: Vec::new(),
+            gesture: None,
+            scroll_x: 0.0,
+            scroll_to: None,
+            renaming: None,
+            scrubbing: false,
+            scrubbed: None,
+        }
     }
 }
 
@@ -38,7 +118,7 @@ struct Pattern {
     id: ContentId,
     name: String,
     length: f64,
-    fill: Color32,
+    fill: egui::Color32,
     channels: Vec<TrackId>,
     /// The channels with notes.
     played: Vec<TrackId>,
@@ -47,6 +127,8 @@ struct Pattern {
     uses: usize,
 }
 
+/// A placed pattern as the grid shows it.
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Placed {
     clip: ClipId,
     /// Index in the patterns.
@@ -54,74 +136,113 @@ struct Placed {
     row: usize,
     start: f64,
     length: f64,
+    /// The pattern's beat the place starts playing at.
+    offset: f64,
+    repeat: Option<LoopRange>,
+    enabled: bool,
 }
 
-fn patterns_of(project: &Project) -> (Vec<Pattern>, Vec<Placed>) {
-    let mut patterns: Vec<Pattern> = project
-        .contents
-        .iter()
-        .filter(|c| c.is_pattern())
-        .enumerate()
-        .map(|(index, c)| {
-            let all = c.lanes.iter().enumerate().flat_map(|(at, l)| {
-                let notes = if let LaneData::Notes(notes) = &l.data { &notes[..] } else { &[] };
-                notes.iter().map(move |n| (at, n))
-            });
-            // Channels stacked top to bottom, and inside each its keys.
-            let count = c.lanes.len() as f32;
-            let notes = all
-                .map(|(at, n)| {
-                    let key = 1.0 - f32::from(n.key.saturating_sub(24)).min(84.0) / 84.0;
-                    (n.time, n.duration, (at as f32 + 0.15 + 0.7 * key) / count)
-                })
-                .collect();
-            let has = |l: &&renandaw_engine::model::ContentLane| matches!(&l.data, LaneData::Notes(n) if !n.is_empty());
-            let played: Vec<TrackId> = c.lanes.iter().filter(has).filter_map(|l| l.target).collect();
-            Pattern {
-                played,
-                id: c.id,
-                name: c.name.clone(),
-                length: c.length,
-                fill: pattern_bar::pattern_color(index),
-                channels: c.lanes.iter().filter_map(|l| l.target).collect(),
-                notes,
-                uses: 0,
-            }
-        })
-        .collect();
-    let mut placed = Vec::new();
-    for (row, lane) in project.arrangement.lanes.iter().filter(|l| l.track.is_none()).enumerate() {
-        for clip in &lane.clips {
-            let Some(pattern) = patterns.iter().position(|p| p.id == clip.content) else { continue };
-            patterns[pattern].uses += 1;
-            placed.push(Placed { clip: clip.id, pattern, row, start: clip.start, length: clip.length });
-        }
+impl Placed {
+    fn end(&self) -> f64 {
+        self.start + self.length
     }
-    (patterns, placed)
 }
 
-fn fits(placed: &[Placed], skip: Option<ClipId>, row: usize, start: f64, length: f64) -> bool {
-    row < MAX_ROWS
-        && !placed
+/// A free row: its name and whether it sounds (`None` while it has no pattern).
+struct Row {
+    name: String,
+    on: Option<bool>,
+}
+
+struct Model {
+    patterns: Vec<Pattern>,
+    placed: Vec<Placed>,
+    /// The rows that are lanes already.
+    rows: Vec<Row>,
+}
+
+impl Model {
+    fn of(project: &Project) -> Self {
+        let mut patterns: Vec<Pattern> = project
+            .contents
             .iter()
-            .any(|c| Some(c.clip) != skip && c.row == row && c.start < start + length && start < c.start + c.length)
+            .filter(|c| c.is_pattern())
+            .enumerate()
+            .map(|(index, c)| {
+                let all = c.lanes.iter().enumerate().flat_map(|(at, l)| {
+                    let notes = if let LaneData::Notes(notes) = &l.data { &notes[..] } else { &[] };
+                    notes.iter().map(move |n| (at, n))
+                });
+                // Channels stacked top to bottom, and inside each its keys.
+                let count = c.lanes.len() as f32;
+                let notes = all
+                    .map(|(at, n)| {
+                        let key = 1.0 - f32::from(n.key.saturating_sub(24)).min(84.0) / 84.0;
+                        (n.time, n.duration, (at as f32 + 0.15 + 0.7 * key) / count)
+                    })
+                    .collect();
+                let has =
+                    |l: &&renandaw_engine::model::ContentLane| matches!(&l.data, LaneData::Notes(n) if !n.is_empty());
+                Pattern {
+                    played: c.lanes.iter().filter(has).filter_map(|l| l.target).collect(),
+                    id: c.id,
+                    name: c.name.clone(),
+                    length: c.length,
+                    fill: pattern_bar::pattern_color(index),
+                    channels: c.lanes.iter().filter_map(|l| l.target).collect(),
+                    notes,
+                    uses: 0,
+                }
+            })
+            .collect();
+        let mut placed = Vec::new();
+        let mut rows = Vec::new();
+        for (row, lane) in project.arrangement.lanes.iter().filter(|l| l.track.is_none()).enumerate() {
+            let before = placed.len();
+            for clip in &lane.clips {
+                let Some(pattern) = patterns.iter().position(|p| p.id == clip.content) else { continue };
+                if let Some(p) = patterns.get_mut(pattern) {
+                    p.uses += 1;
+                }
+                placed.push(Placed {
+                    clip: clip.id,
+                    pattern,
+                    row,
+                    start: clip.start,
+                    length: clip.length,
+                    offset: clip.offset,
+                    repeat: clip.loop_range,
+                    enabled: clip.enabled,
+                });
+            }
+            let here = placed.get(before..).unwrap_or_default();
+            let on = (!here.is_empty()).then(|| here.iter().any(|c| c.enabled));
+            rows.push(Row { name: lane.name.clone(), on });
+        }
+        Self { patterns, placed, rows }
+    }
+
+    fn row_name(&self, row: usize) -> String {
+        self.rows.get(row).map_or_else(|| format!("Row {}", row + 1), |r| r.name.clone())
+    }
+
+    fn place(&self, clip: ClipId) -> Option<&Placed> {
+        self.placed.iter().find(|c| c.clip == clip)
+    }
+
+    /// Whether `length` beats from `start` on `row` are empty, the places of `skip` aside.
+    fn fits(&self, skip: &[ClipId], row: usize, start: f64, length: f64) -> bool {
+        row < MAX_ROWS
+            && !self.placed.iter().any(|c| {
+                !skip.contains(&c.clip) && c.row == row && c.start < start + length - 1e-9 && start < c.end() - 1e-9
+            })
+    }
 }
 
-fn paint_block(painter: &egui::Painter, rect: Rect, pattern: &Pattern, length: f64, chosen: bool, alpha: f32) {
-    let ink = crate::kit::theme::text_on(pattern.fill);
-    let painter = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
-    painter.rect_filled(rect, CornerRadius::same(3), pattern.fill.gamma_multiply(alpha));
-    painter.text(rect.left_top() + vec2(5.0, 2.0), Align2::LEFT_TOP, &pattern.name, FontId::proportional(12.0), ink);
-    let body = Rect::from_min_max(rect.left_top() + vec2(0.0, 17.0), rect.right_bottom() - vec2(0.0, 3.0));
-    let beat = rect.width() / length.max(0.01) as f32;
-    for &(time, duration, y) in pattern.notes.iter().filter(|n| n.0 < length) {
-        let from = pos2(rect.left() + time as f32 * beat, body.top() + y * body.height());
-        let size = vec2((duration as f32 * beat - 1.0).max(1.5), 2.0);
-        painter.rect_filled(Rect::from_min_size(from, size), CornerRadius::ZERO, ink.gamma_multiply(0.75));
-    }
-    if chosen {
-        painter.rect_stroke(rect, CornerRadius::same(3), Stroke::new(2.0, ink), egui::StrokeKind::Inside);
-    }
+/// A command on the places `clips`, named as the Playlist's commands name them.
+fn on_places(id: &'static str, clips: &[ClipId], mut params: serde_json::Value) -> Action {
+    params["clips"] = json!(clips.iter().map(|c| json!({ "clip": c.0 })).collect::<Vec<_>>());
+    Action::new(id, params)
 }
 
 impl App {
@@ -133,20 +254,62 @@ impl App {
         self.arrangement.clip_opened |= edit;
     }
 
-    /// Takes the selected block off its row, as a right-click on it does.
+    /// Takes the selected places off their rows, as a right click on each does.
     pub(super) fn unplace_selected(&mut self) -> Option<Action> {
-        let (_, clip) = self.arrangement.selected_clip()?;
-        let (_, placed) = patterns_of(self.session()?.project());
-        let block = placed.iter().find(|c| c.clip == clip)?;
+        let model = Model::of(self.session()?.project());
+        let mut clips = std::mem::take(&mut self.playlist.get_or_insert_default().selected);
+        clips.retain(|c| model.place(*c).is_some());
+        if clips.is_empty() {
+            return None;
+        }
         self.arrangement.clear_selected_clip();
-        Some(Action::new("pattern.unplace", json!({ "start": block.start, "row": block.row })))
+        Some(on_places("pattern.remove", &clips, json!({})))
+    }
+
+    /// The tool letters and Escape, while the Playlist has the keys and they play no notes.
+    /// Called before the key map, so that the letters are the tools' and not a shortcut's.
+    pub(super) fn playlist_keys(&mut self, ui: &egui::Ui) {
+        if self.active_window() != Some(WindowKind::Playlist)
+            || self.typing.on
+            || self.piano_roll.focused
+            || ui.ctx().egui_wants_keyboard_input()
+        {
+            return;
+        }
+        let Some(state) = self.playlist.as_mut() else { return };
+        let busy = state.gesture.is_some() || !state.selected.is_empty();
+        let mut deselected = false;
+        ui.input_mut(|i| {
+            if i.modifiers.any() {
+                return;
+            }
+            for (tool, _, key, _) in Tool::ALL {
+                if i.consume_key(Modifiers::NONE, key) {
+                    state.tool = tool;
+                }
+            }
+            if busy && i.consume_key(Modifiers::NONE, Key::Escape) && state.gesture.take().is_none() {
+                state.selected.clear();
+                deselected = true;
+            }
+        });
+        if deselected {
+            self.arrangement.clear_selected_clip();
+        }
     }
 
     pub(super) fn playlist_view(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        let Some(session) = self.session() else { return };
+        let Some(mut state) = self.playlist.take() else { return };
+        let new_pattern = self.new_pattern_action();
+        let Some(session) = self.session() else {
+            self.playlist = Some(state);
+            return;
+        };
         let project = session.project();
         let bar = project.transport.time_signature.bar_beats();
-        let (patterns, placed) = patterns_of(project);
+        let model = Model::of(project);
+        let markers: Vec<(f64, String)> =
+            project.arrangement.markers.iter().map(|m| (m.beat, m.name.clone())).collect();
         // In Pattern mode the transport's beats are places inside the pattern, not on the Playlist.
         let in_song = session.playing_pattern().is_none();
         let monitor = session.player().map(|p| p.monitor()).filter(|_| in_song);
@@ -154,290 +317,113 @@ impl App {
             monitor.map_or((false, 0.0, 0.0), |m| (m.running(), m.beat(), m.start_beat()));
         let picked = self.arrangement.selected_clip();
         // The channels of the pattern being edited, by name.
-        let edited = picked.and_then(|(track, clip)| Some((track, placed.iter().find(|c| c.clip == clip)?)));
+        let edited = picked.and_then(|(track, clip)| Some((track, *model.place(clip)?)));
         let channels: Vec<(TrackId, String)> = edited
-            .and_then(|(_, clip)| patterns.get(clip.pattern))
+            .and_then(|(_, clip)| model.patterns.get(clip.pattern))
             .map(|p| p.channels.iter().map(|t| (*t, project.shown_track_name(*t))).collect())
             .unwrap_or_default();
+        // The current pattern is the one Draw and Paint put on an empty place.
         let mut current = self.workspace.patterns.current(project);
-        let Some(mut state) = self.playlist.take() else { return };
-        // The current pattern is the one a click on an empty place puts there.
-        let brush = patterns.iter().position(|p| Some(p.id) == current);
+        state.selected.retain(|c| model.place(*c).is_some());
         let mut open: Option<(TrackId, ClipId)> = None;
         let mut edit = false;
         let mut needs_song = false;
 
         let area = ui.max_rect();
-        let text = ui.visuals().text_color();
-        let line = |strength: f32| Stroke::new(1.0, text.gamma_multiply(strength));
+        let rule = Stroke::new(1.0, element::PLAYLIST_GRID.enter().color());
+        let side = panels::picker_width(area.width());
+        let picker = Rect::from_min_size(area.min, vec2(side, area.height()));
+        panels::picker(ui, picker, &model, new_pattern, &mut current, &mut state, actions);
+        ui.painter().vline(picker.right(), area.y_range(), rule);
 
-        // The patterns, on the left.
-        let side = Rect::from_min_size(area.min, vec2(PICKER, area.height())).shrink(8.0);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(side), |ui| {
-            ui.set_clip_rect(side.intersect(ui.clip_rect()));
-            if controls::button(ui, "New pattern").clicked() {
-                actions.extend(self.new_pattern_action());
-            }
-            ui.add_space(6.0);
-            egui::ScrollArea::vertical().id_salt("playlist-patterns").show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                for (index, p) in patterns.iter().enumerate() {
-                    let on = brush == Some(index);
-                    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
-                    let label = format!("Pattern {}", p.name);
-                    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, label.clone()));
-                    let wash = if on {
-                        0.16
-                    } else if response.hovered() {
-                        0.08
-                    } else {
-                        0.0
-                    };
-                    ui.painter().rect_filled(rect, CornerRadius::same(3), text.gamma_multiply(wash));
-                    let swatch = Rect::from_min_size(rect.left_top() + vec2(6.0, 7.0), vec2(12.0, 12.0));
-                    ui.painter().rect_filled(swatch, CornerRadius::same(2), p.fill);
-                    let names = Rect::from_min_max(rect.min, rect.max - vec2(30.0, 0.0));
-                    let at = names.left_center() + vec2(26.0, 0.0);
-                    let font = FontId::proportional(13.0);
-                    ui.painter().with_clip_rect(names).text(at, Align2::LEFT_CENTER, &p.name, font, text);
-                    let uses = if p.uses == 0 { String::new() } else { format!("×{}", p.uses) };
-                    let at = rect.right_center() - vec2(6.0, 0.0);
-                    ui.painter().text(at, Align2::RIGHT_CENTER, uses, FontId::proportional(12.0), caption_ink());
-                    if response.has_focus() {
-                        let ring = Stroke::new(1.5, accent_ink());
-                        ui.painter().rect_stroke(rect, CornerRadius::same(3), ring, egui::StrokeKind::Inside);
-                    }
-                    if response.clicked() {
-                        current = Some(p.id);
-                    }
-                }
-            });
-        });
-
-        // Over the rows: the snap, the zoom, and the channels of the pattern being edited.
-        let right = Rect::from_min_max(pos2(area.left() + PICKER, area.top()), area.max);
-        let tools = Rect::from_min_size(right.min, vec2(right.width(), 34.0)).shrink2(vec2(8.0, 5.0));
-        ui.scope_builder(
-            egui::UiBuilder::new().max_rect(tools).layout(egui::Layout::left_to_right(egui::Align::Center)),
-            |ui| {
-                ui.set_clip_rect(tools.intersect(ui.clip_rect()));
-                ui.label("Snap");
-                for (name, beats) in [("Bar", None), ("Beat", Some(1.0)), ("Step", Some(0.25))] {
-                    if ui.selectable_label(state.snap == beats, name).clicked() {
-                        state.snap = beats;
-                    }
-                }
-                ui.separator();
-                for (name, by) in [("Zoom out", 0.8), ("Zoom in", 1.25)] {
-                    if controls::button(ui, name).clicked() {
-                        state.zoom = (state.zoom * by).clamp(6.0, 160.0);
-                    }
-                }
-                if let Some((track, clip)) = edited {
-                    ui.separator();
-                    if let Some(p) = patterns.get(clip.pattern) {
-                        ui.label("Channel");
-                        for (id, name) in &channels {
-                            if ui.selectable_label(*id == track, name).clicked() {
-                                open = Some((*id, clip.clip));
-                            }
-                        }
-                        ui.separator();
-                        if p.uses > 1 && controls::button(ui, "Make unique").clicked() {
-                            actions.push(Action::new("pattern.makeUnique", json!({ "clip": clip.clip.0 })));
-                        }
-                    }
-                }
-            },
-        );
+        let right = Rect::from_min_max(pos2(picker.right() + 1.0, area.top()), area.max);
+        let bottom = panels::toolbar(ui, right, &mut state, edited, current, &model, &channels, &mut open, actions);
+        ui.painter().hline(right.x_range(), bottom, rule);
 
         // The rows.
-        let grid = Rect::from_min_max(pos2(right.left(), tools.bottom() + 5.0), area.max);
-        let rows = placed.iter().map(|c| c.row + 2).max().unwrap_or(0).clamp(MIN_ROWS, MAX_ROWS);
-        let last = placed.iter().map(|c| c.start + c.length).fold(0.0, f64::max);
-        let hovered = ui.rect_contains_pointer(grid);
-        if hovered {
+        let grid = Rect::from_min_max(pos2(right.left(), bottom + 1.0), area.max);
+        let fill = ((grid.height() - RULER) / ROW).ceil().max(0.0) as usize;
+        let used = model.placed.iter().map(|c| c.row + 2).max().unwrap_or(0);
+        let rows = used.max(fill).clamp(MIN_ROWS, MAX_ROWS);
+        let end = model.placed.iter().map(Placed::end).fold(0.0, f64::max);
+        if ui.rect_contains_pointer(grid) {
             let by = ui.input(|i| i.zoom_delta());
-            state.zoom = (state.zoom * by).clamp(6.0, 160.0);
+            let zoom = (state.zoom * by).clamp(ZOOM.0, ZOOM.1);
+            if zoom != state.zoom
+                && let Some(at) = ui.input(|i| i.pointer.hover_pos())
+            {
+                // The beat under the pointer stays there.
+                let from = (at.x - grid.left() - HEAD).max(0.0);
+                state.scroll_to = Some(((state.scroll_x + from) / state.zoom * zoom - from).max(0.0));
+                state.zoom = zoom;
+            }
         }
-        let (zoom, snap) = (state.zoom, state.snap.unwrap_or(bar));
-        let visible_beats = f64::from((grid.width() - HEAD) / zoom);
-        let beats = (last + 8.0 * bar).max(visible_beats);
+        let zoom = state.zoom;
+        let visible_beats = f64::from((grid.width() - HEAD).max(0.0) / zoom);
+        let beats = (end + 8.0 * bar).max(visible_beats);
         ui.scope_builder(egui::UiBuilder::new().max_rect(grid), |ui| {
             ui.set_clip_rect(grid.intersect(ui.clip_rect()));
             let size = vec2(HEAD + beats as f32 * zoom, RULER + rows as f32 * ROW);
-            egui::ScrollArea::both().id_salt("playlist-rows").auto_shrink(false).show(ui, |ui| {
+            let mut scroll = egui::ScrollArea::both().id_salt("playlist-rows").auto_shrink(false);
+            if let Some(x) = state.scroll_to.take() {
+                scroll = scroll.horizontal_scroll_offset(x);
+            }
+            let out = scroll.show(ui, |ui| {
                 let (all, surface) = ui.allocate_exact_size(size, Sense::click_and_drag());
                 surface.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Canvas, true, "Playlist rows"));
                 let view = ui.clip_rect();
                 let body = Rect::from_min_max(pos2(view.left() + HEAD, view.top() + RULER), view.max);
-                let (left, top) = (all.left() + HEAD, all.top() + RULER);
-                let x = |beat: f64| left + beat as f32 * zoom;
-                let y = |row: usize| top + row as f32 * ROW;
-                let painter = ui.painter().with_clip_rect(body);
-                let place_at = |p: egui::Pos2| (f64::from((p.x - left) / zoom).max(0.0), ((p.y - top) / ROW) as usize);
-                let block = |row: usize, start: f64, length: f64| {
-                    let size = vec2((length as f32 * zoom - 1.0).max(3.0), ROW - 3.0);
-                    Rect::from_min_size(pos2(x(start) + 0.5, y(row) + 1.5), size)
-                };
+                let geo = Geo { left: all.left() + HEAD, top: all.top() + RULER, zoom };
 
-                let first = (f64::from((body.left() - left) / zoom) / bar).floor().max(0.0) as usize;
-                let shown = (f64::from(body.width() / zoom) / bar).ceil() as usize + 1;
-                for n in first..=first + shown {
-                    let from = n as f64 * bar;
-                    if n % 2 == 1 {
-                        let band = Rect::from_x_y_ranges(x(from)..=x(from + bar), body.y_range());
-                        painter.rect_filled(band, CornerRadius::ZERO, text.gamma_multiply(0.025));
-                    }
-                    painter.vline(x(from), body.y_range(), line(0.16));
-                    if zoom >= 14.0 {
-                        for b in 1..bar.ceil() as usize {
-                            painter.vline(x(from + b as f64), body.y_range(), line(0.06));
-                        }
-                    }
-                }
-                for row in 0..=rows {
-                    painter.hline(body.x_range(), y(row), line(0.12));
-                }
-
-                // Under the pointer: the block, else the empty place.
-                let pointer = surface.hover_pos().or_else(|| surface.interact_pointer_pos());
-                let inside = pointer.filter(|p| body.contains(*p));
-                let under = inside.and_then(|p| placed.iter().find(|c| block(c.row, c.start, c.length).contains(p)));
-                let snapped = |beat: f64| (beat / snap).floor() * snap;
-
-                for c in &placed {
-                    let Some(p) = patterns.get(c.pattern) else { continue };
-                    let chosen = picked.is_some_and(|(_, clip)| clip == c.clip);
-                    let dragged = state.drag.is_some_and(|(clip, _)| clip == c.clip);
-                    let rect = block(c.row, c.start, c.length);
-                    if rect.intersects(body) {
-                        paint_block(&painter, rect, p, c.length, chosen, if dragged { 0.35 } else { 1.0 });
-                    }
-                }
-
-                if surface.drag_started_by(egui::PointerButton::Primary)
-                    && let Some(origin) = ui.input(|i| i.pointer.press_origin()).filter(|p| body.contains(*p))
-                    && let Some(c) = placed.iter().find(|c| block(c.row, c.start, c.length).contains(origin))
+                let pointer = Pointer::read(ui, &surface);
+                let done = gesture::update(ui, &mut state, &model, &pointer, &geo, body, bar, current, actions);
+                if let Some(clip) = done.clicked
+                    && let Some(c) = model.place(clip)
+                    && let Some(p) = model.patterns.get(c.pattern)
                 {
-                    state.drag = Some((c.clip, place_at(origin).0 - c.start));
-                }
-                if let Some((clip, grab)) = state.drag {
-                    let copy = ui.input(|i| i.modifiers.shift);
-                    let moved = placed.iter().find(|c| c.clip == clip);
-                    if let (Some(c), Some(at)) = (moved, ui.input(|i| i.pointer.latest_pos()))
-                        && let Some(p) = patterns.get(c.pattern)
-                    {
-                        let (beat, row) = place_at(at);
-                        let start = ((beat - grab) / snap).round().max(0.0) * snap;
-                        // Let go outside the rows, nothing moves.
-                        let ok = body.contains(at) && fits(&placed, (!copy).then_some(clip), row, start, c.length);
-                        let rect = block(row, start, c.length);
-                        paint_block(&painter, rect, p, c.length, false, 0.7);
-                        let ring = if ok { accent_ink() } else { crate::kit::element::error_ink() };
-                        painter.rect_stroke(
-                            rect,
-                            CornerRadius::same(3),
-                            Stroke::new(2.0, ring),
-                            egui::StrokeKind::Inside,
-                        );
-                        ui.ctx().set_cursor_icon(if ok { CursorIcon::Grabbing } else { CursorIcon::NotAllowed });
-                        if surface.drag_stopped() && ok {
-                            actions.push(if copy {
-                                Action::new("pattern.place", json!({ "pattern": p.id.0, "start": start, "row": row }))
-                            } else {
-                                Action::new("pattern.move", json!({ "clip": clip.0, "start": start, "row": row }))
-                            });
-                        }
-                    }
-                    if surface.drag_stopped() || !ui.input(|i| i.pointer.any_down()) {
-                        state.drag = None;
-                    }
-                } else if let Some(c) = under {
-                    ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                    if surface.clicked()
-                        && let Some(p) = patterns.get(c.pattern)
-                    {
-                        current = Some(p.id);
-                        let kept = picked.map(|(t, _)| t).filter(|t| p.played.contains(t));
-                        open = kept.or_else(|| p.played.first().or(p.channels.first()).copied()).map(|t| (t, c.clip));
-                        // Of a double click on a block just placed, the second press selects it.
-                        edit = (surface.double_clicked() || surface.triple_clicked())
-                            && picked.is_some_and(|(_, clip)| clip == c.clip);
-                    }
-                    if surface.secondary_clicked() {
-                        let at = json!({ "start": c.start, "row": c.row });
-                        actions.push(Action::new("pattern.unplace", at));
-                    }
-                } else if let (Some(at), Some(p)) = (inside, brush.and_then(|b| patterns.get(b))) {
-                    let (beat, row) = place_at(at);
-                    let start = snapped(beat);
-                    if row < rows && fits(&placed, None, row, start, p.length) {
-                        paint_block(&painter, block(row, start, p.length), p, p.length, false, 0.25);
-                        if surface.clicked() {
-                            let to = json!({ "pattern": p.id.0, "start": start, "row": row });
-                            actions.push(Action::new("pattern.place", to));
-                        }
-                    }
+                    current = Some(p.id);
+                    let kept = picked.map(|(t, _)| t).filter(|t| p.played.contains(t));
+                    open = kept.or_else(|| p.played.first().or(p.channels.first()).copied()).map(|t| (t, clip));
+                    // Of a double click on a block just placed, the second press selects it.
+                    edit = (surface.double_clicked() || surface.triple_clicked())
+                        && picked.is_some_and(|(_, was)| was == clip);
                 }
 
-                if placed.is_empty() {
-                    let words = if patterns.is_empty() {
-                        "No patterns yet. Press New pattern."
-                    } else {
-                        "Click a row to place the chosen pattern."
-                    };
-                    painter.text(body.center(), Align2::CENTER_CENTER, words, FontId::proportional(14.0), hint_ink());
-                }
-
-                // The ruler and the rows' names stay as the rows scroll.
-                let fill = ui.visuals().panel_fill;
                 let ruler = Rect::from_min_max(pos2(body.left(), view.top()), pos2(view.right(), body.top()));
-                let ruler_painter = ui.painter().with_clip_rect(ruler);
-                ruler_painter.rect_filled(ruler, CornerRadius::ZERO, fill);
-                let every = [1, 2, 4, 8, 16].into_iter().find(|e| *e as f32 * bar as f32 * zoom >= 34.0).unwrap_or(32);
-                for n in (first..=first + shown).filter(|n| n % every == 0) {
-                    let at = x(n as f64 * bar);
-                    ruler_painter.vline(at, ruler.y_range(), line(0.2));
-                    let font = FontId::proportional(12.0);
-                    ruler_painter.text(
-                        pos2(at + 4.0, ruler.center().y),
-                        Align2::LEFT_CENTER,
-                        n + 1,
-                        font,
-                        caption_ink(),
-                    );
-                }
-                if surface.clicked()
-                    && let Some(at) = surface.interact_pointer_pos().filter(|p| ruler.contains(*p))
+                let step = state.snap.beats(bar).max(1.0 / 64.0);
+                if let Some(to) = gesture::scrub(&pointer, &mut state.scrubbed, &mut state.scrubbing, &geo, ruler, step)
                 {
                     if in_song {
-                        let beats = snapped(place_at(at).0);
-                        actions.push(Action::new("transport.setPosition", json!({ "beats": beats })));
+                        actions.push(Action::new("transport.setPosition", json!({ "beats": to })));
                     } else {
                         needs_song = true;
                     }
                 }
-                let heads = Rect::from_min_max(pos2(view.left(), view.top()), pos2(body.left(), view.bottom()));
-                let head_painter = ui.painter().with_clip_rect(heads);
-                head_painter.rect_filled(heads, CornerRadius::ZERO, fill);
-                let names = head_painter.with_clip_rect(Rect::from_min_max(pos2(heads.left(), body.top()), heads.max));
-                for row in 0..rows {
-                    let at = pos2(heads.left() + 8.0, y(row) + ROW / 2.0);
-                    let words = format!("Row {}", row + 1);
-                    names.text(at, Align2::LEFT_CENTER, words, FontId::proportional(12.0), caption_ink());
-                    names.hline(heads.x_range(), y(row), line(0.12));
-                }
-
-                let at = x(if running { beat } else { start_beat });
-                if in_song && at >= body.left() {
-                    let over = ui.painter().with_clip_rect(Rect::from_min_max(ruler.min, body.max));
-                    over.vline(at, ruler.top()..=body.bottom(), Stroke::new(1.5, accent_ink()));
-                }
+                let mut renaming = state.renaming.take();
+                let scene = draw::Scene {
+                    model: &model,
+                    state: &state,
+                    done: &done,
+                    geo,
+                    view,
+                    body,
+                    rows,
+                    bar,
+                    end,
+                    playhead: in_song.then_some(if running { beat } else { start_beat }),
+                    sounding: running.then_some(beat),
+                    markers: &markers,
+                };
+                draw::grid(ui, &scene);
+                draw::places(ui, &scene);
+                draw::ruler(ui, &scene);
+                draw::heads(ui, &scene, &mut renaming, actions);
+                state.renaming = renaming;
                 if running {
                     ui.ctx().request_repaint();
                 }
             });
+            state.scroll_x = out.state.clamped_offset().x;
         });
 
         self.workspace.patterns.picked = current;

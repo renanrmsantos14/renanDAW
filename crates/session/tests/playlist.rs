@@ -169,3 +169,70 @@ fn bad_row_names_change_nothing() {
     }
     assert_eq!(*s.project(), before);
 }
+
+/// Each place as (clip id, row, start, offset, length).
+fn places(s: &Session) -> Vec<(u64, usize, f64, f64, f64)> {
+    let lanes = s.project().arrangement.lanes.iter().filter(|l| l.track.is_none());
+    let mut out: Vec<_> = lanes
+        .enumerate()
+        .flat_map(|(row, l)| l.clips.iter().map(move |c| (u64::from(c.id.0), row, c.start, c.offset, c.length)))
+        .collect();
+    out.sort_by_key(|p| p.0);
+    out
+}
+
+#[test]
+fn places_move_and_copy_together_or_not_at_all() {
+    let (mut s, a, b) = two_places();
+    let both = json!([{ "clip": a }, { "clip": b }]);
+    run(&mut s, "pattern.moveMany", json!({ "clips": both, "beats": 4.0, "rows": 1 })).unwrap();
+    assert_eq!(places(&s), [(a, 1, 4.0, 0.0, 4.0), (b, 2, 8.0, 0.0, 4.0)]);
+    assert!(run(&mut s, "pattern.moveMany", json!({ "clips": both, "beats": 0.0, "rows": -2 })).is_err());
+    assert!(run(&mut s, "pattern.moveMany", json!({ "clips": both, "beats": -5.0, "rows": 0 })).is_err());
+    // A copy would cover its original.
+    let over = json!({ "clips": [{ "clip": a }], "beats": 2.0, "rows": 0, "copy": true });
+    assert!(run(&mut s, "pattern.moveMany", over).is_err());
+    assert_eq!(places(&s).len(), 2);
+    let made = run(&mut s, "pattern.moveMany", json!({ "clips": both, "beats": 8.0, "rows": 0, "copy": true }));
+    assert_eq!(made.unwrap()["clips"].as_array().map(Vec::len), Some(2));
+    assert_eq!(places(&s).len(), 4);
+    run(&mut s, "edit.undo", json!({})).unwrap();
+    assert_eq!(places(&s).len(), 2);
+}
+
+#[test]
+fn places_are_drawn_and_removed_several_in_one_undo_step() {
+    let (mut s, a, b) = two_places();
+    let pattern = run(&mut s, "pattern.list", json!({})).unwrap()[0]["pattern"].as_u64().unwrap();
+    let taken = json!({ "pattern": pattern, "row": 0, "starts": [8.0, 2.0] });
+    assert!(run(&mut s, "pattern.placeMany", taken).is_err());
+    assert_eq!(places(&s).len(), 2, "nothing of a refused paint stays");
+    run(&mut s, "pattern.placeMany", json!({ "pattern": pattern, "row": 2, "starts": [0.0, 4.0, 8.0] })).unwrap();
+    assert_eq!(places(&s).len(), 5);
+    run(&mut s, "edit.undo", json!({})).unwrap();
+    assert_eq!(places(&s).len(), 2);
+    run(&mut s, "pattern.remove", json!({ "clips": [{ "clip": a }, { "clip": b }] })).unwrap();
+    assert!(places(&s).is_empty());
+    run(&mut s, "edit.undo", json!({})).unwrap();
+    assert_eq!(places(&s).len(), 2);
+}
+
+#[test]
+fn what_a_muted_slipped_or_sliced_place_shows_is_what_is_heard() {
+    // The note is on the pattern's first step: heard in the first bar as the place stands.
+    let (mut s, a, b) = two_places();
+    run(&mut s, "pattern.remove", json!({ "clips": [{ "clip": b }] })).unwrap();
+    assert!(peaks(&mut s).0 > 0.01);
+    // Slipped past the note, the place is silent; slipped back, it plays.
+    run(&mut s, "pattern.slip", json!({ "clip": a, "offset": 1.0 })).unwrap();
+    assert_eq!(places(&s), [(a, 0, 0.0, 1.0, 4.0)]);
+    assert_eq!(peaks(&mut s), (0.0, 0.0));
+    assert!(run(&mut s, "pattern.slip", json!({ "clip": a, "offset": 4.0 })).is_err());
+    run(&mut s, "pattern.slip", json!({ "clip": a, "offset": 0.0 })).unwrap();
+    // Sliced, the second half starts past the note: muting the first half leaves silence.
+    run(&mut s, "clip.split", json!({ "clip": a, "at": 2.0 })).unwrap();
+    assert_eq!(places(&s).len(), 2);
+    assert!(peaks(&mut s).0 > 0.01);
+    run(&mut s, "pattern.setEnabled", json!({ "clips": [{ "clip": a }], "enabled": false })).unwrap();
+    assert_eq!(peaks(&mut s), (0.0, 0.0));
+}
