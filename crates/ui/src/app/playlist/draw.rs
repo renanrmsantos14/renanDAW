@@ -241,7 +241,7 @@ pub(super) fn places(ui: &mut Ui, scene: &Scene) {
             }
         }
         Some(Gesture::Paint { row, starts, .. }) => {
-            let current = scene.done.current.and_then(|id| model.patterns.iter().find(|p| p.id == id));
+            let current = scene.done.current.and_then(|id| model.pattern(id));
             if let Some(p) = current {
                 for start in starts {
                     ghost(ui, scene, &painter, p, *row, *start);
@@ -258,7 +258,7 @@ pub(super) fn places(ui: &mut Ui, scene: &Scene) {
         _ => {}
     }
     if let Some((id, row, start)) = scene.done.ghost
-        && let Some(p) = model.patterns.iter().find(|p| p.id == id)
+        && let Some(p) = model.pattern(id)
     {
         ghost(ui, scene, &painter, p, row, start);
     }
@@ -404,9 +404,7 @@ pub(super) fn heads(
         } else {
             names.circle_filled(switch.center(), 4.0, element::accent_ink().gamma_multiply(strength));
         }
-        if response.has_focus() {
-            names.rect_stroke(switch, 6.0, Stroke::new(2.0, element::accent_ink()), StrokeKind::Inside);
-        }
+        pattern_bar::focus_ring(&names, switch, &response);
         if response.clicked() && on.is_some() {
             let clips: Vec<ClipId> = model.placed.iter().filter(|c| c.row == row).map(|c| c.clip).collect();
             actions.push(on_places("pattern.setEnabled", &clips, json!({ "enabled": muted })));

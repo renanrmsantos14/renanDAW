@@ -226,6 +226,10 @@ impl Model {
         self.rows.get(row).map_or_else(|| format!("Row {}", row + 1), |r| r.name.clone())
     }
 
+    fn pattern(&self, id: ContentId) -> Option<&Pattern> {
+        self.patterns.iter().find(|p| p.id == id)
+    }
+
     fn place(&self, clip: ClipId) -> Option<&Placed> {
         self.placed.iter().find(|c| c.clip == clip)
     }

@@ -154,7 +154,7 @@ pub(super) struct Move {
 pub(super) struct Done {
     /// A place clicked without moving it.
     pub clicked: Option<ClipId>,
-    /// The empty place a click would fill: row, start and whether it has room.
+    /// The empty place with room a click would fill: the pattern, its row and its start.
     pub ghost: Option<(ContentId, usize, f64)>,
     /// The pattern Draw and Paint place.
     pub current: Option<ContentId>,
@@ -251,7 +251,7 @@ pub(super) fn update(
         let drawing = matches!(state.tool, Tool::Draw | Tool::Paint);
         let hovering = state.gesture.is_none() && drawing && hit.is_none() && !pointer.mods.command;
         if (hovering || placing)
-            && let Some(p) = dropping.or(current).and_then(|id| model.patterns.iter().find(|p| p.id == id))
+            && let Some(p) = dropping.or(current).and_then(|id| model.pattern(id))
         {
             let (row, start) = (geo.row(at.y), floor(geo.beat(at.x), step));
             if model.fits(&[], row, start, p.length) {
@@ -426,7 +426,7 @@ fn follow(
             }
         }
         Gesture::Paint { row, first, starts } => {
-            if let Some(p) = current.and_then(|id| model.patterns.iter().find(|p| p.id == id)) {
+            if let Some(p) = current.and_then(|id| model.pattern(id)) {
                 *starts = stroke(model, *row, *first, geo.beat(at.x), p.length);
             }
         }
@@ -493,7 +493,7 @@ fn finish(
     match gesture {
         Gesture::Place | Gesture::Drop { .. } => {
             let dropped = if let Gesture::Drop { pattern } = gesture { Some(pattern) } else { current };
-            let pattern = dropped.and_then(|id| model.patterns.iter().find(|p| p.id == id));
+            let pattern = dropped.and_then(|id| model.pattern(id));
             if let (Some(at), Some(p)) = (inside, pattern) {
                 let (row, start) = (geo.row(at.y), floor(geo.beat(at.x), step));
                 if model.fits(&[], row, start, p.length) {

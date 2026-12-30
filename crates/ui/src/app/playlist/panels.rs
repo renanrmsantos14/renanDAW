@@ -30,9 +30,7 @@ fn chip(ui: &Ui, at: Rect, name: &str, on: bool) -> (egui::Response, Color32) {
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
     let el = element::BUTTON.attribute("kind", "window").response(&response).attr(element::Checked, on).enter();
     let ink = widgets::hover_face(ui, ui.painter(), at, &el, &response, on, 6.0);
-    if response.has_focus() {
-        ui.painter().rect_stroke(at, 6.0, Stroke::new(2.0, element::accent_ink()), StrokeKind::Inside);
-    }
+    pattern_bar::focus_ring(ui.painter(), at, &response);
     (response, ink)
 }
 
@@ -229,6 +227,15 @@ impl Toolbar<'_> {
         }
     }
 
+    fn snap_menu(&mut self, ui: &mut Ui) {
+        for (snap, name) in Snap::ALL {
+            if menu::item(ui, name, self.state.snap == snap).clicked() {
+                self.state.snap = snap;
+                ui.close();
+            }
+        }
+    }
+
     fn make_unique(&mut self) {
         if let Some((_, clip)) = self.edited {
             self.actions.push(Action::new("pattern.makeUnique", json!({ "clip": clip.clip.0 })));
@@ -254,14 +261,7 @@ impl Toolbar<'_> {
                 face(ui, at);
                 let (response, ink) = chip(ui, at, "Playlist snap", false);
                 words(ui, at, &format!("Snap {}", self.state.snap.name()), ink);
-                egui::Popup::menu(&response).show(|ui| {
-                    for (snap, name) in Snap::ALL {
-                        if menu::item(ui, name, self.state.snap == snap).clicked() {
-                            self.state.snap = snap;
-                            ui.close();
-                        }
-                    }
-                });
+                egui::Popup::menu(&response).show(|ui| self.snap_menu(ui));
             }
             Item::Zoom(closer) => {
                 let (name, sign) = if closer { ("Zoom in", "+") } else { ("Zoom out", "−") };
@@ -303,12 +303,7 @@ impl Toolbar<'_> {
                 }
                 Item::Snap => {
                     menu::heading(ui, "Snap");
-                    for (snap, name) in Snap::ALL {
-                        if menu::item(ui, name, self.state.snap == snap).clicked() {
-                            self.state.snap = snap;
-                            ui.close();
-                        }
-                    }
+                    self.snap_menu(ui);
                 }
                 Item::Zoom(closer) => {
                     let name = if closer { "Zoom in" } else { "Zoom out" };
@@ -341,7 +336,7 @@ impl Toolbar<'_> {
         bar.set_clip_rect(room);
         let ui = &mut bar;
         // The chosen tool wears the chosen pattern's color.
-        let fill = self.current.and_then(|id| self.model.patterns.iter().find(|p| p.id == id)).map(|p| p.fill);
+        let fill = self.current.and_then(|id| self.model.pattern(id)).map(|p| p.fill);
         let items = self.items(ui);
         let widths: Vec<f32> = items.iter().map(|item| item.1).collect();
         let count = shown(&widths, room.width());

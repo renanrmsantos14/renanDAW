@@ -313,9 +313,7 @@ fn check_places(p: &Project, places: &[(usize, f64, f64)], skip: &HashSet<ClipId
         if row > 63 {
             return Err("row must be 0 to 63".into());
         }
-        if !(0.0..=MAX_START_BEAT).contains(&start) {
-            return Err(format!("start must be between 0 and {MAX_START_BEAT}, got {start}").into());
-        }
+        check_start(start)?;
         let taken = row_clips(p, row).iter().any(|c| !skip.contains(&c.id) && meet(c.start, c.length, start, length));
         let others = places.get(..at).unwrap_or_default();
         if taken || others.iter().any(|&(r, s, l)| r == row && meet(s, l, start, length)) {
@@ -354,7 +352,7 @@ fn move_many(session: &mut Session, params: &Value) -> Result<Value, CommandErro
     let args = Args::new(params);
     let beats = args.f64("beats")?;
     let rows = args.value("rows").and_then(Value::as_i64).ok_or("rows must be a whole number")?;
-    let copy = args.value("copy").map(|_| args.bool("copy")).transpose()?.unwrap_or(false);
+    let copy = args.flag("copy")?;
     let p = &mut session.project;
     let found = rows_of(p, params)?;
     let mut places = Vec::with_capacity(found.len());
@@ -389,7 +387,7 @@ fn slip(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
     let p = &mut session.project;
     let (lane, index) = placed(p, params)?;
     let clip = p.arrangement.lanes.get(lane).and_then(|l| l.clips.get(index)).ok_or("the clip is missing")?;
-    let length = p.contents.iter().find(|c| c.id == clip.content).map(|c| c.length).ok_or("the pattern is missing")?;
+    let length = p.content(clip.content).map(|c| c.length).ok_or("the pattern is missing")?;
     if !(offset >= 0.0 && offset < length) {
         return Err(format!("offset must be from 0 to less than the pattern's {length} beats, got {offset}").into());
     }
@@ -408,10 +406,15 @@ fn next_name(p: &Project) -> String {
 /// Where a pattern lands, from `start`.
 fn start_beat(args: &Args) -> Result<f64, CommandError> {
     let start = args.f64("start")?;
+    check_start(start)?;
+    Ok(start)
+}
+
+fn check_start(start: f64) -> Result<(), CommandError> {
     if !(0.0..=MAX_START_BEAT).contains(&start) {
         return Err(format!("start must be between 0 and {MAX_START_BEAT}, got {start}").into());
     }
-    Ok(start)
+    Ok(())
 }
 
 /// Refuses a place that a clip of the row, other than `skip`, already covers.
