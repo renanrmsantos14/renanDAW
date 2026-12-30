@@ -21,7 +21,7 @@ Mixer**, e feita para uma IA operar junto com você.
 ## Baixar
 
 Abra a última execução verde em **Actions** e pegue `renandaw-windows-x86_64` ou
-`renandaw-linux-x86_64` em *Artifacts*. Android ainda não tem versão.
+`renandaw-linux-x86_64` em *Artifacts*.
 
 ## Compilar
 

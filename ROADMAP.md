@@ -4,7 +4,7 @@ renanDAW's own order:
 
 1. The Mixer view and the AI's confirmations, proven in the running app.
 2. Fast CI with Windows and Linux packages on every change.
-3. The scope of an Android version. VST and CLAP plug-ins do not run there.
+3. Windows and Linux only. A phone version is out of scope.
 
 What follows is the roadmap the project had when it was taken from the Suhina DAW. Issue numbers in
 it, and in the other documents, are that project's.
