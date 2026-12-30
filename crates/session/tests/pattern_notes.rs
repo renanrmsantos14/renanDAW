@@ -223,6 +223,20 @@ fn a_patterns_length_is_set_and_its_notes_are_kept() {
     assert_eq!(steps(&mut s), json!(64.0));
 }
 
+#[test]
+fn a_drag_of_the_length_leaves_a_trimmed_place_as_it_was() {
+    let (mut s, _, p) = one_pattern();
+    run(&mut s, "pattern.place", json!({ "pattern": p, "start": 0 })).unwrap();
+    let row = s.project().arrangement.lanes.iter().find(|l| l.track.is_none()).unwrap();
+    let place = row.clips[0].id.0;
+    run(&mut s, "clip.setLength", json!({ "clip": place, "length": 2 })).unwrap();
+    // Down past the place's own length and back up.
+    for steps in [12, 8, 12, 16] {
+        run(&mut s, "pattern.setLength", json!({ "pattern": p, "steps": steps, "gesture": "drag" })).unwrap();
+    }
+    assert_eq!(spans(&s), [(0.0, 2.0)]);
+}
+
 /// The (start, length) of every clip on the first pattern row.
 fn spans(s: &Session) -> Vec<(f64, f64)> {
     let row = s.project().arrangement.lanes.iter().find(|l| l.track.is_none()).unwrap();

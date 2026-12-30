@@ -50,13 +50,20 @@ pub(super) static COMMANDS: &[CommandSpec] = &[
         run: rename,
         policy: Policy::UNHEARD,
     },
-    spec(
-        "pattern.setLength",
-        "Set how long a pattern is, in sixteenths, for all its channels. Notes past a shorter end are kept, as clip.setLength keeps them, and a longer length brings them back. A place that plays the whole pattern follows the new length, growing no further than the next pattern on its row; a place trimmed or stretched by hand keeps its length",
-        &[PATTERN, param("steps", ParamType::Integer, "how many sixteenths long, 1 … 256")],
-        CommandKind::EDIT,
-        set_length,
-    ),
+    CommandSpec {
+        id: "pattern.setLength",
+        label: "Set how long a pattern is, in sixteenths, for all its channels. Notes past a shorter end are kept, as clip.setLength keeps them, and a longer length brings them back. A place that plays the whole pattern follows the new length, growing no further than the next pattern on its row; a place trimmed or stretched by hand keeps its length",
+        params: &[
+            PATTERN,
+            param("steps", ParamType::Integer, "how many sixteenths long, 1 … 256"),
+            crate::commands::GESTURE,
+        ],
+        kind: CommandKind::EDIT,
+        run: set_length,
+        // Each length of a drag is set on the places as they were before it: one passed on the way
+        // may equal a trimmed place's, which would follow the pattern from there on.
+        policy: Policy::replacing(&["steps"]),
+    },
     spec(
         "pattern.setStep",
         "Switch one step of one channel on or off",
