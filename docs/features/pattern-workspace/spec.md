@@ -20,7 +20,7 @@ Comportamento completo: [`docs/spec/ui-pattern-workspace.md`](../../spec/ui-patt
 |---|---|---|---|
 | C1 | Abrir projeto novo → Playlist ocupa a área; F6, F7 e F9 abrem as outras por cima | pendente | — |
 | C2 | Mover, redimensionar e fechar janelas, reabrir o app → tudo volta onde estava; Ctrl+Shift+H restaura | pendente | — |
-| C3 | Trocar Pattern/Song (L) → toca só o pattern escolhido em loop, ou a Playlist | pendente | — |
+| C3 | Trocar Pattern/Song (L) → toca só o pattern escolhido em loop, ou a Playlist | em andamento | motor e comando com teste; falta a tela |
 | C4 | F4, F2, + e − → cria, renomeia e troca o pattern, sem abrir menu | pendente | — |
 | C14 | Criar pattern com F4 e abrir com F7, sem colocar na Playlist → desenha e ouve as notas | pendente | — |
 | C5 | Clicar passos no Channel Rack → esquerdo liga, direito desliga, arrastar pinta | pendente | — |

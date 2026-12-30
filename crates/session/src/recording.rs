@@ -1183,6 +1183,9 @@ pub(crate) fn record_sample(session: &mut Session, params: &Value) -> Result<Val
 pub(crate) fn record_arrangement(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
     session.player_mut()?;
     let on = Args::new(params).bool("on")?;
+    if on && session.playing_pattern().is_some() {
+        return Err("Pattern mode plays a pattern, not the Playlist; turn it off to record into the Playlist".into());
+    }
     let clock = session.clock().ok_or("no audio engine is attached; open the project in the app or with --audio")?;
     if !on {
         let mut ended = 0;

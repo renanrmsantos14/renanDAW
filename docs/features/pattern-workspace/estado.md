@@ -13,14 +13,14 @@ last_verified: 2026-12-29
 - Fora do escopo: comandos da IA que já existem, confirmação "Allow this action?", workflows, scripts de pacote, Cargo.lock, Launcher e Arrangement
 - Nível: 2 (várias telas)
 - Etapa: 5 de 7 Construir
-- Próximo passo: tarefas 2, 3 e 5 · comigo
+- Próximo passo: tarefas 2 e 5 · comigo
 - Branch e PR: `claude/patterns-workspace` (construção) · plano em [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3)
 - Protótipo: [`prototipo.html`](prototipo.html)
 - Conceito: mesmo mapa, outra pintura · o pattern é a peça central: escolhe, desenha, espalha, mixa
 - Direção: produtor no notebook ou monitor, à noite; cor contida, vinda do conteúdo; densidade alta; assinatura: o pattern com a mesma cor nas quatro janelas
 - Go: 30/12/2026 00:12 por Renan
 - PROD: não se aplica
-- Atualizado: 30/12/2026 00:52
+- Atualizado: 30/12/2026 00:57
 
 ## Decisões
 
@@ -38,7 +38,7 @@ last_verified: 2026-12-29
 |---|---|---|---|---|---|
 | 1 | PR Patterns: emenda da ADR 0009 e brief; tema novo | — | C11, C12 | Opus | tema no app, print; testes de tema e Configurações passam |
 | 2 | PR Patterns: janelas soltas e atalhos (tela: design-ui) | 1 | C1, C2 | Opus | — |
-| 3 | PR Patterns: tocar só o pattern (motor e `transport.setPatternMode`) | — | C3, C13 | Opus | — |
+| 3 | PR Patterns: tocar só o pattern (motor e `transport.setPatternMode`) | — | C3, C13 | Opus | testes novos em `pattern_mode.rs` (sessão) e `pattern_mode` (motor) passam; falta o botão na tela (tarefa 5) |
 | 4 | PR Patterns: `pattern.rename`, `pattern.setLength`, `note.*` por pattern | — | C4, C13, C14 | Sonnet | `cargo test -p renandaw-session` passa, com testes novos em `pattern_notes.rs` |
 | 5 | PR Patterns: seletor, Pattern/Song e Channel Rack (tela: design-ui) | 2, 3, 4 | C3, C4, C5 | Sonnet | — |
 | 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | — |

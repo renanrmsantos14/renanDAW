@@ -252,6 +252,18 @@ fn a_committed_take_on_a_moved_track_is_not_taken_for_another_tracks_playback() 
 }
 
 #[test]
+fn pattern_mode_waits_until_the_playlist_is_recorded() {
+    let mut rig = rig(project());
+    let made = rig.run("pattern.create", json!({ "tracks": [1] })).unwrap();
+    let on = json!({ "on": true, "pattern": made["pattern"] });
+    rig.run("track.setArm", json!({ "track": 1, "armed": true })).unwrap();
+    rig.run("transport.record", json!({ "on": true })).unwrap();
+    let error = rig.run("transport.setPatternMode", on).unwrap_err();
+    assert!(error.contains("being recorded"), "{error}");
+    assert!(rig.session.records_arrangement() && rig.session.playing_pattern().is_none());
+}
+
+#[test]
 fn the_arrangement_records_after_the_count_in() {
     let mut rig = rig(project());
     rig.session.set_new_clips_take_track_color(false);

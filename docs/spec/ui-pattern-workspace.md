@@ -100,6 +100,29 @@ pattern keeps the notes past its end, as `clip.setLength` does. A place that pla
 follows its new length, growing no further than the next pattern on its row; a place trimmed or
 stretched by hand keeps its own.
 
+### Pattern mode
+
+`transport.setPatternMode` takes `on` and, to turn it on, `pattern` (an id from `pattern.list`; the
+pattern may be on no row). It is what the transport plays, not part of the project: no undo step,
+no unsaved change, nothing in the file.
+
+- The pattern plays from its start and repeats at its own length, on all its tracks, through their
+  devices and the mixer. The Playlist and the other patterns are silent. Launching a clip still
+  works, and is heard in place of the pattern on that clip's track.
+- What belongs to a place in the song does not apply: tempo and time-signature changes and the
+  Playlist's automation. The pattern plays at the project's tempo, with each control at its value.
+- Turning it on or off neither starts nor stops the transport. On, the playhead goes to the
+  pattern's start; off, to the play start marker the Song had. Turning on for another pattern
+  switches to it.
+- Edits of the pattern are heard while it plays. When an undo takes the pattern away, or another
+  open project becomes the active one, the transport is back on the Song.
+- `launcher.state` says which with `pattern_mode` and `pattern`. `beat`, `position` and
+  `start_beat` are then inside the pattern, from 0 to its length.
+- Exports and offline renders are always the Song. The Playlist cannot be recorded in this mode,
+  nor the mode turned on while it is recorded.
+- A track frozen with a plug-in on it is silent in this mode: its plug-ins rest, and the frozen
+  sound is the Song's.
+
 ## Not planned here
 
 Audio and automation clips on the Playlist, a wet knob for plug-ins without a mix parameter,

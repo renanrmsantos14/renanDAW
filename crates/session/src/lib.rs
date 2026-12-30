@@ -117,7 +117,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use renandaw_engine::Quantization;
-use renandaw_model::{Project, TrackId};
+use renandaw_model::{ContentId, Project, TrackId};
 
 pub use ara::ClipNotes;
 pub use audio::{AudioSystem, InputChoice, LiveOutput, OutputChoice, OutputInfo, audio_commands};
@@ -1181,8 +1181,9 @@ impl Session {
         // another rate has them read again, and the engine gets the new reads.
         self.sync_device_files();
         self.freezes.resend();
-        if self.device_files.changed || self.freezes.changed() {
-            // The engine's first graph holds the earlier reads, and no frozen track's sound:
+        if self.device_files.changed || self.freezes.changed() || self.live.pattern.is_some() {
+            // The engine's first graph holds the earlier reads, no frozen track's sound and the
+            // Song, not the pattern Pattern mode plays:
             // build and send it again, and retry like any edit the engine could not take.
             let sent = self.follow_player(None);
             self.sync.behind = sent.as_ref().is_err_and(|lag| lag.transient);
@@ -1200,6 +1201,7 @@ impl Session {
         let _ = player.set_clicks(std::sync::Arc::clone(&self.live.clicks));
         let _ = player.send(renandaw_engine::LaunchCommand::SetClickRoute(self.live.click_route));
         let _ = player.send(renandaw_engine::LaunchCommand::SetImplicitTones(self.live.implicit_tones));
+        player.set_pattern(self.live.pattern);
     }
 
     /// Synchronizes recording and monitoring targets after a new player, arm, edit or undo.
@@ -1439,6 +1441,11 @@ impl Session {
 
     /// Parks a project's renderer while handing its open device to the caller.
     pub(crate) fn suspend_output(&mut self) -> Result<Option<Player>, CommandError> {
+        // Back in front, the project plays its Song: `resume_output` sends the graph.
+        self.live.pattern = None;
+        if let Some(player) = self.sync.player.as_mut() {
+            player.set_pattern(None);
+        }
         if self.sync.player.is_none() {
             return Ok(None);
         }
@@ -2769,6 +2776,7 @@ impl Session {
         self.sync_device_files();
         self.drop_stale_freezes();
         self.follow_freezes();
+        self.leave_missing_pattern();
         let Some(player) = self.sync.player.as_mut() else { return Ok(()) };
         if self.audio.changed {
             player.set_audio(std::sync::Arc::new(self.audio.pool.clone()));
@@ -2796,6 +2804,51 @@ impl Session {
             transient: matches!(e, renandaw_engine::ControlError::Full(_) | renandaw_engine::ControlError::StretchBusy),
             error: CommandError::new(format!("the edit was made, but the playing engine could not follow it: {e}")),
         })
+    }
+
+    /// The pattern the transport plays in place of the Playlist (Pattern mode), `None` while it
+    /// plays the Song. The positions the engine reports are inside that pattern then.
+    pub fn playing_pattern(&self) -> Option<ContentId> {
+        self.live.pattern.filter(|id| self.project.content(*id).is_some_and(|c| c.is_pattern()))
+    }
+
+    /// Turns Pattern mode on for `pattern`, or off (`None`): playback state, so the project, its
+    /// undo steps and whether it is saved stay as they are. Needs an engine to play it.
+    pub(crate) fn set_playing_pattern(&mut self, pattern: Option<ContentId>) -> Result<(), CommandError> {
+        let before = self.live.pattern;
+        let player = self.player_mut()?;
+        player.set_pattern(pattern);
+        if pattern.is_some() {
+            // A launched clip is heard in place of what its track plays, the pattern too.
+            if let Err(error) = player.send(renandaw_engine::LaunchCommand::BackToArrangement) {
+                player.set_pattern(before);
+                return Err(error);
+            }
+        }
+        self.live.pattern = pattern;
+        match self.follow_player(None) {
+            Ok(()) => self.sync.behind = false,
+            // The busy engine takes it on a later frame, as it does an edit.
+            Err(lag) if lag.transient => self.sync.behind = true,
+            Err(lag) => {
+                self.live.pattern = before;
+                if let Some(player) = self.sync.player.as_mut() {
+                    player.set_pattern(before);
+                }
+                return Err(lag.error);
+            }
+        }
+        Ok(())
+    }
+
+    /// Goes back to the Song when an edit or an undo took the pattern of Pattern mode away.
+    fn leave_missing_pattern(&mut self) {
+        if self.live.pattern.is_some() && self.playing_pattern().is_none() {
+            self.live.pattern = None;
+            if let Some(player) = self.sync.player.as_mut() {
+                player.set_pattern(None);
+            }
+        }
     }
 
     fn push_undo(&mut self, before: Project) {

@@ -734,6 +734,10 @@ From Live Sets we authored ourselves in Live 12.4 ([format spec](docs/spec/als-f
   there (`clip.moveSlot`); Ctrl+drag copies.
 - A clip is renamed from its right-click menu, a slot's or an arrangement clip's: the name field
   at the menu's top, applied with Enter or **Rename** (`clip.rename`; an empty name clears it).
+- Pattern mode (`transport.setPatternMode`): the transport plays one pattern in a loop at its own
+  length, placed or not, in place of the Playlist, through its tracks and the mixer; exports stay
+  the Song. For agents so far: no control on screen yet
+  ([spec](docs/spec/ui-pattern-workspace.md)).
 - A metronome (`transport.setMetronome`, off by default): a click on every beat while the
   transport runs, higher on the first beat of a bar, following tempo edits and scene tempos.
   Count-in comes with recording.
