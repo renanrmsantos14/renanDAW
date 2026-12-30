@@ -19,7 +19,6 @@ covers:
   - crates/update/src/lib.rs
   - crates/update/src/github.rs
   - crates/update/src/install.rs
-  - .github/workflows/release.yml
 ---
 
 # 0042: Installers

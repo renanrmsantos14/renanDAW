@@ -5572,6 +5572,805 @@ dependencies = [
 ]
 
 [[package]]
+name = "renandaw"
+version = "0.0.1"
+dependencies = [
+ "drag",
+ "eframe",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "raw-window-handle",
+ "renandaw-automation",
+ "renandaw-device-registry",
+ "renandaw-engine",
+ "renandaw-fs",
+ "renandaw-library",
+ "renandaw-mac-open",
+ "renandaw-media",
+ "renandaw-midi",
+ "renandaw-output",
+ "renandaw-plugins",
+ "renandaw-session",
+ "renandaw-theme-package",
+ "renandaw-ui",
+ "renandaw-ui-gpu",
+ "renandaw-update",
+ "rfd",
+ "serde_json",
+ "trash",
+ "window-vibrancy",
+ "winit",
+ "winresource",
+ "zip",
+]
+
+[[package]]
+name = "renandaw-als"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "renandaw-device-dj-eq",
+ "renandaw-device-pitch",
+ "renandaw-device-registry",
+ "renandaw-engine",
+ "renandaw-model",
+ "renandaw-plugins",
+ "roxmltree",
+]
+
+[[package]]
+name = "renandaw-automation"
+version = "0.0.1"
+dependencies = [
+ "base64",
+ "hound",
+ "renandaw-engine",
+ "renandaw-library",
+ "renandaw-media",
+ "renandaw-model",
+ "renandaw-project-file",
+ "renandaw-session",
+ "rmcp",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "renandaw-brand"
+version = "0.0.1"
+dependencies = [
+ "tiny-skia 0.12.0",
+]
+
+[[package]]
+name = "renandaw-cli"
+version = "0.0.1"
+dependencies = [
+ "hound",
+ "renandaw-als",
+ "renandaw-automation",
+ "renandaw-device-api",
+ "renandaw-device-fm-synth",
+ "renandaw-device-registry",
+ "renandaw-engine",
+ "renandaw-library",
+ "renandaw-media",
+ "renandaw-midi",
+ "renandaw-output",
+ "renandaw-plugins",
+ "renandaw-project-file",
+ "renandaw-session",
+ "renandaw-theme-package",
+ "serde_json",
+ "tokio",
+ "winresource",
+]
+
+[[package]]
+name = "renandaw-dawproject"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "renandaw-model",
+ "renandaw-plugins",
+ "roxmltree",
+ "zip",
+]
+
+[[package]]
+name = "renandaw-device-api"
+version = "0.0.1"
+
+[[package]]
+name = "renandaw-device-auto-pan"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-cello"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+ "renandaw-ipc",
+ "renandaw-strings-core",
+ "renandaw-strings-fft",
+]
+
+[[package]]
+name = "renandaw-device-compressor"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-delay"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+ "renandaw-test-support",
+]
+
+[[package]]
+name = "renandaw-device-dj-eq"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-double-bass"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+ "renandaw-ipc",
+ "renandaw-strings-core",
+ "renandaw-strings-fft",
+]
+
+[[package]]
+name = "renandaw-device-eq"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+ "renandaw-dsp",
+ "serde_json",
+]
+
+[[package]]
+name = "renandaw-device-fm-synth"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-instrument"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+ "renandaw-dsp",
+ "renandaw-test-support",
+]
+
+[[package]]
+name = "renandaw-device-lfo"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-limiter"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-multiband"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-nam-amp-modeler"
+version = "0.0.1"
+dependencies = [
+ "nam-rs",
+ "renandaw-device-api",
+ "renandaw-dsp",
+ "renandaw-fs",
+]
+
+[[package]]
+name = "renandaw-device-nam-cab-loader"
+version = "0.0.1"
+dependencies = [
+ "hound",
+ "renandaw-device-api",
+ "renandaw-dsp",
+ "renandaw-fs",
+]
+
+[[package]]
+name = "renandaw-device-overdrive"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-pitch"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+]
+
+[[package]]
+name = "renandaw-device-registry"
+version = "0.0.1"
+dependencies = [
+ "allocation-counter",
+ "hound",
+ "nam-rs",
+ "renandaw-device-api",
+ "renandaw-device-auto-pan",
+ "renandaw-device-cello",
+ "renandaw-device-compressor",
+ "renandaw-device-delay",
+ "renandaw-device-dj-eq",
+ "renandaw-device-double-bass",
+ "renandaw-device-eq",
+ "renandaw-device-fm-synth",
+ "renandaw-device-instrument",
+ "renandaw-device-lfo",
+ "renandaw-device-limiter",
+ "renandaw-device-multiband",
+ "renandaw-device-nam-amp-modeler",
+ "renandaw-device-nam-cab-loader",
+ "renandaw-device-overdrive",
+ "renandaw-device-pitch",
+ "renandaw-device-reverb",
+ "renandaw-device-sampler",
+ "renandaw-device-saturator",
+ "renandaw-device-sdk",
+ "renandaw-device-subtractive",
+ "renandaw-device-utility",
+ "renandaw-device-vinyl-distortion",
+ "renandaw-device-viola",
+ "renandaw-device-violin",
+ "renandaw-dsp",
+ "renandaw-model",
+ "serde_json",
+]
+
+[[package]]
+name = "renandaw-device-reverb"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+ "renandaw-test-support",
+]
+
+[[package]]
+name = "renandaw-device-sampler"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+]
+
+[[package]]
+name = "renandaw-device-saturator"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-sdk"
+version = "0.0.1"
+dependencies = [
+ "allocation-counter",
+ "base64",
+ "image",
+ "renandaw-device-api",
+ "renandaw-dsp",
+ "renandaw-fs",
+ "renandaw-stretch",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "renandaw-device-subtractive"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-utility"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-vinyl-distortion"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-dsp",
+]
+
+[[package]]
+name = "renandaw-device-viola"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+ "renandaw-ipc",
+ "renandaw-strings-core",
+ "renandaw-strings-fft",
+]
+
+[[package]]
+name = "renandaw-device-violin"
+version = "0.0.1"
+dependencies = [
+ "renandaw-device-api",
+ "renandaw-device-sdk",
+ "renandaw-ipc",
+ "renandaw-strings-core",
+ "renandaw-strings-fft",
+]
+
+[[package]]
+name = "renandaw-dsp"
+version = "0.0.1"
+dependencies = [
+ "ebur128",
+ "fft-convolver",
+ "renandaw-test-support",
+ "rustfft",
+]
+
+[[package]]
+name = "renandaw-engine"
+version = "0.0.1"
+dependencies = [
+ "allocation-counter",
+ "renandaw-device-api",
+ "renandaw-device-registry",
+ "renandaw-device-sdk",
+ "renandaw-dsp",
+ "renandaw-ipc",
+ "renandaw-model",
+ "renandaw-realtime",
+ "renandaw-stretch",
+ "renandaw-test-support",
+ "rtrb",
+]
+
+[[package]]
+name = "renandaw-flp"
+version = "0.0.1"
+dependencies = [
+ "renandaw-media",
+ "renandaw-model",
+ "renandaw-plugins",
+ "renandaw-project-file",
+]
+
+[[package]]
+name = "renandaw-fs"
+version = "0.0.1"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "renandaw-instrument-analysis"
+version = "0.0.1"
+dependencies = [
+ "renandaw-dsp",
+ "rustfft",
+]
+
+[[package]]
+name = "renandaw-ipc"
+version = "0.0.1"
+dependencies = [
+ "libc",
+ "memmap2",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "renandaw-library"
+version = "0.0.1"
+dependencies = [
+ "notify-debouncer-full",
+ "renandaw-fs",
+ "renandaw-media",
+ "serde_json",
+]
+
+[[package]]
+name = "renandaw-lua-runner"
+version = "0.0.1"
+dependencies = [
+ "interprocess",
+ "mlua",
+ "renandaw-plugins",
+ "renandaw-session",
+ "serde_json",
+ "sha2 0.11.3",
+]
+
+[[package]]
+name = "renandaw-mac-open"
+version = "0.0.1"
+dependencies = [
+ "block2 0.6.2",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+]
+
+[[package]]
+name = "renandaw-media"
+version = "0.0.1"
+dependencies = [
+ "base64",
+ "flacenc",
+ "hound",
+ "memory-stats",
+ "renandaw-device-compressor",
+ "renandaw-device-limiter",
+ "renandaw-fs",
+ "renandaw-model",
+ "renandaw-mp3",
+ "serde_json",
+ "sha2 0.11.3",
+ "symphonia",
+ "vorbis_rs",
+]
+
+[[package]]
+name = "renandaw-midi"
+version = "0.0.1"
+dependencies = [
+ "midir",
+ "renandaw-device-api",
+ "renandaw-engine",
+ "renandaw-plugins",
+ "renandaw-session",
+]
+
+[[package]]
+name = "renandaw-model"
+version = "0.0.1"
+
+[[package]]
+name = "renandaw-mp3"
+version = "0.0.1"
+dependencies = [
+ "cc",
+ "symphonia",
+]
+
+[[package]]
+name = "renandaw-output"
+version = "0.0.1"
+dependencies = [
+ "cpal",
+ "renandaw-engine",
+ "renandaw-model",
+ "renandaw-plugins",
+ "renandaw-realtime",
+ "renandaw-session",
+ "rtrb",
+ "wasapi",
+]
+
+[[package]]
+name = "renandaw-plugin-host"
+version = "0.0.1"
+dependencies = [
+ "block2 0.6.2",
+ "clack-extensions",
+ "clack-host",
+ "clack-plugin",
+ "faust",
+ "interprocess",
+ "libc",
+ "libloading 0.9.1",
+ "memory-stats",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-audio-toolbox",
+ "objc2-avf-audio",
+ "objc2-core-audio-kit",
+ "objc2-core-audio-types",
+ "objc2-core-foundation",
+ "objc2-foundation 0.3.2",
+ "renandaw-brand",
+ "renandaw-device-api",
+ "renandaw-device-registry",
+ "renandaw-engine",
+ "renandaw-fs",
+ "renandaw-ipc",
+ "renandaw-media",
+ "renandaw-model",
+ "renandaw-plugins",
+ "renandaw-realtime",
+ "renandaw-session",
+ "serde_json",
+ "vst3",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
+ "windows-sys 0.101.0",
+ "winresource",
+ "x11rb 0.14.0",
+]
+
+[[package]]
+name = "renandaw-plugins"
+version = "0.0.1"
+dependencies = [
+ "interprocess",
+ "json5",
+ "md-5",
+ "renandaw-ipc",
+ "ruzstd",
+ "serde_json",
+]
+
+[[package]]
+name = "renandaw-project-file"
+version = "0.0.1"
+dependencies = [
+ "base64",
+ "renandaw-device-api",
+ "renandaw-device-registry",
+ "renandaw-device-sdk",
+ "renandaw-fs",
+ "renandaw-model",
+ "renandaw-test-support",
+ "serde_json",
+]
+
+[[package]]
+name = "renandaw-realtime"
+version = "0.0.1"
+dependencies = [
+ "audio_thread_priority",
+ "rustix 1.1.6",
+ "thread-priority",
+ "zbus",
+]
+
+[[package]]
+name = "renandaw-separation"
+version = "0.0.1"
+dependencies = [
+ "renandaw-test-support",
+]
+
+[[package]]
+name = "renandaw-session"
+version = "0.0.1"
+dependencies = [
+ "hound",
+ "interprocess",
+ "jiff",
+ "objc2-foundation 0.3.2",
+ "renandaw-als",
+ "renandaw-dawproject",
+ "renandaw-device-api",
+ "renandaw-device-fm-synth",
+ "renandaw-device-registry",
+ "renandaw-device-sdk",
+ "renandaw-dsp",
+ "renandaw-engine",
+ "renandaw-flp",
+ "renandaw-fs",
+ "renandaw-instrument-analysis",
+ "renandaw-library",
+ "renandaw-media",
+ "renandaw-model",
+ "renandaw-mp3",
+ "renandaw-plugins",
+ "renandaw-project-file",
+ "renandaw-soundmap",
+ "renandaw-stretch",
+ "renandaw-test-support",
+ "rtrb",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "trash",
+ "zip",
+]
+
+[[package]]
+name = "renandaw-soundmap"
+version = "0.0.1"
+dependencies = [
+ "bhtsne",
+ "hound",
+ "rayon",
+ "realfft",
+ "renandaw-dsp",
+ "renandaw-fs",
+ "renandaw-media",
+]
+
+[[package]]
+name = "renandaw-stretch"
+version = "0.0.1"
+dependencies = [
+ "hound",
+ "rustfft",
+]
+
+[[package]]
+name = "renandaw-strings-core"
+version = "0.0.1"
+dependencies = [
+ "renandaw-dsp",
+ "renandaw-ipc",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "renandaw-strings-fft"
+version = "0.0.1"
+dependencies = [
+ "realfft",
+ "renandaw-strings-core",
+ "synth",
+]
+
+[[package]]
+name = "renandaw-style"
+version = "0.0.1"
+dependencies = [
+ "cssparser",
+ "taffy",
+]
+
+[[package]]
+name = "renandaw-test-support"
+version = "0.0.1"
+dependencies = [
+ "hound",
+ "renandaw-model",
+]
+
+[[package]]
+name = "renandaw-theme-package"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "renandaw-style",
+ "roxmltree",
+ "serde_json",
+ "sha2 0.11.3",
+ "zip",
+]
+
+[[package]]
+name = "renandaw-theme-render"
+version = "0.0.1"
+dependencies = [
+ "ab_glyph",
+ "egui",
+ "egui-wgpu",
+ "egui_kittest",
+ "epaint_default_fonts",
+ "image",
+ "renandaw-device-api",
+ "renandaw-device-registry",
+ "renandaw-library",
+ "renandaw-model",
+ "renandaw-plugins",
+ "renandaw-session",
+ "renandaw-test-support",
+ "renandaw-theme-package",
+ "renandaw-ui",
+ "renandaw-ui-gpu",
+ "serde_json",
+]
+
+[[package]]
+name = "renandaw-ui"
+version = "0.0.1"
+dependencies = [
+ "base64",
+ "egui",
+ "egui_kittest",
+ "hound",
+ "image",
+ "memory-stats",
+ "renandaw-brand",
+ "renandaw-device-api",
+ "renandaw-device-compressor",
+ "renandaw-device-eq",
+ "renandaw-device-registry",
+ "renandaw-device-sdk",
+ "renandaw-dsp",
+ "renandaw-engine",
+ "renandaw-library",
+ "renandaw-media",
+ "renandaw-output",
+ "renandaw-plugins",
+ "renandaw-session",
+ "renandaw-soundmap",
+ "renandaw-style",
+ "renandaw-test-support",
+ "renandaw-theme-package",
+ "renandaw-update",
+ "resvg",
+ "rustfft",
+ "serde_json",
+ "sysinfo",
+]
+
+[[package]]
+name = "renandaw-ui-gpu"
+version = "0.0.1"
+dependencies = [
+ "egui",
+ "egui-wgpu",
+ "renandaw-plugins",
+ "renandaw-session",
+ "renandaw-ui",
+]
+
+[[package]]
+name = "renandaw-update"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "semver",
+ "serde_json",
+ "sha2 0.11.3",
+ "tar",
+ "zip",
+]
+
+[[package]]
 name = "renderdoc-sys"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6258,805 +7057,6 @@ name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
-
-[[package]]
-name = "renandaw"
-version = "0.0.1"
-dependencies = [
- "drag",
- "eframe",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "objc2-quartz-core 0.3.2",
- "raw-window-handle",
- "rfd",
- "serde_json",
- "renandaw-automation",
- "renandaw-device-registry",
- "renandaw-engine",
- "renandaw-fs",
- "renandaw-library",
- "renandaw-mac-open",
- "renandaw-media",
- "renandaw-midi",
- "renandaw-output",
- "renandaw-plugins",
- "renandaw-session",
- "renandaw-theme-package",
- "renandaw-ui",
- "renandaw-ui-gpu",
- "renandaw-update",
- "trash",
- "window-vibrancy",
- "winit",
- "winresource",
- "zip",
-]
-
-[[package]]
-name = "renandaw-als"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "roxmltree",
- "renandaw-device-dj-eq",
- "renandaw-device-pitch",
- "renandaw-device-registry",
- "renandaw-engine",
- "renandaw-model",
- "renandaw-plugins",
-]
-
-[[package]]
-name = "renandaw-automation"
-version = "0.0.1"
-dependencies = [
- "base64",
- "hound",
- "rmcp",
- "schemars",
- "serde",
- "serde_json",
- "renandaw-engine",
- "renandaw-library",
- "renandaw-media",
- "renandaw-model",
- "renandaw-project-file",
- "renandaw-session",
- "tokio",
-]
-
-[[package]]
-name = "renandaw-brand"
-version = "0.0.1"
-dependencies = [
- "tiny-skia 0.12.0",
-]
-
-[[package]]
-name = "renandaw-cli"
-version = "0.0.1"
-dependencies = [
- "hound",
- "serde_json",
- "renandaw-als",
- "renandaw-automation",
- "renandaw-device-api",
- "renandaw-device-fm-synth",
- "renandaw-device-registry",
- "renandaw-engine",
- "renandaw-library",
- "renandaw-media",
- "renandaw-midi",
- "renandaw-output",
- "renandaw-plugins",
- "renandaw-project-file",
- "renandaw-session",
- "renandaw-theme-package",
- "tokio",
- "winresource",
-]
-
-[[package]]
-name = "renandawproject"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "roxmltree",
- "renandaw-model",
- "renandaw-plugins",
- "zip",
-]
-
-[[package]]
-name = "renandaw-device-api"
-version = "0.0.1"
-
-[[package]]
-name = "renandaw-device-auto-pan"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-cello"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-device-sdk",
- "renandaw-ipc",
- "renandaw-strings-core",
- "renandaw-strings-fft",
-]
-
-[[package]]
-name = "renandaw-device-compressor"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-device-sdk",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-delay"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
- "renandaw-test-support",
-]
-
-[[package]]
-name = "renandaw-device-dj-eq"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-double-bass"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-device-sdk",
- "renandaw-ipc",
- "renandaw-strings-core",
- "renandaw-strings-fft",
-]
-
-[[package]]
-name = "renandaw-device-eq"
-version = "0.0.1"
-dependencies = [
- "serde_json",
- "renandaw-device-api",
- "renandaw-device-sdk",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-fm-synth"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-instrument"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-device-sdk",
- "renandaw-dsp",
- "renandaw-test-support",
-]
-
-[[package]]
-name = "renandaw-device-lfo"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-limiter"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-multiband"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-nam-amp-modeler"
-version = "0.0.1"
-dependencies = [
- "nam-rs",
- "renandaw-device-api",
- "renandaw-dsp",
- "renandaw-fs",
-]
-
-[[package]]
-name = "renandaw-device-nam-cab-loader"
-version = "0.0.1"
-dependencies = [
- "hound",
- "renandaw-device-api",
- "renandaw-dsp",
- "renandaw-fs",
-]
-
-[[package]]
-name = "renandaw-device-overdrive"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-pitch"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
-]
-
-[[package]]
-name = "renandaw-device-registry"
-version = "0.0.1"
-dependencies = [
- "allocation-counter",
- "hound",
- "nam-rs",
- "serde_json",
- "renandaw-device-api",
- "renandaw-device-auto-pan",
- "renandaw-device-cello",
- "renandaw-device-compressor",
- "renandaw-device-delay",
- "renandaw-device-dj-eq",
- "renandaw-device-double-bass",
- "renandaw-device-eq",
- "renandaw-device-fm-synth",
- "renandaw-device-instrument",
- "renandaw-device-lfo",
- "renandaw-device-limiter",
- "renandaw-device-multiband",
- "renandaw-device-nam-amp-modeler",
- "renandaw-device-nam-cab-loader",
- "renandaw-device-overdrive",
- "renandaw-device-pitch",
- "renandaw-device-reverb",
- "renandaw-device-sampler",
- "renandaw-device-saturator",
- "renandaw-device-sdk",
- "renandaw-device-subtractive",
- "renandaw-device-utility",
- "renandaw-device-vinyl-distortion",
- "renandaw-device-viola",
- "renandaw-device-violin",
- "renandaw-dsp",
- "renandaw-model",
-]
-
-[[package]]
-name = "renandaw-device-reverb"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
- "renandaw-test-support",
-]
-
-[[package]]
-name = "renandaw-device-sampler"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-device-sdk",
-]
-
-[[package]]
-name = "renandaw-device-saturator"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-sdk"
-version = "0.0.1"
-dependencies = [
- "allocation-counter",
- "base64",
- "image",
- "serde",
- "serde_json",
- "renandaw-device-api",
- "renandaw-dsp",
- "renandaw-fs",
- "renandaw-stretch",
-]
-
-[[package]]
-name = "renandaw-device-subtractive"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-device-sdk",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-utility"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-vinyl-distortion"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-device-viola"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-device-sdk",
- "renandaw-ipc",
- "renandaw-strings-core",
- "renandaw-strings-fft",
-]
-
-[[package]]
-name = "renandaw-device-violin"
-version = "0.0.1"
-dependencies = [
- "renandaw-device-api",
- "renandaw-device-sdk",
- "renandaw-ipc",
- "renandaw-strings-core",
- "renandaw-strings-fft",
-]
-
-[[package]]
-name = "renandaw-dsp"
-version = "0.0.1"
-dependencies = [
- "ebur128",
- "fft-convolver",
- "rustfft",
- "renandaw-test-support",
-]
-
-[[package]]
-name = "renandaw-engine"
-version = "0.0.1"
-dependencies = [
- "allocation-counter",
- "rtrb",
- "renandaw-device-api",
- "renandaw-device-registry",
- "renandaw-device-sdk",
- "renandaw-dsp",
- "renandaw-ipc",
- "renandaw-model",
- "renandaw-realtime",
- "renandaw-stretch",
- "renandaw-test-support",
-]
-
-[[package]]
-name = "renandaw-flp"
-version = "0.0.1"
-dependencies = [
- "renandaw-media",
- "renandaw-model",
- "renandaw-plugins",
- "renandaw-project-file",
-]
-
-[[package]]
-name = "renandaw-fs"
-version = "0.0.1"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "renandaw-instrument-analysis"
-version = "0.0.1"
-dependencies = [
- "rustfft",
- "renandaw-dsp",
-]
-
-[[package]]
-name = "renandaw-ipc"
-version = "0.0.1"
-dependencies = [
- "libc",
- "memmap2",
- "windows-sys 0.101.0",
-]
-
-[[package]]
-name = "renandaw-library"
-version = "0.0.1"
-dependencies = [
- "notify-debouncer-full",
- "serde_json",
- "renandaw-fs",
- "renandaw-media",
-]
-
-[[package]]
-name = "renandaw-lua-runner"
-version = "0.0.1"
-dependencies = [
- "interprocess",
- "mlua",
- "serde_json",
- "sha2 0.11.3",
- "renandaw-plugins",
- "renandaw-session",
-]
-
-[[package]]
-name = "renandaw-mac-open"
-version = "0.0.1"
-dependencies = [
- "block2 0.6.2",
- "objc2 0.6.5",
- "objc2-foundation 0.3.2",
-]
-
-[[package]]
-name = "renandaw-media"
-version = "0.0.1"
-dependencies = [
- "base64",
- "flacenc",
- "hound",
- "memory-stats",
- "serde_json",
- "sha2 0.11.3",
- "renandaw-device-compressor",
- "renandaw-device-limiter",
- "renandaw-fs",
- "renandaw-model",
- "renandaw-mp3",
- "symphonia",
- "vorbis_rs",
-]
-
-[[package]]
-name = "renandaw-midi"
-version = "0.0.1"
-dependencies = [
- "midir",
- "renandaw-device-api",
- "renandaw-engine",
- "renandaw-plugins",
- "renandaw-session",
-]
-
-[[package]]
-name = "renandaw-model"
-version = "0.0.1"
-
-[[package]]
-name = "renandaw-mp3"
-version = "0.0.1"
-dependencies = [
- "cc",
- "symphonia",
-]
-
-[[package]]
-name = "renandaw-output"
-version = "0.0.1"
-dependencies = [
- "cpal",
- "rtrb",
- "renandaw-engine",
- "renandaw-model",
- "renandaw-plugins",
- "renandaw-realtime",
- "renandaw-session",
- "wasapi",
-]
-
-[[package]]
-name = "renandaw-plugin-host"
-version = "0.0.1"
-dependencies = [
- "block2 0.6.2",
- "clack-extensions",
- "clack-host",
- "clack-plugin",
- "faust",
- "interprocess",
- "libc",
- "libloading 0.9.1",
- "memory-stats",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-audio-toolbox",
- "objc2-avf-audio",
- "objc2-core-audio-kit",
- "objc2-core-audio-types",
- "objc2-core-foundation",
- "objc2-foundation 0.3.2",
- "serde_json",
- "renandaw-brand",
- "renandaw-device-api",
- "renandaw-device-registry",
- "renandaw-engine",
- "renandaw-fs",
- "renandaw-ipc",
- "renandaw-media",
- "renandaw-model",
- "renandaw-plugins",
- "renandaw-realtime",
- "renandaw-session",
- "vst3",
- "windows 0.62.2",
- "windows-core 0.62.2",
- "windows-sys 0.101.0",
- "winresource",
- "x11rb 0.14.0",
-]
-
-[[package]]
-name = "renandaw-plugins"
-version = "0.0.1"
-dependencies = [
- "interprocess",
- "json5",
- "md-5",
- "ruzstd",
- "serde_json",
- "renandaw-ipc",
-]
-
-[[package]]
-name = "renandaw-project-file"
-version = "0.0.1"
-dependencies = [
- "base64",
- "serde_json",
- "renandaw-device-api",
- "renandaw-device-registry",
- "renandaw-device-sdk",
- "renandaw-fs",
- "renandaw-model",
- "renandaw-test-support",
-]
-
-[[package]]
-name = "renandaw-realtime"
-version = "0.0.1"
-dependencies = [
- "audio_thread_priority",
- "rustix 1.1.6",
- "thread-priority",
- "zbus",
-]
-
-[[package]]
-name = "renandaw-separation"
-version = "0.0.1"
-dependencies = [
- "renandaw-test-support",
-]
-
-[[package]]
-name = "renandaw-session"
-version = "0.0.1"
-dependencies = [
- "hound",
- "interprocess",
- "jiff",
- "objc2-foundation 0.3.2",
- "rtrb",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "renandaw-als",
- "renandawproject",
- "renandaw-device-api",
- "renandaw-device-fm-synth",
- "renandaw-device-registry",
- "renandaw-device-sdk",
- "renandaw-dsp",
- "renandaw-engine",
- "renandaw-flp",
- "renandaw-fs",
- "renandaw-instrument-analysis",
- "renandaw-library",
- "renandaw-media",
- "renandaw-model",
- "renandaw-mp3",
- "renandaw-plugins",
- "renandaw-project-file",
- "renandaw-soundmap",
- "renandaw-stretch",
- "renandaw-test-support",
- "trash",
- "zip",
-]
-
-[[package]]
-name = "renandaw-soundmap"
-version = "0.0.1"
-dependencies = [
- "bhtsne",
- "hound",
- "rayon",
- "realfft",
- "renandaw-dsp",
- "renandaw-fs",
- "renandaw-media",
-]
-
-[[package]]
-name = "renandaw-stretch"
-version = "0.0.1"
-dependencies = [
- "hound",
- "rustfft",
-]
-
-[[package]]
-name = "renandaw-strings-core"
-version = "0.0.1"
-dependencies = [
- "serde",
- "serde_json",
- "renandaw-dsp",
- "renandaw-ipc",
-]
-
-[[package]]
-name = "renandaw-strings-fft"
-version = "0.0.1"
-dependencies = [
- "realfft",
- "renandaw-strings-core",
- "synth",
-]
-
-[[package]]
-name = "renandaw-style"
-version = "0.0.1"
-dependencies = [
- "cssparser",
- "taffy",
-]
-
-[[package]]
-name = "renandaw-test-support"
-version = "0.0.1"
-dependencies = [
- "hound",
- "renandaw-model",
-]
-
-[[package]]
-name = "renandaw-theme-package"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "roxmltree",
- "serde_json",
- "sha2 0.11.3",
- "renandaw-style",
- "zip",
-]
-
-[[package]]
-name = "renandaw-theme-render"
-version = "0.0.1"
-dependencies = [
- "ab_glyph",
- "egui",
- "egui-wgpu",
- "egui_kittest",
- "epaint_default_fonts",
- "image",
- "serde_json",
- "renandaw-device-api",
- "renandaw-device-registry",
- "renandaw-library",
- "renandaw-model",
- "renandaw-plugins",
- "renandaw-session",
- "renandaw-test-support",
- "renandaw-theme-package",
- "renandaw-ui",
- "renandaw-ui-gpu",
-]
-
-[[package]]
-name = "renandaw-ui"
-version = "0.0.1"
-dependencies = [
- "base64",
- "egui",
- "egui_kittest",
- "hound",
- "image",
- "memory-stats",
- "resvg",
- "rustfft",
- "serde_json",
- "renandaw-brand",
- "renandaw-device-api",
- "renandaw-device-compressor",
- "renandaw-device-eq",
- "renandaw-device-registry",
- "renandaw-device-sdk",
- "renandaw-dsp",
- "renandaw-engine",
- "renandaw-library",
- "renandaw-media",
- "renandaw-output",
- "renandaw-plugins",
- "renandaw-session",
- "renandaw-soundmap",
- "renandaw-style",
- "renandaw-test-support",
- "renandaw-theme-package",
- "renandaw-update",
- "sysinfo",
-]
-
-[[package]]
-name = "renandaw-ui-gpu"
-version = "0.0.1"
-dependencies = [
- "egui",
- "egui-wgpu",
- "renandaw-plugins",
- "renandaw-session",
- "renandaw-ui",
-]
-
-[[package]]
-name = "renandaw-update"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "semver",
- "serde_json",
- "sha2 0.11.3",
- "tar",
- "zip",
-]
 
 [[package]]
 name = "svgtypes"

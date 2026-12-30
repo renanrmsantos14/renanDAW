@@ -6,9 +6,9 @@
 //! prints what it measured (`cargo test -p renandaw-device-instrument --test bar_experiments --
 //! --nocapture`); the results are recorded in docs/research/instrument-f11-bar-prototype.md.
 
-use std::f64::consts::TAU;
 use renandaw_device_api::{Device, NoteEvent, ProcessContext};
 use renandaw_device_instrument::{Instrument, bars::Profile, param};
+use std::f64::consts::TAU;
 
 const MODELS: [(f64, &str); 2] = [(0.0, "Contact"), (1.0, "Pulse")];
 const PROFILES: [(Profile, f64, &str, u8, u8); 2] =

@@ -3,8 +3,8 @@
 
 #![allow(clippy::unwrap_used)]
 use super::*;
-use std::f64::consts::TAU;
 use renandaw_dsp::modal::model::{ModelMode, ModelRecording};
+use std::f64::consts::TAU;
 
 const RATE: f64 = 48000.0;
 

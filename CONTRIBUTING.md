@@ -23,9 +23,8 @@
   DSP and engine code is tested by rendering offline and comparing against golden files.
   A test module over 150 lines lives in a `<file>_tests.rs` beside its source, not inline;
   `python scripts/inline_tests.py move <file>` moves one, and CI checks it (`--check`).
-- **Documentation and settings help:** a pull request carries them as
-  [`docs/workflow.md`](docs/workflow.md) › What a pull request carries says: the documents that
-  describe what changed, the website help of a setting, and *How to check it* steps.
+- **Documentation:** a pull request updates the documents that describe what changed
+  ([`docs/workflow.md`](docs/workflow.md)).
 - **Style:** `cargo fmt`, and `cargo clippy --all-targets -- -D warnings`. Comments explain *why*.
 - **Names and licence header:** packages are `renandaw-<name>` (`renandaw-device-<name>` for
   devices), and every source file starts with the licence header
@@ -33,31 +32,7 @@
   Crate names, folders and source files has both. CI checks them.
 - **Commits:** small, focused, with a clear subject line, and signed off (see
   [Developer Certificate of Origin](#developer-certificate-of-origin)).
-- **Issues, labels, branches:** [`docs/workflow.md`](docs/workflow.md) › Tasks: the issue types
-  and labels, claiming, branch names, overlapping work.
-- **CodeRabbit:** reviews every pull request that is not a draft against AGENTS.md
-  (`.coderabbit.yaml`) and shows a **CodeRabbit** check beside CI. Its comments are suggestions, not requirements: answer or resolve
-  them, and leave DSP and real-time behaviour to the tests and renders. The check is never red and
-  never required. It reviews the push that opens the pull request (or turns a draft ready), not
-  the pushes after it: each review is one of the author's few free reviews an hour. Comment
-  `@coderabbitai review` to review the latest push. Push nothing while that first review runs:
-  a push supersedes it, its result never reaches the pull request, and no review follows by
-  itself. A review skipped at the limit is not run later either, and asking again at once is
-  refused too: `@coderabbitai rate limit` says when the next review is available.
-- **Codex:** the maintainer requests a review with `@codex review` once the `ci` check has
-  finished on the pull request's latest push; contributors ask the maintainer for one. The
-  reviewer runs no tests or builds and reads the CI results of the push it reviews. Codex follows
-  [AGENTS.md](AGENTS.md#code-review-rules) and
-  [`docs/code-review.md`](docs/code-review.md). Actionable inline threads must be answered or
-  resolved before the pull request can merge; optional suggestions stay in the
-  summary. Hosted review reporting limits are described in the guide.
-- **Asking for a review:** ask a maintainer (**Reviewers** on the pull request). Comments by
-  `renandaw-bot[bot]` are a maintainer's agent's feedback, posted for them; the bot takes no
-  requests, and neither it nor CodeRabbit approves anything: a pull request goes in on a
-  maintainer's `ready to merge` label.
-  Codex and CodeRabbit post through their own apps.
-- **Pull request description:** use the sections of `.github/pull_request_template.md`, all of them;
-  one line is enough where nothing applies.
+- **Branches and pull requests:** [`docs/workflow.md`](docs/workflow.md).
 
 ## Dependencies
 
@@ -120,74 +95,6 @@ a bitstream Vorbis encodes strictly, and it is what every player and transcoder 
 for twenty years; the pure-Rust encoders tried against it then were young and single-maintained
 where a mixdown's bytes go straight to the user's file. When a credible pure-Rust encoder has
 proved itself, the dependency is revisited ([docs/spec/export.md](docs/spec/export.md) › Formats).
-
-## Working on an issue
-
-How to find free work, claim it, name the branch, build on overlapping work and open the pull
-request is in [`docs/workflow.md`](docs/workflow.md) › Tasks, the one copy for people and agents.
-In short: search before opening an issue; claim a feature or a piece of an epic with
-`/claim Plan: … Touches: …` and open a draft pull request within 48 hours; a bug or a small change
-needs no issue and no claim; one pull request per issue, at most three open at a time.
-
-## Trying a pull request
-
-A pull request can be tried without building it: GitHub Actions builds packages of it for
-Windows, macOS and Linux ([`docs/releasing.md` › Test builds](docs/releasing.md#test-builds)) and
-links the downloads from the pull request in a comment, updated with every new build. A maintainer's own pull requests are
-built for Windows on every push, and for all three systems on `/test-build`. A contributor's pull request is built once a maintainer has read the diff and
-commented `/test-build`, or a trusted contributor requests it with `/test-build`; a later push
-takes the label off, and the new commits need a new request. On a pull request from a branch in
-this repository, a maintainer may add the `test-build` label instead; on one from a fork the label
-alone is refused, since the fork's own workflow files decide what its run builds. `/test-build` first reuses a
-running build of that commit or a successful build whose requested packages are still available.
-A verified update that only merges `next` in can reuse the previous build. It starts another
-build only when no suitable build is available. A pull request with merge conflicts against its
-base gets no build at all (GitHub starts no workflow for it): the bot says so, and `/test-build`
-works again once the conflicts are resolved.
-
-## Merging many pull requests
-
-For maintainers. Pull requests are squashed into `next`, one commit each, as soon as their own
-`ci` is green; there is no merge queue, and no one presses *Update branch* (`next`'s CI and the
-nightly catch two pull requests that break each other before `main` moves). To try several pull requests in
-one build before they merge, run Actions › Test build › Run workflow with their numbers
-(`302 303 304`). A push that only merges `next` into a pull request is not built again; its last
-test build stays linked. [`docs/releasing.md` › Merging many pull requests](docs/releasing.md#merging-many-pull-requests)
-says how merging is set up and what runs.
-
-**The `ready to merge` label** does the waiting for you. A maintainer who has read a pull request
-adds it, and [`ready-to-merge.yml`](.github/workflows/ready-to-merge.yml) approves the commit it was
-added on and turns on auto-merge (squash) for that commit: GitHub merges the pull request once
-`ci` is green and every review thread is resolved (CodeRabbit's too), and a red check stops it.
-Adding the label is the maintainer's approval of that exact commit, regardless of the author, and
-pull requests into `next` need no test build: the nightly builds and packages `next` on every
-system before `main` moves. For other base branches, it needs a finished test build of that
-commit: a successful `/test-build` run whose packages are still available, or one of an earlier head the branch has only merged `next` into since. Without
-one the label comes off with a comment asking for `/test-build`; an existing build is reused, so
-asking again starts no second packaging run. A pull request that changes nothing in the binaries (only documentation, scripts or workflows) needs no build, and neither does one that changes only the user interface (`crates/ui`, `crates/ui-gpu`, `crates/style`, `crates/theme-package`, `apps/theme-render`; `/test-build` still builds it). Code-owner approval is still required for
-protected paths. A push by anyone
-but a maintainer takes the label off, so new commits are never merged unread; taking the label off
-by hand stops the merge. Only a maintainer adds it: an agent never adds `ready to merge`, also not
-when asked to finish a pull request.
-
-**Workflows and scripts need the owner's review.** To protect code that runs with the
-repository's secrets, [`.github/CODEOWNERS`](.github/CODEOWNERS) names the repository owner for
-`.github/` and `scripts/`. The main ruleset requires a code owner's
-approval for the protected paths: `ready to merge` alone does not merge such a change, also
-not one from another maintainer. Checked on 2026-11-13 (#1087): #1366, which changed a file that
-then had a code owner, got `ready to merge` from a maintainer who is not the owner, the app's
-approval and auto-merge, and stayed blocked until the owner approved, although the app is
-a bypass actor of the main ruleset.
-
-**The device row's height needs the owner's review.** Every device opens the detail area at one
-height, and the same approval applies to the tests that hold it,
-`crates/ui/tests/window/detail_height.rs`: a change that fails them changes the device's panel, not
-the tests.
-
-**The updater needs the owner's review too.** renanDAW installs and runs what its updater downloads,
-so the same approval applies to `crates/update/`, and a check fails a pull request that changes
-where the updater downloads from
-([`docs/spec/updates.md` › Where builds come from](docs/spec/updates.md#where-builds-come-from)).
 
 ## Clean-room
 
@@ -380,10 +287,7 @@ Signed-off-by: Your Name <you@example.com>
 change or have the right to submit it under the project's licence. For renanDAW this includes
 the clean-room rules above: the change does not come from disassembled, decompiled or leaked
 material, from notes based on such material, or from content of a proprietary product, and no
-agent that wrote it was given such material. CI checks the sign-off on pull requests from forks,
-on the commits that are not on a branch of this repository already (a pull request built on
-another one's branch here does not answer for that branch's commits). GitHub's temporary pull
-request merge refs do not count as repository branches: the fork's own commits still need sign-off.
+agent that wrote it was given such material.
 
 ## Reporting a rights problem
 
@@ -393,13 +297,9 @@ any other work.
 
 ## Effects, instruments and presets
 
-- **A new built-in effect or instrument** follows [ADR 0004](docs/decisions/0004-built-in-devices.md):
-  propose it with the *New effect or instrument* issue form, then open the pull request with the
-  [device template](https://github.com/renanrmsantos14/renanDAW/compare/next...next?template=device.md)
-  (choose your branch on that page).
+- **A new built-in effect or instrument** follows [ADR 0004](docs/decisions/0004-built-in-devices.md).
 - **Presets** for them go in `presets/<device id>/` under CC0 1.0
-  ([ADR 0014](docs/decisions/0014-stock-presets.md)); open the pull request with the
-  [preset template](https://github.com/renanrmsantos14/renanDAW/compare/next...next?template=preset.md).
+  ([ADR 0014](docs/decisions/0014-stock-presets.md)).
   Presets need no clean-room review; their names don't name commercial products, and banks or
   files from commercial products are not accepted.
 
@@ -409,15 +309,6 @@ AI coding agents are welcome, under these rules:
 
 - **Credit the model.** Keep the `Co-Authored-By:` trailer your tool adds (for example
   `Co-Authored-By: Claude <noreply@anthropic.com>`), so the history shows how each change was made.
-- **No session links.** The repository is public: leave out links to your agent's own session
-  (such as `https://claude.ai/code/session_...`) from commit messages, pull requests, issues and
-  comments, even when the tool adds one by default.
-- **Steps anyone can follow.** A change in what renanDAW does, in the app, its sound, the files it
-  reads and writes, the CLI or MCP, comes with a *How to check it* section in the pull request:
-  numbered steps from opening renanDAW with nothing loaded, every control named as it reads on
-  screen and where it is, every command ready to copy, and what should happen after each step,
-  written so that someone who has never used a music program can check it from the test build.
-  [`docs/how-to-check.md`](docs/how-to-check.md) shows how to write them.
 - **You are responsible for what you submit.** Before you open a pull request, run the tests and
   try every change by hand to see that it works as intended; you answer review questions, not
   the agent.

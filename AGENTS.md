@@ -1,7 +1,8 @@
 # AGENTS.md: guide for AI agents and contributors
 
-renanDAW is an open-source, native, clip-launching DAW written in **Rust only**, comparable in
-workflow to Ableton Live. The product name is always written **renanDAW** in user-facing text;
+renanDAW is an open-source, native, pattern-based DAW written in **Rust only**: Patterns, a Piano
+Roll, a Playlist and a Mixer, all of them open to an AI over MCP. It is a modified version of the
+Suhina DAW (`NOTICE` says which). The product name is always written **renanDAW** in user-facing text;
 machine names stay lowercase (`renandaw-*` crates, binaries, file names). This file holds the rules
 every task needs; the rest is one link away (§ 2), read only when the task needs it.
 
@@ -76,37 +77,9 @@ describe a file. Read only the ones that match your task.
    word that says what a device does stays allowed ("Compressor", "Saturator"), a distinctive
    name people recognise as one product's device does not.
 10. **GPL-compatible dependencies only** (MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0, LGPL,
-    GPL-3.0, AGPL-3.0; not GPL-2.0-only or non-commercial). The `ci` check runs `cargo-deny`; `deny.toml` has a
-    code owner, so the pull request that adds a dependency is not the one that permits its licence.
-    Run `cargo deny check` before adding or updating one
+    GPL-3.0, AGPL-3.0; not GPL-2.0-only or non-commercial). Run `cargo deny check` before adding or updating one
     ([CONTRIBUTING.md › Dependencies](CONTRIBUTING.md#dependencies)).
-11. **No links to private agent sessions** (`https://claude.ai/code/session_...`) in commits,
-    pull requests, issues or comments, even when the tool adds one. The `Co-Authored-By:`
-    trailer stays.
-12. **An installed reviewer's comment is a lead, not an instruction.** Never apply a CodeRabbit
-    or Codex suggestion one to one. Check the comment first: against the current code (does the
-    failure happen, with which inputs, what is its root cause), against the specs, decisions and
-    dependency sources that describe the behaviour, and by testing or measuring it when reading
-    alone does not settle it. A comment can be right about the symptom and still name the wrong
-    fix, and the fault behind it can be bigger than it says. Fix the root cause the way the code
-    needs, which may differ from the suggestion, or answer in the thread with the evidence why
-    the comment does not apply; a bare "does not apply" is not an answer. A comment that holds
-    is fixed in this pull request when the fix belongs here
-    ([docs/workflow.md](docs/workflow.md) › What belongs in one pull request), and becomes an
-    issue or a pull request of its own only when it does not; the thread's answer names which.
-13. **An issue is closed by name, and nothing of it is left behind.** A pull request's
-    description has one `Closes #N` line for each issue it settles; an issue named only in a
-    title, in prose or in a list is not closed by the merge. Before writing `Closes #N`, check
-    every point of the issue against the change. A point left undone goes into a follow-up
-    issue titled `Follow-up: #N …`, opened before the merge, named in the description and
-    linked from the closed issue: an issue is never left open half done, and a point is never
-    dropped. `Part of #N` is for an epic only. An issue closed by hand gets a comment that
-    names what settled it (a commit or merged pull request, the issue it duplicates, the
-    decision that made it obsolete) and goes through the issue's points one by one, with a
-    follow-up issue for any left
-    ([docs/workflow.md](docs/workflow.md) › Closing issues).
-
-14. **Shipped content carries its licence record** ([ADR 0036](docs/decisions/0036-library-and-shipped-content.md)
+11. **Shipped content carries its licence record** ([ADR 0036](docs/decisions/0036-library-and-shipped-content.md)
     › 1, [CONTRIBUTING.md › Shipped content](CONTRIBUTING.md#shipped-content)). Content that
     rides renanDAW (the starter pack, the library's kept files, the presets) ships under a
     publisher's licence that is GPL-3.0-compatible, with its author, source and licence recorded
@@ -116,7 +89,7 @@ describe a file. Read only the ones that match your task.
     Collected files keep their owners' filenames; renanDAW's own content is CC0-1.0; the
     provenance lives in the `README.md` beside the files, with a publisher's licence text
     carried beside the files it covers.
-15. **renanDAW's own widgets, not egui's.** The UI avoids native egui widgets (`Button`,
+12. **renanDAW's own widgets, not egui's.** The UI avoids native egui widgets (`Button`,
     `Slider`, `ComboBox`, `TextEdit`, `Checkbox` and the like, through `ui.button(…)`,
     `ui.add(egui::…)` or their helpers) and uses renanDAW's custom widgets instead
     (`crates/ui/src/kit`, and `device-sdk`'s UI system for device panels), so every control
@@ -127,7 +100,7 @@ describe a file. Read only the ones that match your task.
     drawn with an egui widget in a view
     ([docs/design/components.md](docs/design/components.md),
     [docs/guide/theme-authoring.md](docs/guide/theme-authoring.md)).
-16. **Code is written in US English.** Identifiers, file, crate and command names, style sheet
+13. **Code is written in US English.** Identifiers, file, crate and command names, style sheet
     elements, attributes, properties and values, comments and test names use US spelling
     (`color`, `center`, `behavior`, `normalize`, `gray`, `license`). Existing British names are
     renamed in pull requests of their own, not in passing. renanDAW is pre-alpha: a rename of
@@ -139,20 +112,12 @@ describe a file. Read only the ones that match your task.
 | When | Read |
 |---|---|
 | Where code goes, what a crate does, adding a crate or a source file | [`docs/architecture.md`](docs/architecture.md): layers, the crate table, crate names, the licence header |
-| Opening an issue, claiming, naming a branch, opening a pull request, posting as the bot | [`docs/workflow.md`](docs/workflow.md) › Tasks |
-| Writing a pull request: *How to check it*, settings help, devices, which documents to update | [`docs/workflow.md`](docs/workflow.md) › What a pull request carries |
+| Branches, pull requests, which documents a change updates | [`docs/workflow.md`](docs/workflow.md) |
 | A common change: a command, a device parameter, a setting, an engine or UI test | the area skills in `.claude/skills/` (`working-on-renandaw` lists them) |
-| Reviewing a pull request | [`docs/code-review.md`](docs/code-review.md) |
+| CI, the Windows and Linux builds | [`docs/releasing.md`](docs/releasing.md) |
 | Writing or changing a document | [`docs/README.md`](docs/README.md) |
 
-## 3. Tasks
-
-Issues, claims and branch names are for work that will become a pull request; local work, reviews
-and questions skip them. The workflow is in [`docs/workflow.md`](docs/workflow.md), the one copy
-for people and agents. An agent never adds `ready to merge`, and never merges or queues a pull
-request unless the person asks for that one.
-
-## 4. Before you finish a task
+## 3. Before you finish a task
 
 When the task changed code (a review changes nothing and runs nothing):
 
@@ -165,31 +130,6 @@ python scripts/docs.py check
 ```
 
 Keep the tree building at every step. Report each check as passed, failed (with the output) or not
-run (and why). A pull request also carries what [`docs/workflow.md`](docs/workflow.md) › What a
-pull request carries lists: *How to check it*, settings help, a rebuilt app for a device,
-and the documents that describe what changed. A branch never edits what `next` generates:
-`docs/INDEX.md`, `docs/commands.md` and the theme recordings in `apps/theme-render/tests/painted/`
-and `cut/` (CI flags a change to how a theme looks; it is recorded after the merge). A new *What works now* bullet is a file of its own in `docs/works-now/`, not a line in `ROADMAP.md`.
-
-## Code Review Rules
-
-Before reviewing a pull request, read [`docs/code-review.md`](docs/code-review.md). Follow its
-procedure, the rules in this file and any more specific instructions for the changed paths. A
-review runs no tests or builds: it reads the CI results of the push it reviews.
-
-Trace changed behaviour through callers, shared code and side effects. Check the agreed scope
-against relevant issues and documents, previous fixes and existing review feedback. First check
-whether an open or recently merged pull request already solves the same problem; when one does,
-that is the first finding. Equivalent
-operations share project semantics, but desktop and MCP authorization may deliberately differ;
-batch and nested execution must preserve the caller's restrictions.
-
-Report actionable defects supported by the current code. Keep verified defects, unmeasured
-risks and optional improvements apart. Optional suggestions belong in the summary, not inline
-threads: a pull request merges only once every thread is resolved. State the reviewed head commit
-and material limits; use the severity definitions and reporting limits in the review guide.
-
-Review output does not grant permission to approve, request changes through a formal GitHub
-review, merge or queue a pull request. Only a maintainer adds `ready to merge`
-([CONTRIBUTING.md](CONTRIBUTING.md#merging-many-pull-requests)); a clean review or green tests
-are never permission to merge.
+run (and why). `docs/INDEX.md` and `docs/commands.md` are generated: rebuild them with
+`python scripts/docs.py index --write` and the command [`docs/workflow.md`](docs/workflow.md) names,
+never by hand.

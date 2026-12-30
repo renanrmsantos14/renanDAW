@@ -124,8 +124,8 @@ already lists this open item to observe:
    the reason the manifest exists as its own structure rather than as fields scattered through the
    document: it is the part that is versioned, shipped and merged.
 8. **The `.locr` compatibility path is removed, as a recorded decision.** `.locr` is the extension
-   from the product's previous name, and the old name may not be written out anywhere
-   (`scripts/rename_renandaw.py --check`), so the code is a compatibility shim named after a name the
+   from the product's previous name, and the old name may not be written out anywhere,
+   so the code is a compatibility shim named after a name the
    project cannot spell. **Measured: about 39 occurrences across 12 files, of which the functional
    code is two constants (`OLD_EXTENSION`, `OLD_FORMAT`) and two branch points (`is_project_file`,
    and the format check in `from_json`); the rest are tests, doc comments and user-facing help text.**

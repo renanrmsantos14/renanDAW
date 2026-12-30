@@ -114,9 +114,9 @@ mod tests;
 #[cfg(test)]
 mod slice_tests {
     use super::*;
-    use std::sync::Arc;
     use renandaw_device_api::SampleSource as _;
     use renandaw_device_api::{Device, NoteEvent, ProcessContext};
+    use std::sync::Arc;
     fn set(s: &mut Sampler, id: &str, value: f64) {
         s.set_param(PARAMS.iter().position(|p| p.id == id).unwrap(), value);
     }
@@ -171,9 +171,9 @@ mod slice_tests {
 #[cfg(test)]
 mod dynamic_slice_tests {
     use super::*;
-    use std::sync::Arc;
     use renandaw_device_api::SampleSource as _;
     use renandaw_device_api::{Device, NoteEvent, ProcessContext};
+    use std::sync::Arc;
     #[test]
     fn manual_maps_beyond_legacy_and_midi_limits_crop_and_swap_without_stopping_voices() {
         let mut s = Sampler::new();

@@ -30,7 +30,7 @@ renandaw-model = { path = "crates/model" }
 renandaw-fs = { path = "crates/fs" }
 renandaw-engine = { path = "crates/engine" }
 renandaw-als = { path = "crates/als" }
-renandawproject = { path = "crates/dawproject" }
+renandaw-dawproject = { path = "crates/dawproject" }
 renandaw-flp = { path = "crates/flp" }
 renandaw-project-file = { path = "crates/project-file" }
 renandaw-session = { path = "crates/session" }

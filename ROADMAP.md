@@ -1,5 +1,16 @@
 # Roadmap
 
+renanDAW's own order:
+
+1. The Mixer view and the AI's confirmations, proven in the running app.
+2. Fast CI with Windows and Linux packages on every change.
+3. The scope of an Android version. VST and CLAP plug-ins do not run there.
+
+What follows is the roadmap the project had when it was taken from the Suhina DAW. Issue numbers in
+it, and in the other documents, are that project's.
+
+## Milestones it came with
+
 renanDAW is pre-alpha. Milestones are in order; each one builds on the previous. Linux is the
 primary platform; Windows and macOS are supported.
 
@@ -144,8 +155,7 @@ refused or suspended, never by losing its edits.
 
 ## What works now
 
-<!-- FM Synth as a full FM instrument: operator waveforms and drawn partials, envelopes in seconds that loop, a filter and shaper per note, a second LFO up to audio rate, a modulation matrix, stereo spread, its own panel, and Random, which gives a sound new values by section (`device.randomize`).
-- A new bullet goes in a file of its own under docs/works-now/ (its README says how), not here. -->
+<!-- FM Synth as a full FM instrument: operator waveforms and drawn partials, envelopes in seconds that loop, a filter and shaper per note, a second LFO up to audio rate, a modulation matrix, stereo spread, its own panel, and Random, which gives a sound new values by section (`device.randomize`). -->
 
 - Audio settings can open the active ASIO driver's native control panel, and
   show the engine block separately from the measured driver callback size.

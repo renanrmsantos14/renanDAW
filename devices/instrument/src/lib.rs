@@ -7,7 +7,6 @@
 //! in parameter space, with attacks) use revision 4. Sample playback uses the existing SDK
 //! runtime.
 
-use std::sync::Arc;
 use renandaw_device_api::{
     DEFAULT_SAMPLE_RATE, Device, DeviceError, DeviceInfo, NoteEvent, ParamBank, ParamInfo, ProcessContext, Role,
     SampleSource, Scale, Unit, check_sample_rate,
@@ -31,6 +30,7 @@ use renandaw_dsp::{
         tail::TailPlayer,
     },
 };
+use std::sync::Arc;
 
 pub mod bars;
 pub mod panel;

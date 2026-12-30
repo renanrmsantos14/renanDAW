@@ -11,15 +11,15 @@ mod panel_tests;
 #[cfg(test)]
 mod tests;
 
+use renandaw_device_api::{
+    DEFAULT_SAMPLE_RATE, Device, DeviceError, DeviceInfo, MAX_READOUTS, NoteEvent, NoteInstanceEvent, ParamBank,
+    ProcessContext, Role, check_sample_rate, controller,
+};
 use strings_core::articulation::control::{CONTROL_RATE_HZ, OutputControl};
 use strings_core::articulation::performance::ExpressionSource;
 use strings_core::finish::FinishStage;
 use strings_core::profile::CharacterProfile;
 use strings_fft::{FftArticulation, FftInstrument, FftStringsEngine, SpectralControls};
-use renandaw_device_api::{
-    DEFAULT_SAMPLE_RATE, Device, DeviceError, DeviceInfo, MAX_READOUTS, NoteEvent, NoteInstanceEvent, ParamBank,
-    ProcessContext, Role, check_sample_rate, controller,
-};
 
 use crate::params::{COUNT, PARAMS, p};
 

@@ -25,7 +25,7 @@
     "summary": "Choose whether another project opens in a new tab or replaces the active project."
   },
   "Projects/Projects/at_start": {
-    "sourceFingerprint": "f0b67c8f469e4bca4d343af350351df4b9cba1752c4c8d49da4b2b8f22bc1342",
+    "sourceFingerprint": "a510ec372f83a62ab02a658d8253e37d51f9a169497c440016aa53d85e70799b",
     "summary": "Choose what opens when renanDAW starts without a project file.",
     "description": "This controls the first screen when no project is supplied at launch. A template is a saved starting project that renanDAW copies into a new, unsaved project. If no start template is chosen or its file is missing, renanDAW shows the start panel with an explanation; if there is no last project recorded, it also leaves you on the panel.",
     "options": [
@@ -81,7 +81,7 @@
     ]
   },
   "Projects/Projects/Settings folder": {
-    "sourceFingerprint": "e9a6393566f14889a152c1a21df53eb72702cec82f708f67c835353620e43479",
+    "sourceFingerprint": "e4447e2bd415ba212a0b931fbbab1ccfe5761f9a7f99c67e543c59ea9dc8fe54",
     "summary": "Choose the folder renanDAW keeps its settings, keys, recent projects and themes in.",
     "description": "renanDAW keeps its settings, its keyboard shortcuts, the list of recent projects and the themes folder in its data folder. Choose another folder with Browse, or go back to the default (renanDAW's folder of your app data) with Reset; the path is not typed, so it cannot change by accident.\n\nBefore anything changes renanDAW asks whether to move these files there. If you agree, it makes a backup of them beside the current folder (named with the date and time), moves them into the new folder (files the new folder has already are kept) and uses it at once; a small file in the default folder remembers where it is for the next start.\n\nProjects, samples and plug-ins are not moved. Starting renanDAW with --data-dir <folder> or the RENANDAW_DATA environment variable wins over this setting.",
     "options": [],
@@ -95,7 +95,7 @@
     ]
   },
   "Projects/Projects/start_template": {
-    "sourceFingerprint": "9c88d321d91df48e0a4226e7b000a879e36f10c405834c6548d4367c9ee0747e",
+    "sourceFingerprint": "8e9fd8d67c20ecbd851783ec1fc99d15b0c46db70a641b50d25d00b0b4012f05",
     "summary": "Choose the template used by the Template startup option.",
     "description": "Enter a template file name from Templates folder, or an absolute path to a template, or use Browse to select the file. renanDAW creates a new project from it at startup only when At start is Template. This control is hidden for the other startup choices. An empty or missing template leaves the start panel visible with an explanation.",
     "options": [],
@@ -108,7 +108,7 @@
     ]
   },
   "Projects/Backups/backup": {
-    "sourceFingerprint": "c5bf3bef10d0e3fddf79c9e377eb2f51d70b13717d16b0f2497d97209f6500e4",
+    "sourceFingerprint": "7e2eb10792e84432a2e598b5acccb97dfad9d12b3efaf018d42f145492ec486a",
     "summary": "Choose when changed projects receive recovery copies.",
     "description": "A backup is a separate project copy, not a replacement for saving your project. renanDAW backs up open projects only when they have unsaved changes that are newer than their last backup. Saved projects keep copies in a .backup folder alongside their project file; projects never saved use renanDAW’s settings backup folder. After an interrupted session, recovery can offer these copies.",
     "options": [
@@ -158,7 +158,7 @@
     ]
   },
   "Projects/Backups/backup_clean_up": {
-    "sourceFingerprint": "ab7163585a80d7579b304a8933475618441f0a7cbfa50b67acbb6dfe73e80f3c",
+    "sourceFingerprint": "750f4ff07bd90d807788ad7f40c9f8ef586a32f596de1ddac80c9991f2e0b067",
     "summary": "Keep the newest 20 backup copies of each project.",
     "description": "Clean-up removes older recovery copies when backups are written, keeping the newest 20 for each project. It does not delete the main project file. It only has new backups to clean up when the Backups setting permits them.",
     "options": [
@@ -307,9 +307,18 @@
     "summary": "Choose independent note expression and pitch ranges for each MIDI input.",
     "description": "MPE lets different held notes bend, swell and change brightness independently. Choose a mode for each physical input. FM Synth and Sampler support independent expression; direct SDK voice-group instruments expose it as per-voice signals, and Faust instruments map it to their declared voice parameters. Other instruments, plug-ins, layered graphs and chains with unsupported MIDI effects use ordinary-note compatibility. In FM Synth and Sampler, pressure increases each voice's level and timbre changes its enabled filter; timbre has no effect while that filter is off.\n\nOff preserves ordinary MIDI, including mono and legato behavior. Automatic and Manual enable independent note occurrences and poly key pressure on ordinary channels; Off does not consume poly key pressure. Automatic follows the controller's MPE zone messages. Manual shows lower and upper zone member counts and separate member and manager bend ranges. The lower manager is channel 1 and the upper manager is channel 16. Counts exclude the manager. Changing one manual zone makes room by shortening the other. Match the controller's bend settings: defaults are 48 semitones for members and 2 for managers; supported values are 0 to 96.\n\nChanging the mode or manual configuration ends that input's old notes and reopens it. These settings persist across restarts. Automatic zone messages are runtime state, not saved manual choices. FM Synth keeps its existing 64-frame internal response quantum. Expression recording and piano-roll curves are separate work; this setting enables live playing.",
     "options": [
-      { "name": "Off", "description": "Use ordinary channel MIDI without activating MPE zones from the controller." },
-      { "name": "Automatic", "description": "Follow valid MPE configuration and pitch-sensitivity messages from the controller." },
-      { "name": "Manual", "description": "Use the shown zone counts and bend ranges, ignoring automatic reconfiguration." }
+      {
+        "name": "Off",
+        "description": "Use ordinary channel MIDI without activating MPE zones from the controller."
+      },
+      {
+        "name": "Automatic",
+        "description": "Follow valid MPE configuration and pitch-sensitivity messages from the controller."
+      },
+      {
+        "name": "Manual",
+        "description": "Use the shown zone counts and bend ranges, ignoring automatic reconfiguration."
+      }
     ],
     "whenToChange": "Enable Automatic for a controller that sends its MPE setup, or Manual when you need to match its configured zones yourself. Arm a track with a supported instrument and select the input that should play it.",
     "references": [
@@ -322,7 +331,7 @@
     ]
   },
   "Midi/MIDI inputs/midi_input_off": {
-    "sourceFingerprint": "fafcce2abdc2be699a7605ca6bd38b4555a194ba1162d2301ad0a61d6ccece22",
+    "sourceFingerprint": "f8b160384b6a8eb66a097a9c1e1478aba120eb7495bfc346661f6f1ec2e131e9",
     "summary": "Enable or disable each connected MIDI input port.",
     "description": "MIDI carries notes and controller messages, not microphone audio. Each listed port has its own On/Off control. Enabled ports can feed note-playing tracks according to each track’s input, monitoring and record-ready state.\n\nWith automatic monitoring, make the intended track record-ready (arm it) to hear its instrument. A port can report Opening or an opening error; On alone does not guarantee it opened successfully. Ports are enabled unless you have switched them off.",
     "options": [
@@ -414,7 +423,7 @@
     ]
   },
   "Plugins/Actions/Plug-in actions": {
-    "sourceFingerprint": "68a3203f8f52f9ddfbd402b133a7a05ebacd3716321fbc472ba632cd10896174",
+    "sourceFingerprint": "64f0e8d42b7afe083667f87201a5bf08df67748c4bc5270d50bc7aef754242cc",
     "summary": "Scan the plug-in folders again or open the plug-in manager.",
     "description": "Scan checks new or changed plug-in files in the folders that are switched on; Rescan all checks every file again. Manage plug-ins opens a searchable table of found, disabled, failed and incompatible files. The buttons sit above the folder list because they act on it. They do nothing while a scan is already running.",
     "options": [
@@ -439,7 +448,7 @@
     "workInProgress": true
   },
   "Plugins/Folders/Plug-in folders": {
-    "sourceFingerprint": "e8e12f02425270fc958514f16599fb6e0d07dea0dfa3c03b4a4c79b70c37b5df",
+    "sourceFingerprint": "921ad0fdf98345feb724e8485a1ad25d7bd6248d1285ebd7bfc3ebb1e565610a",
     "summary": "Manage the folders plug-ins are looked for in.",
     "description": "Plug-ins are separately installed instruments and effects. Each folder has a switch controlling whether scans include it, and a format describing which plug-in files to look for. Standard folders can be disabled; added folders can also be removed from the list without deleting files.\n\nEnter a path, choose a format and press Add. Disabling a plug-in keeps it in the catalog but removes it from the browser and prevents newly opened projects from loading it. Folder and plug-in changes wait while scanning runs.",
     "options": [
@@ -520,7 +529,7 @@
     ]
   },
   "Plugins/Editors/plugin_window_shortcuts": {
-    "sourceFingerprint": "d3014482e9edbf195b162d99d1e30e95127281089efb577d0c8aa24c9536575e",
+    "sourceFingerprint": "b2ba6cab88d7ca34ade14d6fb8ffe6f4018f1d90cf4e1796a6fa9f3ba9a60c87",
     "summary": "Let renanDAW's shortcuts work while a plug-in's own window is in front.",
     "description": "A key pressed while a plug-in's editor is in its own window goes to that window, not to renanDAW. When this is on, renanDAW's shortcuts pressed there (a key with Ctrl or Alt, such as Ctrl+S to save or Ctrl+Z to undo, a function key such as F9 to record, and Tab) run in renanDAW as if you had pressed them in its own window. Plain keys, such as the letters, the arrows and Delete, stay with the plug-in, and so does every key while you type in one of the plug-in's text fields.\n\nThe keyboard at the left of the title bar of each plug-in window switches this setting from there: lit while the shortcuts go to renanDAW, dim and struck through while they stay with the plug-in.",
     "options": [
@@ -1082,7 +1091,7 @@
     ]
   },
   "Arrangement/Tracks/new_track_color": {
-    "sourceFingerprint": "859119a0d9b41978f7979966588b77b5102b4b00728cb4fd0346e461ec8fefa5",
+    "sourceFingerprint": "de35902b6379ad2af4c0469073362752b4ce653d0d6b8a70aa36a232afc88c53",
     "summary": "Choose whether new track colors follow their type or share one color.",
     "description": "Sets the initial color of newly created tracks. MIDI tracks start light blue and audio tracks orange, in every theme. Existing tracks keep their stored colors when this setting or the theme changes, and each track can be colored individually.",
     "options": [
@@ -1104,7 +1113,7 @@
     ]
   },
   "Arrangement/Tracks/new_clip_color": {
-    "sourceFingerprint": "e73f61a846bfe9d9ebee5170218286c049de7fa2a2fa723156532db84e630658",
+    "sourceFingerprint": "a820730a999fbdd9024606d0c1a737341e8bba77c1ad276cf80c29bbe4e3331d",
     "summary": "Choose whether a new clip takes its track's color or the color for its kind.",
     "description": "Sets the color a newly made clip starts with: one drawn with a double-click, recorded, or made from a file. Existing clips keep their stored colors when this setting, a track's color or the theme changes, and copies and pasted clips keep the color they had. Clips can still be colored individually.",
     "options": [
@@ -1492,7 +1501,7 @@
     ]
   },
   "Arrangement/Tools/arrangement_grid": {
-    "sourceFingerprint": "cf4e204d5bf10b8bf78d76727dfded8fda752be1a68795a77039fd74a18930c2",
+    "sourceFingerprint": "cd5e7cadbb30dfd5ce30f23dbf7286ab4ad9cc0c4df2cf2a1bdfb37db8075031",
     "summary": "Choose the Arrangement's grid when renanDAW starts and in each project you open.",
     "description": "The Arrangement has a grid of its own, apart from the control bar's Quantize box: its lines, and where clips, fades, automation points and ruler clicks snap. This sets what it starts on, when renanDAW starts and in each project opened or made after.\n\nA fixed value keeps its lines that far apart (coarser when zoomed far out); an adaptive grid makes its lines finer as you zoom in. From there the grid menu (the toolbar, an empty lane's right-click menu, an automation lane's menu) and Ctrl+1 to Ctrl+4 change it; changing this setting sets the grid again.",
     "options": [
@@ -2549,7 +2558,7 @@
     ]
   },
   "Appearance/Application bar/app_name_centered": {
-    "sourceFingerprint": "8e110af7a171571b9f33134c82e4049a9edb1fe78eee884063b187efcaedba7b",
+    "sourceFingerprint": "769e9de67da15bb7fb871f44f69ba29e5719f66bbf37420e44e84753e9be8c6d",
     "description": "Place the always-visible renanDAW name at the left or center of the application bar. Project fields have their own position; fields sharing a position appear together. Long project names are clipped before they overlap controls. The bar shows on Windows only, where it is the window's title bar; Linux and macOS keep the system's title bar.",
     "whenToChange": "Choose the location you find easiest to identify when switching windows.",
     "options": [
@@ -2756,11 +2765,21 @@
     "sourceFingerprint": "f0567b405b90cf59e57357e7a409bce21b085f91e11c81806e0c034e48245eec",
     "description": "An approved AI client can request samples, clips, individual tracks, groups, references or the mix in short sections. While sharing is on, renanDAW keeps up to 30 seconds of the active project’s main output in memory during playback. This includes any monitored input audible in that mix. An approved client can request recent playback even after you stop. Turning sharing off clears access to that history. With a model that supports audio, you can compare two synth sounds or ask how clearly the bass comes through in the chorus.\n\nYou choose the client, configure its MCP connection and select the model. renanDAW runs locally and returns audio directly to the connected client. Your client may forward it to an external AI service. Check how that service uses and stores audio.\n\nFor example, you could export a drum track as a WAV file and upload it in Firefox. With sharing enabled, your client can request the track directly through MCP. renanDAW does not check sample licences or ask for confirmation for each excerpt. Check that you have permission to share the material with your chosen service. A licence to use a sample in a song may have different terms for sharing the isolated sample.",
     "options": [
-      {"name": "On", "description": "Allow approved clients to request audio from open projects and permitted files."},
-      {"name": "Off", "description": "Block new audio responses and cancel pending previews. This is the default. Copies already received stay with the client."}
+      {
+        "name": "On",
+        "description": "Allow approved clients to request audio from open projects and permitted files."
+      },
+      {
+        "name": "Off",
+        "description": "Block new audio responses and cancel pending previews. This is the default. Copies already received stay with the client."
+      }
     ],
     "whenToChange": "Turn this on when you want an approved client to hear audio. Local measurements work with sharing off.",
-    "references": ["crates/ui/src/settings/settings_rows.rs", "crates/automation/src/server/listen.rs", "docs/spec/mcp-audio.md"]
+    "references": [
+      "crates/ui/src/settings/settings_rows.rs",
+      "crates/automation/src/server/listen.rs",
+      "docs/spec/mcp-audio.md"
+    ]
   },
   "Agents/MCP write permissions/mcp_project_folder": {
     "sourceFingerprint": "3962619501af94dbaf019079e073ee55b8f3774e71205bfebe6a2d727ad801b7",
@@ -2796,7 +2815,7 @@
     ]
   },
   "Agents/Updates/check_updates": {
-    "sourceFingerprint": "ca4bc8b1b373f0e1f45e1635ee96ac7b2c2aa3dd90192aabd3b84cd1632357b9",
+    "sourceFingerprint": "34bb8291b43670bf5779d2f665daa0b37f09b6c2026d22aa2a726a956d5cbfd5",
     "summary": "Check once at startup whether a newer build is available.",
     "description": "renanDAW asks GitHub about the selected update channel once after starting. A newer build can be offered for you to download; enabling the check does not install or restart anything automatically. Help → Check for updates can still check manually when this is off.",
     "options": [
@@ -2819,7 +2838,7 @@
     ]
   },
   "Agents/Updates/update_channel": {
-    "sourceFingerprint": "2e4c8eeedef6067cd4fe65382c5106b0e723a1ac70aae2751b6e2c99b9257cbc",
+    "sourceFingerprint": "556e0ccf23d65b112ab714e0f2e11dfceaf5dd10ebca491c1b2c7dea0a0163e4",
     "summary": "Choose the builds offered by the update checker.",
     "description": "An update channel chooses which renanDAW builds the checker looks for. Nightly builds follow ongoing development. Test builds are produced for proposed changes and appear as a choice only in Developer mode or when renanDAW itself is a test build. Without either condition, the effective channel is Nightly. Checking and installation are separate actions.",
     "options": [
@@ -2865,7 +2884,7 @@
     ]
   },
   "Audio/Output/audio_host,audio_device,audio_devices,audio_sample_rate,audio_buffer,audio_exclusive,audio_input": {
-    "sourceFingerprint": "3faf6e1ef9f62aae5381067a023101e0cedd4bb20fb910c598313a7ae04ee4bb",
+    "sourceFingerprint": "c223194b341e0f7bd43ee4d59656faaf6776bf2d188855a817c5cfc3050f2260",
     "summary": "Choose audio hardware, its driver, timing settings and recording input.",
     "description": "## Driver and device\n\nDriver selects the audio system used to reach your hardware; the listed drivers depend on the platform and build. Each driver remembers its last applied device across restarts, including an explicit Default selection. Choosing Driver restores that device and applies the pair together when it is available. Default and the same host selected by name share this memory.\n\nFor a new driver or an unavailable remembered device, choose Device, including Default if wanted, before the new driver opens. Until then the current output keeps playing; closing Settings cancels the pending driver choice.\n\n## Device list\n\nInstalled ASIO devices stay listed while ASIO plays; restart renanDAW after installing a new ASIO driver. Default follows the system choice; a missing chosen output can fall back to the default. The Device list follows the system: headphones connected while this page shows appear within a few seconds. Bluetooth outputs are under the driver that reaches them: WASAPI on Windows and, on Linux with a PulseAudio or PipeWire sound server running, PulseAudio; an ASIO or ALSA list leaves them out.\n\n## Sample rate, buffer and exclusive mode\n\nSample rate is the number of audio frames per second; choose a listed rate or Device’s own. Buffer size controls the device buffer where supported, including WASAPI exclusive mode; when labelled Engine block it controls renanDAW’s rendering chunks, while the operating system or driver keeps its own device buffer. Smaller chunks alone do not guarantee the same reduction in the latency shown under Now. Exclusive mode applies to supported WASAPI devices and reserves the device for renanDAW; other applications are then not heard on it.\n\n## Input\n\nInput independently selects Off, the default input or a named microphone/interface input on the chosen driver. Input is Off initially. Choosing an input supplies audio to tracks configured to use it; it does not itself arm or record a track. Default track input, below, gives new audio tracks one of its channels.\n\n## Plug-ins when the device changes\n\nDevice changes retain running plug-in instances. If the effective sample rate changes, renanDAW stops processing while it reconfigures those instances and updates their latency; it does not reload their presets or editors. A plug-in that refuses reconfiguration prevents the new output from starting and reports an error. A plug-in still loading when the rate changes starts again at the new rate.\n\n## Changing outputs\n\nWhen changing outputs, renanDAW fades the old device to silence before closing it and fades in the first audio on the new device. The shutdown drain is limited to 500 ms if a device stops responding; the change still interrupts audio and cannot prevent a pop generated inside the hardware.\n\n## ASIO control panel\n\nDevice settings, immediately below Device, opens Control panel… for the matching active ASIO driver. The button is hidden while a driver choice is pending, when another device is running, or with a non-ASIO host. The native panel configures the running instance, not an external defaults editor; opening it does not reload plug-ins. While the native panel is open, output changes and project closing are rejected until it is closed.\n\n## When a device fails to open\n\nA rejected output choice restores the displayed selection and does not replace the driver’s remembered device. If the device itself fails to open, the requested choice stays selected for retry; device history is updated only after a successful selection. Switching to another driver after a failed opening preserves the previous driver’s last working device.\n\nBuffer size requests a supported processing buffer; it does not describe every internal driver or hardware buffer. Exclusive mode is shown only for WASAPI. If opening a device fails, selecting an available device opens a new stopped audio engine; restarting the application is not required to retry.\n\n## ASIO buffer size\n\nASIO Buffer size lists every size allowed by the driver within 64 to 4096 frames, including fine-grained steps. Default uses the driver’s preferred size when supported. A driver fixed to one size shows that size as text; change it in Control panel…. Returning focus to the Audio settings window, including a detached Settings window, checks the driver again for unannounced buffer-size changes.",
     "options": [

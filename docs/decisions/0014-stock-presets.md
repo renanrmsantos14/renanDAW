@@ -7,8 +7,6 @@ built: partly
 last_verified: 2026-12-28
 covers:
   - presets/**
-  - .github/PULL_REQUEST_TEMPLATE/preset.md
-  - .github/ISSUE_TEMPLATE/5-preset.yml
   - crates/device-registry/src/lib.rs
 ---
 

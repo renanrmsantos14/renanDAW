@@ -386,7 +386,8 @@ fn renders_like_the_golden_files() {
             std::fs::write(&path, ours.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
             continue;
         }
-        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}; run with RENANDAW_BLESS=1", path.display()));
+        let bytes =
+            std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}; run with RENANDAW_BLESS=1", path.display()));
         let theirs: Vec<f32> = bytes.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect();
         if theirs.len() != ours.len() {
             failures.push(format!("{}: {} samples, the golden file has {}", s.name, ours.len(), theirs.len()));
@@ -516,7 +517,8 @@ fn every_stock_preset_renders_like_its_golden_file() {
             std::fs::write(&path, ours.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
             continue;
         }
-        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}; run with RENANDAW_BLESS=1", path.display()));
+        let bytes =
+            std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}; run with RENANDAW_BLESS=1", path.display()));
         let theirs: Vec<f32> = bytes.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect();
         assert_eq!(theirs.len(), ours.len(), "{name}");
         let worst = ours.iter().zip(&theirs).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Manual fixed-workload benchmark. Run in release mode; never used as a timing CI gate.
-use std::{hint::black_box, sync::Arc, time::Instant};
 use renandaw_device_api::{Device, NoteEvent, ProcessContext};
 use renandaw_device_instrument::{Instrument, MAX_VOICES, param};
+use std::{hint::black_box, sync::Arc, time::Instant};
 
 /// Times `blocks` blocks of `block_frames`, calling `events` before each, and prints one line.
 fn measure(

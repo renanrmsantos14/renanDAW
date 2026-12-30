@@ -10,13 +10,9 @@ tests look like. Find the documents for a task with `python scripts/docs.py find
 
 ## First: which task is this?
 
-- **A review, or a question about the code:** read the sources and report findings. Write
-  nothing to GitHub (no `/claim`, no branch, no issue) unless the user asks for it.
-- **New work:** check the issue's linked pull requests and the open ones that touch the same
-  paths, then claim and work as in [`docs/workflow.md`](../../../docs/workflow.md) › Tasks.
-- **Continuing an open pull request:** work on its branch. Do not claim again or open a second
-  pull request. A pull request from a fork can only be pushed to by its author (or a maintainer
-  when the author allows edits); otherwise report what to change.
+- **A review, or a question about the code:** read the sources and report findings.
+- **New work:** a branch of its own, as in [`docs/workflow.md`](../../../docs/workflow.md).
+- **Continuing an open pull request:** work on its branch; do not open a second one.
 
 ## Where code goes
 
@@ -42,7 +38,6 @@ Each area skill names the files, functions, test helpers and documents for its c
 | A parameter on a built-in device, a new built-in device | [`renandaw-devices`](../renandaw-devices/SKILL.md) |
 | Playback, the launcher, an engine test, golden renders | [`renandaw-engine`](../renandaw-engine/SKILL.md) |
 | A block in `crates/dsp`, a Faust reference render | [`faust-references`](../faust-references/SKILL.md) |
-| *How to check it* steps | [`how-to-check`](../how-to-check/SKILL.md) |
 | A bug seen in the running app (lag, a stall, something late) | [`trace-debugging`](../trace-debugging/SKILL.md) |
 
 `python scripts/docs.py check` checks that every path and `renandaw_*::` symbol a skill names in
@@ -73,7 +68,7 @@ CI runners are slow and uneven, so a test that depends on timing fails there now
 
 ## Before finishing
 
-The checks are in [AGENTS.md › Before you finish a task](../../../AGENTS.md#4-before-you-finish-a-task).
+The checks are in [AGENTS.md › Before you finish a task](../../../AGENTS.md#3-before-you-finish-a-task).
 Besides `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings` and
 `cargo test --workspace --no-fail-fast` (without it cargo stops at the first test binary that
 fails, and the rest go unrun), CI also runs:
@@ -88,7 +83,5 @@ cargo deny check                             # when Cargo.lock changed
 Report each check as **passed**, **failed** (with the output) or **not run** (and why). A check
 that could not run in the environment is never reported as passed.
 
-The pull request follows the repository's template. *How to check it* follows
-[`docs/how-to-check.md`](../../../docs/how-to-check.md); the documents to
-update are in [`docs/workflow.md`](../../../docs/workflow.md) › What a pull request carries, and `python scripts/docs.py impact` lists the documents that cover the
-code you changed.
+The documents to update are in [`docs/workflow.md`](../../../docs/workflow.md) › What a pull request
+carries, and `python scripts/docs.py impact` lists the documents that cover the code you changed.

@@ -17,8 +17,8 @@ fn loaded() -> Sampler {
 
 #[test]
 fn corrected_slice_render_is_block_independent_and_through_reaches_the_end() {
-    use std::sync::Arc;
     use renandaw_device_api::sample_edits::SampleEdits;
+    use std::sync::Arc;
     let make = |overlap| {
         let mut sampler = loaded();
         sampler.prepare(48000.).unwrap();

@@ -7,7 +7,6 @@ last_verified: 2026-11-23
 covers:
   - scripts/settings_guide.py
   - scripts/test_settings_guide.py
-  - .github/workflows/settings-guide.yml
 ---
 
 # Settings guide export

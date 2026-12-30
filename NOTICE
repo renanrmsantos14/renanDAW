@@ -1,5 +1,11 @@
 renanDAW
 Copyright (C) 2026 the Suhina contributors.
+Copyright (C) 2026 the renanDAW contributors, for the changes made to it.
+
+renanDAW is a modified version of the Suhina DAW (https://github.com/suhina-daw/suhina-daw), taken
+at commit 63a90d4 and changed since December 2026: the name and the logo, a Playlist, patterns with
+several instruments, a Mixer view, and more of the app open to AI agents. It is not the original
+program, and its authors do not endorse it.
 
 This program is free software: you can redistribute it and/or modify it under the terms of the
 GNU General Public License as published by the Free Software Foundation, either version 3 of the

@@ -7,7 +7,6 @@ last_verified: 2026-11-15
 covers:
   - scripts/shortcuts_guide.py
   - scripts/test_shortcuts_guide.py
-  - .github/workflows/settings-guide.yml
   - docs/guide-data/shortcuts-help.json
   - docs/guide-data/shortcuts.json
 ---

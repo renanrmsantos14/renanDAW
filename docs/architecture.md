@@ -269,10 +269,8 @@ A new crate inherits the workspace settings (`version.workspace = true`, `editio
 `rust-version`, `[lints] workspace = true`), is added to `[workspace.dependencies]` in the root
 `Cargo.toml` (`renandaw-<name> = { path = "crates/<name>" }`), and other crates depend on it with
 `renandaw-<name>.workspace = true`. Add its row to the crate table above, in its layer, and to the
-diagram. Environment variables start with `RENANDAW_`. CI runs `python scripts/rename_renandaw.py
---check`, which fails when the old name is left anywhere in the tree (links to the repository and
-lines marked `rename_renandaw: keep` excepted). A branch started before the rename catches up as the
-script's docstring describes.
+diagram. Environment variables start with `RENANDAW_`. Lines marked `rename_renandaw:
+keep` hold an older name on purpose, to find files a previous version wrote.
 
 Beside the crates:
 
@@ -282,7 +280,7 @@ Beside the crates:
   project), the generated
   `INDEX.md` and `commands.md`, and `works-now/`;
 - `assets/brand/`: the logo as SVG (`renandaw-logo.svg`, drawn on the splash by
-  `crates/ui/src/kit/logo.rs`; `renandaw-mark.svg`, the wave alone) and `renandaw-icon.png`, the app's
+  `crates/ui/src/kit/logo.rs`; `renandaw-mark.svg`, the notes alone) and `renandaw-icon.png`, the app's
   icon, with what `scripts/make_icons.py` makes from it: `renandaw.ico` (in `renandaw.exe` and the
   Windows installer) and `icons/` (the Linux packages' sizes);
 - `packaging/`: what the installers are made from ([ADR 0042](decisions/0042-installers.md),

@@ -53,7 +53,7 @@ Repeat Series 1 in a second program that writes DAWproject, in a folder named af
 ## Running the tests
 
 ```sh
-cargo test -p renandawproject --features corpus
+cargo test -p renandaw-dawproject --features corpus
 ```
 
 Without the corpus the test names the missing folder and this document. The files are never
