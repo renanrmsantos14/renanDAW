@@ -12,7 +12,7 @@
 //! its notes that sounds inside the window is mapped into the edited clip's content beats.
 
 use egui::{Color32, Id, Painter, Rect, Sense, Ui};
-use renandaw_engine::model::{Clip, LaneData, Note, Project, TrackId};
+use renandaw_engine::model::{Clip, ContentId, LaneData, Note, Project, TrackId};
 
 use crate::detail::detail_view::ClipRef;
 use crate::detail::piano_roll::Placement;
@@ -251,6 +251,43 @@ pub fn ghosts(project: &Project, edited: ClipRef, source: GhostSource) -> Ghosts
     ghosts
 }
 
+/// The ghost notes of a pattern that is edited by itself, placed or not: the notes of the
+/// pattern's other tracks, where they play in the pattern's own time. `Off` shows none; every
+/// other source shows them, as there is no other clip to take them from.
+pub fn pattern_ghosts(project: &Project, content: ContentId, edited: TrackId, source: GhostSource) -> Ghosts {
+    let mut ghosts = Ghosts::default();
+    let Some(pattern) = project.content(content) else { return ghosts };
+    if matches!(source, GhostSource::None) {
+        return ghosts;
+    }
+    let whole = Clip::new(content, 0.0, pattern.length);
+    let others = pattern.lanes.iter().filter_map(|lane| match (&lane.data, lane.target) {
+        (LaneData::Notes(notes), Some(track)) if track != edited => Some((track, notes)),
+        _ => None,
+    });
+    for (track, notes) in others {
+        let Some(position) = project.tracks.iter().position(|t| t.id == track) else { continue };
+        let color = ghost_color(project, position, &whole);
+        let index = ghosts.sources.len();
+        let room = MAX_GHOSTS.saturating_sub(ghosts.notes.len());
+        if notes.is_empty() || room == 0 {
+            continue;
+        }
+        // The clip says which track the note is on: a pattern by itself has no clip of its own.
+        let from = ClipRef::Arrangement(track, whole.id);
+        ghosts.notes.extend(notes.iter().take(room).map(|n| GhostNote {
+            start: n.time,
+            length: n.duration,
+            key: n.key,
+            color,
+            source: index,
+            clip: from,
+        }));
+        ghosts.sources.push(project.shown_track_name(track));
+    }
+    ghosts
+}
+
 /// The notes of the other MIDI clips picked with the edited one (`picked`, arrangement clips),
 /// faint where they play in arrangement time, for editing several clips in one piano roll
 /// (#1054): the edited clip's time runs on past its end and over all of them, from where it
@@ -455,7 +492,7 @@ fn overlaps(clip: &Clip, window: Window) -> bool {
     clip.start < window.end && clip.start + clip.length > window.start
 }
 
-fn clip_at(project: &Project, at: ClipRef) -> Option<&Clip> {
+pub(crate) fn clip_at(project: &Project, at: ClipRef) -> Option<&Clip> {
     match at {
         ClipRef::Arrangement(track, id) => {
             let lanes = project.arrangement.lanes.iter().filter(|l| l.track.is_none_or(|t| t == track));
@@ -576,34 +613,7 @@ pub(crate) fn menu(ui: &mut Ui, rect: Rect, ghosts: &Ghosts, source: &mut GhostS
     let response =
         crate::detail::piano_roll::menu_face(ui, rect, id, (None, if word { "Ghosts" } else { "" }), dim, &label);
     let shown = response.rect;
-    egui::Popup::menu(&response).show(|ui| {
-        let mut entry = |ui: &mut Ui, choice: GhostSource, shown: &str, label: &str| {
-            let on = *source == choice;
-            if menu::Entry::new(shown).chosen(on).named(label).compact().show(ui).clicked() {
-                picked = Some(choice);
-                ui.close();
-            }
-        };
-        for choice in [GhostSource::None, GhostSource::Together, GhostSource::Track] {
-            let name = choice.name(ghosts);
-            entry(ui, choice, &name, &format!("Ghost notes: {name}"));
-        }
-        menu::separator(ui);
-        let chosen = matches!(source, GhostSource::Clip(_));
-        // Marked with a dot while a clip's notes are the ghosts.
-        let clips = menu::Entry::new("Clip\u{2026}").marked(chosen).named("Ghost notes: Clip\u{2026}");
-        clips.compact().submenu(ui, |ui| {
-            if ghosts.choices.is_empty() {
-                menu::hint(ui, "No other MIDI clip");
-            }
-            egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
-                for choice in &ghosts.choices {
-                    let label = format!("Ghost notes from {}", choice.name);
-                    entry(ui, GhostSource::Clip(choice.clip), &choice.name, &label);
-                }
-            });
-        });
-    });
+    egui::Popup::menu(&response).show(|ui| picked = entries(ui, ghosts, *source));
     response.on_hover_text(format!(
         "Ghost notes: {}. Notes of other clips drawn faintly behind this clip's notes",
         source.name(ghosts)
@@ -612,6 +622,38 @@ pub(crate) fn menu(ui: &mut Ui, rect: Rect, ghosts: &Ghosts, source: &mut GhostS
         *source = picked;
     }
     shown
+}
+
+/// The ghost menu's entries, with `source` ticked. Returns the source picked.
+pub(crate) fn entries(ui: &mut Ui, ghosts: &Ghosts, source: GhostSource) -> Option<GhostSource> {
+    let mut picked = None;
+    let mut entry = |ui: &mut Ui, choice: GhostSource, shown: &str, label: &str| {
+        let on = source == choice;
+        if menu::Entry::new(shown).chosen(on).named(label).compact().show(ui).clicked() {
+            picked = Some(choice);
+            ui.close();
+        }
+    };
+    for choice in [GhostSource::None, GhostSource::Together, GhostSource::Track] {
+        let name = choice.name(ghosts);
+        entry(ui, choice, &name, &format!("Ghost notes: {name}"));
+    }
+    menu::separator(ui);
+    let chosen = matches!(source, GhostSource::Clip(_));
+    // Marked with a dot while a clip's notes are the ghosts.
+    let clips = menu::Entry::new("Clip\u{2026}").marked(chosen).named("Ghost notes: Clip\u{2026}");
+    clips.compact().submenu(ui, |ui| {
+        if ghosts.choices.is_empty() {
+            menu::hint(ui, "No other MIDI clip");
+        }
+        egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+            for choice in &ghosts.choices {
+                let label = format!("Ghost notes from {}", choice.name);
+                entry(ui, GhostSource::Clip(choice.clip), &choice.name, &label);
+            }
+        });
+    });
+    picked
 }
 
 #[cfg(test)]

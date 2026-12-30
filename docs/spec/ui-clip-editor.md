@@ -463,7 +463,7 @@ pull up.
 - **Built ([#353](https://github.com/suhina-daw/suhina-daw/issues/353)):** dragging up and down
   on the ruler (away from its handles and markers) zooms time around the pointer, down zooming in
   and up zooming out, and dragging sideways scrolls time with the pointer; the beat under the
-  pointer stays under it. **Z** zooms and scrolls time so the selected notes fill the grid's width
+  pointer stays under it. **Alt+Z** zooms and scrolls time so the selected notes fill the grid's width
   (the whole clip when no note is selected), **Shift+Z** so the whole clip does (from beat 0 to
   the end of the part it plays), both within the zoom range and leaving the key rows as they are.
   Both keys work after a click in the piano roll (`pianoRoll.zoomSelection`, `pianoRoll.zoomClip`)
@@ -561,10 +561,11 @@ pull up.
     drag on an empty spot does nothing. The tool works on the note under the
     pointer whatever the selection is, and never changes the selection, so a run can be muted
     without losing what was selected.
-  - **B** (`pianoRoll.draw`, after a click in the piano roll) switches between Select and Draw. The
-    number keys **1** to **6** (`pianoRoll.tool1` … `pianoRoll.tool6`) choose Select, Draw, Paint,
-    Erase, Slice and Mute, read only while the piano roll has the keyboard, so the number keys keep
-    their meaning elsewhere in the window.
+  - Each tool has a letter and a number (`pianoRoll.tool1` … `pianoRoll.tool7`): **E** or 1
+    Select, **P** or 2 Draw, **B** or 3 Paint, **D** or 4 Delete, **C** or 5 Slice, **T** or 6
+    Mute, **Z** or 7 Zoom (a drag over a stretch of time zooms to it). They are read only while the
+    piano roll has the keyboard, and with the computer keyboard on the letters play notes.
+    `pianoRoll.draw` (switching between Select and Draw) has no key by default.
   - A new note takes the length and velocity of the note last drawn or clicked (one grid step and
     100 until then), so repeated drawing keeps one feel. The pointer shows the tool (› Layout):
     the pencil, brush, eraser, blade or mute icon in place of the pointer, an arrow for
@@ -1440,14 +1441,13 @@ Built (the first version, and keyboard editing from [#344](https://github.com/su
 | Ctrl+wheel; Ctrl+Shift+wheel or Alt+wheel | Zoom time; zoom key height |
 | Right button held + wheel | Chooses the next or previous tool, stopping at the first and last |
 | Shift+drag with Draw | Draws notes back to back, the last note's length each |
-| 1, 2, 3, 4, 5, 6 | Chooses Select, Draw, Paint, Erase, Slice, Mute (after a click in the piano roll) |
-| B | Switches between the Select and Draw tools (after a click in the piano roll) |
+| E, P, B, D, C, T, Z (also 1 to 7) | Chooses Select, Draw, Paint, Delete, Slice, Mute, Zoom (after a click in the piano roll; with the computer keyboard on, letters play notes) |
 | Click, drag in the key column | Plays the key, through the track's instrument |
 | Ctrl+click, Ctrl+drag in the key column | Selects the notes of that pitch, of those pitches |
 | Middle-button drag | Pan |
 | Drag a loop handle, the loop bar, a marker on the ruler | Moves the loop's end, the loop, the clip's start or end (on the grid; Alt free; › Layout › Ruler) |
 | Drag the ruler up, down; sideways | Zooms time out, in; scrolls time |
-| Z, Shift+Z | Zooms to the selected notes (the whole clip when none is selected); to the whole clip (after a click in the piano roll) |
+| Alt+Z, Shift+Z | Zooms to the selected notes (the whole clip when none is selected); to the whole clip (after a click in the piano roll) |
 | Ctrl+L | The clip's own loop: over the time selection (again on the same stretch: off), or with no time selection the clip's loop on or off, as a click on the ruler's loop bar (after a click in the piano roll; elsewhere Ctrl+L is the Arrangement's loop) |
 | Alt+L | Legato, as the Notes tab's button: the selected notes, or every note when none is selected (after a click in the piano roll; › Other note tools) |
 | Ctrl+J; Ctrl+Alt+J | Joins the selected notes on one key, over any gap between them; fits the selected notes to the time selection (› Joining, fitting, cropping and splitting) |
@@ -1463,7 +1463,7 @@ the `selection.*` ones the window has anyway, and `pianoRoll.selectAll`, `.desel
 `.later`, `.up`, `.down`, `.octaveUp`, `.octaveDown`, `.shorter`, `.longer`,
 `.selectNextOnKey`, `.selectPreviousOnKey`, `.selectNextNote`, `.selectPreviousNote`,
 `.growSelectionOnKey`, `.shrinkSelectionOnKey`, `.growSelection`, `.shrinkSelection`, `.draw`,
-`.tool1` … `.tool6`, `.gridNarrow`, `.gridWiden`, `.gridTriplet`, `.gridSnap`, `.zoomSelection`,
+`.tool1` … `.tool7`, `.gridNarrow`, `.gridWiden`, `.gridTriplet`, `.gridSnap`, `.zoomSelection`,
 `.zoomClip`, `.legato`, `.loop`, `.join`, `.fitToTime`, `.crop`, `.splitNotes`, `.rangeUp` and
 `.rangeDown`, which are read only
 while the piano roll has the keyboard, so they can be changed like the rest. `pianoRoll.quantize`

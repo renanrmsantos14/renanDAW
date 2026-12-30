@@ -249,7 +249,7 @@ impl MenuCx<'_> {
         };
         let splits = arranged && (span || self.split_here(at).is_some());
         item(ui, name, None, splits, pick);
-        item(ui, "Set the clip's first beat here", None, self.origin_ok(at), Pick::Origin);
+        item(ui, "Set the clip's first beat here", None, clip.is_clip() && self.origin_ok(at), Pick::Origin);
         crate::kit::menu::separator(ui);
         let mpe = if state.expression.is_some() { "Hide MPE" } else { "Show MPE" };
         item(ui, mpe, None, true, Pick::Expression);

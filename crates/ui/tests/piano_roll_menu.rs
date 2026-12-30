@@ -380,7 +380,7 @@ fn reverse_turns_the_selected_notes_round_in_time() {
 fn the_grid_beside_an_open_menu_keeps_a_visible_pointer() {
     let mut renderer = engine();
     let mut h = with_preset(&mut renderer, Preset::SelectFirst);
-    let mute = ["1", "2", "3", "4", "5", "6"]
+    let mute = ["E", "P", "B", "D", "C", "T", "Z"]
         .iter()
         .map(|key| format!("Mute ({key})"))
         .find(|label| h.query_by_label(label).is_some())

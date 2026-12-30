@@ -1452,6 +1452,7 @@ impl App {
                     bar_beats: piano.bar_beats,
                     nothing,
                 };
+                piano_roll.set_window(false);
                 let show_tools = piano_roll.tools_open;
                 let midi = (!info.audio).then_some(detail_view::MidiTools {
                     tools: &tools,
@@ -1461,7 +1462,15 @@ impl App {
                 let (rest, picked) = detail_view::show_clip_column(ui, &editor, info, stacked, midi, actions);
                 let picked = detail_view::Picked { showing: picked.showing, ..detail_view::Picked::default() };
                 let seeks = matches!(piano.address.get("clip"), Some(serde_json::Value::Number(_)));
-                let cx = piano_roll::Context { options, keymap: &keymap, copied, playhead, start_marker, seeks };
+                let cx = piano_roll::Context {
+                    options,
+                    keymap: &keymap,
+                    copied,
+                    playhead,
+                    start_marker,
+                    seeks,
+                    header: None,
+                };
                 piano_roll::show(ui, rest, piano, piano_roll, cx, actions);
                 // A press anywhere in a MIDI clip's detail area, its panel and note tools too,
                 // keeps the keys with the piano roll: Ctrl+X, Ctrl+D and the others go on acting

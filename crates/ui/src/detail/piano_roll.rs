@@ -42,11 +42,13 @@ mod drawing;
 mod edits;
 pub(crate) mod expression;
 mod keys;
+mod lane_choice;
 mod layout;
 mod select_steps;
 mod span;
 mod state;
 mod toolbar;
+mod wheel;
 
 pub(crate) use self::clip::piano_clip_from;
 pub use self::clip::*;
@@ -251,10 +253,7 @@ pub fn show(
     let el = crate::kit::element::PIANO_ROLL.native(crate::kit::element::Native::default()).color(clip.color).enter();
     let mut styled_ui = el.ui(ui);
     let ui = &mut *styled_ui;
-    // Its own box, which no bundled theme paints; the toolbar, keys and grid go in its content
-    // box, inside its border and padding (#1336).
-    let area = el.paint(&ui.painter_at(area), area).content;
-    let Context { options, keymap, copied, playhead, start_marker, seeks } = cx;
+    let Context { options, keymap, copied, playhead, start_marker, seeks, header } = cx;
     let scale = options.toolbar_size.scale();
     let fresh = state.shown.as_ref() != Some(&clip.address);
     let sent_from = actions.len();
@@ -284,6 +283,18 @@ pub fn show(
         }
         state.settle_selection(&clip.notes);
     }
+    // In a window the toolbar is in the title bar: painted before the editor's box, which hides
+    // whatever is painted after it outside itself.
+    if let Some(header) = header {
+        let cx = ToolbarCx { clip, keymap, copied, scale, size: options.toolbar_size, window: true };
+        let inner = ui.clip_rect();
+        ui.set_clip_rect(header);
+        toolbar(ui, header, cx, state, actions);
+        ui.set_clip_rect(inner);
+    }
+    // Its own box, which no bundled theme paints; the toolbar, keys and grid go in its content
+    // box, inside its border and padding (#1336).
+    let area = el.paint(&ui.painter_at(area), area).content;
     // The toolbar along the top; the editor under it. The toolbar's height follows Settings ›
     // Clip editor › Piano roll › Toolbar size, and never takes more than the room the editor has.
     // A theme's taller tool buttons (`piano-tool { height }`) grow the band to hold them.
@@ -291,7 +302,7 @@ pub fn show(
         let el = crate::kit::element::PIANO_TOOL.enter();
         el.style().and_then(|c| c.height).map_or(0.0, |h| h.clamp(8.0, 96.0) + 6.0)
     };
-    let band = (TOOLBAR * scale).max(tool_height).min(area.height());
+    let band = if header.is_some() { 0.0 } else { (TOOLBAR * scale).max(tool_height).min(area.height()) };
     let toolbar_rect = Rect::from_min_max(area.min, Pos2::new(area.right(), area.top() + band));
     let whole = area;
     let area = Rect::from_min_max(Pos2::new(area.left(), toolbar_rect.bottom()), area.max);
@@ -322,7 +333,10 @@ pub fn show(
     let grid_rect = Rect::from_min_max(Pos2::new(keys.right(), keys.top()), Pos2::new(area.right(), keys.bottom()));
     let lanes_room = Rect::from_min_max(Pos2::new(keys.right(), keys.bottom()), area.max);
     let lane = expression::split_lanes(state, lanes_room);
-    toolbar(ui, toolbar_rect, ToolbarCx { clip, keymap, copied, scale, size: options.toolbar_size }, state, actions);
+    if header.is_none() {
+        let cx = ToolbarCx { clip, keymap, copied, scale, size: options.toolbar_size, window: false };
+        toolbar(ui, toolbar_rect, cx, state, actions);
+    }
     if grid_rect.width() <= 1.0 || grid_rect.height() <= 1.0 {
         state.remember_selection(&clip.notes, selecting_new || sent_edit(&actions[sent_from..]));
         return;
@@ -399,6 +413,7 @@ pub fn show(
     }
     let grid = note_grid(clip, state.beat_width);
     let gesture = Gestures { layout: &layout, clip, grid };
+    let wheeled = wheel::wheel_value(ui, state, &layout, clip, inputs.alt, actions);
 
     // The grid's gestures: one widget for the whole grid, so a note under the pointer and the
     // empty grid around it are told apart by where the press was.
@@ -512,7 +527,9 @@ pub fn show(
     }
     // The right button: the Mouse-first switches first, then the Draw-first preset's delete in
     // Draw and Paint (› Keymap presets).
-    let right_deletes = workflow.right_click_deletes(matches!(state.tool, Tool::Draw | Tool::Paint));
+    // The window's Draw and Paint always delete with the right button, whatever the preset.
+    let drawing = matches!(state.tool, Tool::Draw | Tool::Paint);
+    let right_deletes = workflow.right_click_deletes(drawing) || (state.in_window && drawing);
     // A ghost note: the clip it comes from. One of the clips picked takes the focus, with a click on
     // its faint note too; any other opens with a double-click of the right button.
     if let Some(pos) = pointer.filter(|pos| note_at(&layout, &clip.notes, *pos).is_none()) {
@@ -538,7 +555,14 @@ pub fn show(
         gesture.delete_note(state, actions, index);
     }
     // A right click that did none of the above opens the menu (› Right-click menu).
-    RightClick { layout: &layout, clip, inputs, workflow, right_deletes }.handle(ui, &response, pointer, state);
+    if state.tool == Tool::Zoom {
+        // The Zoom tool's right click shows the whole length again.
+        if response.clicked_by(PointerButton::Secondary) {
+            state.zoom_to(0.0, clip.length);
+        }
+    } else {
+        RightClick { layout: &layout, clip, inputs, workflow, right_deletes }.handle(ui, &response, pointer, state);
+    }
     // The right button: the Mouse-first switches, on the press, so a press that never moves (a
     // click) does the same job as a stroke (› Keymap presets).
     let right_pressed = ui.input(|i| i.pointer.button_pressed(PointerButton::Secondary))
@@ -643,7 +667,7 @@ pub fn show(
         && let Some(pos) = widgets::pointer_over(ui, grid_rect)
     {
         let sounded = match (note_at(&layout, &clip.notes, pos), state.tool) {
-            (_, Tool::Erase | Tool::Mute | Tool::Slice) => None,
+            (_, Tool::Erase | Tool::Mute | Tool::Slice | Tool::Zoom) => None,
             (Some((index, _)), _) => clip.notes.get(index).map(|n| n.key),
             (None, Tool::Draw | Tool::Paint) if inputs.command => None,
             (None, Tool::Draw | Tool::Paint) => state.new_note(&layout, clip, grid, pos, inputs.alt).map(|n| n.key),
@@ -673,6 +697,7 @@ pub fn show(
         state.muting.clear();
         state.gesture = Some(match (note_at(&layout, &clip.notes, from), state.tool) {
             (_, Tool::Erase) => Gesture::Erase,
+            (_, Tool::Zoom) => Gesture::Zoom { from },
             (_, Tool::Slice) => Gesture::Slice { from, delete: false, by_shift: false },
             // Mute: the state the stroke gives every note it touches is the first note's, flipped.
             (Some((index, _)), Tool::Mute) => {
@@ -832,7 +857,7 @@ pub fn show(
         (Some(gesture), Some(now)) if dragging || stopped => {
             Some(effect(gesture, now, &layout, clip, &chosen, grid, inputs))
         }
-        _ => None,
+        _ => wheeled.preview,
     };
     // While a note is dragged, the keys it is on sound; the keys that already sound go on.
     if dragging {
@@ -842,7 +867,9 @@ pub fn show(
                 state.audition_keys(chosen.iter().map(|n| edits::moved_key(&layout.rows, n.key, keys, rows)));
             }
             Some(Effect::Draw(Some(note))) => state.audition_keys([note.key]),
-            Some(Effect::Select(rect)) => state.audition_swept(&layout, clip, *rect),
+            Some(Effect::Select(rect)) if matches!(state.gesture, Some(Gesture::Select { .. })) => {
+                state.audition_swept(&layout, clip, *rect);
+            }
             _ => {}
         }
     }
@@ -857,7 +884,7 @@ pub fn show(
     };
     let velocity_label = match (&state.gesture, &preview) {
         (Some(Gesture::NoteVelocity { grabbed, .. }), Some(Effect::Velocity(by))) => Some((*grabbed, *by)),
-        _ => None,
+        _ => wheeled.label,
     };
     if stopped {
         // A right-button hold that chose tools with the wheel edits nothing when it is let go.
@@ -905,6 +932,9 @@ pub fn show(
     }
     let axis = ruler_view::Axis { origin: grid_rect.left() - state.scroll.x, beat_width: state.beat_width };
     ruler_view::draw(ui, ruler, &axis, &shape);
+    if state.in_window && lanes_room.height() > 4.0 {
+        lane_choice::lane_choice(ui, area.left(), lanes_room, state);
+    }
     state.live_span = draw_span_bar(ui, &layout, clip, state, selecting);
     MenuCx { clip, keymap, copied, grid, playhead: playhead.unwrap_or(0.0), bent: layout.bent }
         .show(ui, state, actions);

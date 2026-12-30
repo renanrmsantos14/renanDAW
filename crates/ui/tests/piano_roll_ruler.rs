@@ -255,7 +255,7 @@ fn dragging_the_ruler_up_and_down_zooms_time_and_sideways_scrolls_it() {
 }
 
 #[test]
-fn z_zooms_to_the_selection_and_shift_z_to_the_whole_clip() {
+fn alt_z_zooms_to_the_selection_and_shift_z_to_the_whole_clip() {
     let mut renderer = engine();
     let mut h = piano_app(&mut renderer, demo_project());
     let ruler_rect = ruler(&h);
@@ -265,7 +265,7 @@ fn z_zooms_to_the_selection_and_shift_z_to_the_whole_clip() {
     // Every note selected (after the press in the ruler, the piano roll has the keyboard).
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);
     h.run();
-    h.key_press(Key::Z);
+    h.key_press_modifiers(Modifiers::ALT, Key::Z);
     h.run();
     let n = notes(&h);
     let first = n.iter().min_by(|a, b| a.time.total_cmp(&b.time)).unwrap();

@@ -17,6 +17,8 @@ pub enum IconButton {
     Erase,
     Slice,
     Mute,
+    /// A magnifier: the Zoom tool.
+    Zoom,
     Cut,
     Copy,
     Paste,
@@ -41,13 +43,14 @@ pub enum IconButton {
 
 impl IconButton {
     /// Every button, in the order of the enum.
-    pub(crate) const ALL: [Self; 19] = [
+    pub(crate) const ALL: [Self; 20] = [
         Self::Select,
         Self::Draw,
         Self::Paint,
         Self::Erase,
         Self::Slice,
         Self::Mute,
+        Self::Zoom,
         Self::Cut,
         Self::Copy,
         Self::Paste,
@@ -69,9 +72,10 @@ impl IconButton {
             Self::Select => "Select",
             Self::Draw => "Draw",
             Self::Paint => "Paint",
-            Self::Erase => "Erase",
+            Self::Erase => "Delete",
             Self::Slice => "Slice",
             Self::Mute => "Mute",
+            Self::Zoom => "Zoom",
             Self::Cut => "Cut",
             Self::Copy => "Copy",
             Self::Paste => "Paste",
@@ -97,6 +101,7 @@ impl IconButton {
             Self::Erase => "piano-erase",
             Self::Slice => "piano-slice",
             Self::Mute => "piano-mute",
+            Self::Zoom => "piano-zoom",
             Self::Cut => "piano-cut",
             Self::Copy => "piano-copy",
             Self::Paste => "piano-paste",
@@ -122,6 +127,7 @@ impl IconButton {
             Self::Erase => "pianoRoll.tool4",
             Self::Slice => "pianoRoll.tool5",
             Self::Mute => "pianoRoll.tool6",
+            Self::Zoom => "pianoRoll.tool7",
             Self::Cut => "selection.cut",
             Self::Copy => "selection.copy",
             Self::Paste => "selection.paste",
@@ -148,6 +154,7 @@ impl IconButton {
             Self::Erase => include_str!("../../../../assets/icons/piano-roll/erase.svg"),
             Self::Slice => include_str!("../../../../assets/icons/piano-roll/slice.svg"),
             Self::Mute => include_str!("../../../../assets/icons/piano-roll/mute.svg"),
+            Self::Zoom => include_str!("../../../../assets/icons/piano-roll/zoom.svg"),
             Self::Cut => include_str!("../../../../assets/icons/piano-roll/cut.svg"),
             Self::Copy => include_str!("../../../../assets/icons/piano-roll/copy.svg"),
             Self::Paste => include_str!("../../../../assets/icons/piano-roll/paste.svg"),
@@ -237,6 +244,11 @@ impl IconButton {
                 line((3.0, 3.5), (6.5, 0.0));
                 line((3.0, 0.0), (6.5, -3.5));
                 line((3.0, 0.0), (6.5, 3.5));
+            }
+            // A magnifier: zoom.
+            Self::Zoom => {
+                painter.circle_stroke(at(-1.5, -1.5), 4.5, stroke);
+                line((2.0, 2.0), (6.0, 6.0));
             }
             // A sheet with a tab: copy.
             Self::Copy => {

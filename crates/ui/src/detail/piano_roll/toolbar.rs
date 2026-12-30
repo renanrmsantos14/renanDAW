@@ -17,6 +17,9 @@ pub(super) struct ToolbarCx<'a> {
     pub(super) scale: f32,
     /// The Toolbar size setting `scale` comes from: `piano-roll-toolbar[size]`.
     pub(super) size: crate::settings::ToolbarSize,
+    /// In the Piano Roll window's title bar: no bar of its own and no ×, and what has no room
+    /// goes in a menu.
+    pub(super) window: bool,
 }
 
 /// The toolbar along the top of the piano roll (› Layout): the tools, the note clipboard, quantise,
@@ -41,10 +44,13 @@ pub(super) fn toolbar(
     let bar_el = crate::kit::element::PIANO_ROLL_TOOLBAR.attribute("size", size_word).enter();
     let painter = ui.painter_at(rect);
     let fill = crate::detail::detail_fill("panel");
-    bar_el.paint_with(&painter, rect, crate::kit::element::Native { radius: 0.0, fill });
-    // The line under it: `separator[kind="row"]`, as under the ruler's loop row.
-    let line = crate::kit::element::row_line();
-    painter.hline(rect.x_range(), rect.bottom() - 0.5, theme::hairline(line));
+    // The window's title bar is behind the tools already, with its own line under it.
+    if !cx.window {
+        bar_el.paint_with(&painter, rect, crate::kit::element::Native { radius: 0.0, fill });
+        // The line under it: `separator[kind="row"]`, as under the ruler's loop row.
+        let line = crate::kit::element::row_line();
+        painter.hline(rect.x_range(), rect.bottom() - 0.5, theme::hairline(line));
+    }
     // The bar as the sheet lays it out, with its Toolbar size. Its padding is its style's; where no
     // theme's sheet runs it has none to read, and the user-agent sheet's padding, which the layout
     // gives it, is read from the layout, so its items are measured for the room they get.
@@ -91,7 +97,8 @@ pub(super) fn toolbar(
             button => TOOLS.iter().any(|(t, b)| *b == button && *t == tool),
         }
     };
-    let candidates: Vec<_> = Step::ALL.iter().map(|step| items(*step, &widths, &lit)).collect();
+    let steps = if cx.window { Step::ALL.len() } else { Step::ALL.len() - 2 };
+    let candidates: Vec<_> = Step::ALL.iter().take(steps).map(|step| items(*step, &widths, &lit, cx.window)).collect();
     let Some((chosen, laid)) = row::fitting(&bar, &candidates) else { return };
     let (Some(step), Some(items)) = (Step::ALL.get(chosen).copied(), candidates.get(chosen)) else { return };
     let selected = !state.acting().is_empty();
@@ -132,6 +139,19 @@ pub(super) fn toolbar(
                 }
             }
             _ => match id {
+                "piano-tool-menu" => tool_menu(&ButtonPaint { ui, painter: &painter, keymap, scale }, area, state),
+                "piano-more" => {
+                    let tiny = step >= Step::Compact;
+                    more_menu(
+                        &ButtonPaint { ui, painter: &painter, keymap, scale },
+                        area,
+                        clip,
+                        state,
+                        tiny,
+                        copied,
+                        actions,
+                    );
+                }
                 "piano-edit" => {
                     if let Some(button) =
                         edit_menu(&ButtonPaint { ui, painter: &painter, keymap, scale }, area, selected)
@@ -196,13 +216,14 @@ fn place(
 }
 
 /// The tools, in the toolbar's order.
-const TOOLS: [(Tool, IconButton); 6] = [
+const TOOLS: [(Tool, IconButton); 7] = [
     (Tool::Select, IconButton::Select),
     (Tool::Draw, IconButton::Draw),
     (Tool::Paint, IconButton::Paint),
     (Tool::Erase, IconButton::Erase),
     (Tool::Slice, IconButton::Slice),
     (Tool::Mute, IconButton::Mute),
+    (Tool::Zoom, IconButton::Zoom),
 ];
 
 /// What the toolbar's items measure this frame: a button's box and its icon's side, the room
@@ -220,14 +241,30 @@ struct Widths {
 }
 
 /// The toolbar's items at `step`, in order.
-fn items(step: Step, w: &Widths, lit: &dyn Fn(IconButton) -> bool) -> Vec<crate::kit::native_css::row::Item> {
+fn items(
+    step: Step,
+    w: &Widths,
+    lit: &dyn Fn(IconButton) -> bool,
+    window: bool,
+) -> Vec<crate::kit::native_css::row::Item> {
     use crate::kit::native_css::row::Item;
     let button = |button: IconButton| {
         Item::named("piano-tool", button.id()).flag("checked", lit(button)).width(w.size.x).height(w.size.y)
     };
     let separator = || Item::new("separator").attribute("kind", "bar").width(1.0).height(w.inner);
     let menu = |id: &str, width: f32| Item::named("bar-item", id).width(width).height(w.inner);
+    let grid = menu("piano-roll-grid", if step == Step::Full { w.grid.0 } else { w.grid.1 });
+    let more = Item::named("piano-tool", "piano-more").width(w.size.x + 10.0).height(w.size.y);
+    // The narrowest window: the tools in one menu, the rest in another.
+    if step == Step::Tiny {
+        let tool = Item::named("piano-tool", "piano-tool-menu").width(w.size.x + 10.0).height(w.size.y);
+        return vec![tool, more, Item::new("flexible-space"), grid];
+    }
     let mut items: Vec<Item> = TOOLS.iter().map(|(_, b)| button(*b)).collect();
+    if step == Step::Compact {
+        items.extend([Item::new("flexible-space"), grid, more]);
+        return items;
+    }
     items.push(separator());
     if step >= Step::Edit {
         items.push(Item::named("piano-tool", "piano-edit").width(w.size.x + 10.0).height(w.size.y));
@@ -251,8 +288,12 @@ fn items(step: Step, w: &Widths, lit: &dyn Fn(IconButton) -> bool) -> Vec<crate:
         items.push(menu("piano-roll-ghosts", if named { w.ghosts.0 } else { w.ghosts.1 }));
         items.push(separator());
     }
-    items.push(menu("piano-roll-grid", if step == Step::Full { w.grid.0 } else { w.grid.1 }));
-    items.push(Item::named("piano-tool", IconButton::Hide.id()).width(w.side).height(w.side));
+    items.push(grid);
+    if !window {
+        items.push(Item::named("piano-tool", IconButton::Hide.id()).width(w.side).height(w.side));
+    } else if step == Step::Squeezed {
+        items.push(more);
+    }
     items
 }
 
@@ -272,10 +313,16 @@ enum Step {
     Arrows,
     /// Not even that fits: only the tools, the grid value and the ×.
     Squeezed,
+    /// The window only: everything but the tools and the grid value in the More menu.
+    Compact,
+    /// The window's narrowest: the tools in a menu too.
+    Tiny,
 }
 
 impl Step {
-    const ALL: [Step; 6] = [Step::Full, Step::NoCaption, Step::Icons, Step::Edit, Step::Arrows, Step::Squeezed];
+    /// The detail area's steps are these without the last two, which only the window has.
+    const ALL: [Step; 8] =
+        [Step::Full, Step::NoCaption, Step::Icons, Step::Edit, Step::Arrows, Step::Squeezed, Step::Compact, Step::Tiny];
 }
 
 /// The room a toolbar button has beside its icon, both sides together, at Normal size, in points.
@@ -406,8 +453,7 @@ fn rows_toggles(
     // Fold folds to the notes, Scale to the clip's scale: each lit while the rows are folded its way.
     let folded = state.fold == Fold::Notes;
     let scaled = state.fold == Fold::Scale && clip.scale.is_some();
-    // `clip.setScale` takes a clip: a pattern without a place has no scale to turn on.
-    let scales = clip.scale.is_some() || clip.is_clip();
+    let scales = scales(clip);
     let hints = [
         "Fold: shows only the rows that have notes",
         if scales {
@@ -435,30 +481,146 @@ fn rows_toggles(
         ) {
             continue;
         }
-        match button {
-            IconButton::Fold => state.fold = if folded { Fold::Off } else { Fold::Notes },
-            IconButton::Scale if !scales => {}
-            IconButton::Scale => {
-                state.fold = if scaled { Fold::Off } else { Fold::Scale };
-                // A clip with no scale gets one to fold to: the switch's (› Scale and key). Unfolding
-                // keeps the clip's scale, so its rows stay highlighted on the whole keyboard.
-                if !scaled && clip.scale.is_none() {
-                    let mut params = crate::detail::piano_roll::scale_switch_params(ui.ctx(), &clip.address, None);
-                    if let (Some(params), Some(address)) = (params.as_object_mut(), clip.address.as_object()) {
-                        params.extend(address.clone());
-                    }
-                    actions.push(Action::new("clip.setScale", params));
+        toggle_row(ui.ctx(), *button, clip, state, actions);
+    }
+}
+
+/// Whether the Scale toggle has a scale to fold to: `clip.setScale` takes a clip, so a pattern
+/// without a place has none to turn on.
+fn scales(clip: &PianoClip) -> bool {
+    clip.scale.is_some() || clip.is_clip()
+}
+
+/// What a press of the Rows toggle `button` does, from the bar or from the window's More menu.
+fn toggle_row(
+    ctx: &egui::Context,
+    button: IconButton,
+    clip: &PianoClip,
+    state: &mut PianoRollState,
+    actions: &mut Vec<Action>,
+) {
+    let folded = state.fold == Fold::Notes;
+    let scaled = state.fold == Fold::Scale && clip.scale.is_some();
+    match button {
+        IconButton::Fold => state.fold = if folded { Fold::Off } else { Fold::Notes },
+        IconButton::Scale if !scales(clip) => {}
+        IconButton::Scale => {
+            state.fold = if scaled { Fold::Off } else { Fold::Scale };
+            // A clip with no scale gets one to fold to: the switch's (› Scale and key). Unfolding
+            // keeps the clip's scale, so its rows stay highlighted on the whole keyboard.
+            if !scaled && clip.scale.is_none() {
+                let mut params = crate::detail::piano_roll::scale_switch_params(ctx, &clip.address, None);
+                if let (Some(params), Some(address)) = (params.as_object_mut(), clip.address.as_object()) {
+                    params.extend(address.clone());
                 }
-            }
-            IconButton::Expression => {
-                state.expression = if on { None } else { Some(ExpressionKind::Pitch) };
-            }
-            _ => {
-                state.highlight_scale = !on;
-                state.view_picked = Some(super::ViewPick::HighlightScale(!on));
+                actions.push(Action::new("clip.setScale", params));
             }
         }
+        IconButton::Expression => {
+            state.expression = if state.expression.is_some() { None } else { Some(ExpressionKind::Pitch) };
+        }
+        _ => {
+            let on = state.highlight_scale;
+            state.highlight_scale = !on;
+            state.view_picked = Some(super::ViewPick::HighlightScale(!on));
+        }
     }
+}
+
+/// The window's tools as one menu, when not even their icons fit.
+fn tool_menu(paint: &ButtonPaint<'_>, area: Rect, state: &mut PianoRollState) {
+    let shown = TOOLS.iter().find(|(tool, _)| *tool == state.tool).map_or(IconButton::Draw, |(_, b)| *b);
+    let response = menu_button(paint, area, "piano-roll-tool-menu", shown, "Tools");
+    egui::Popup::menu(&response).show(|ui| {
+        for (tool, button) in TOOLS {
+            let text = icon_hint(button, paint.keymap);
+            if crate::kit::menu::Entry::new(&text).chosen(tool == state.tool).compact().show(ui).clicked() {
+                state.tool = tool;
+                ui.close();
+            }
+        }
+    });
+    response.on_hover_text("Tools");
+}
+
+/// What the window's bar has no room for: the Rows toggles, ghost notes and the workflow, and at
+/// its narrowest the clipboard and the note tools.
+fn more_menu(
+    paint: &ButtonPaint<'_>,
+    area: Rect,
+    clip: &PianoClip,
+    state: &mut PianoRollState,
+    tiny: bool,
+    copied: Option<usize>,
+    actions: &mut Vec<Action>,
+) {
+    use crate::kit::menu::{self, Entry};
+    let response = menu_button(paint, area, "piano-roll-more-menu", IconButton::MidiTools, "More");
+    let keymap = paint.keymap;
+    egui::Popup::menu(&response).show(|ui| {
+        if tiny {
+            let selected = !state.acting().is_empty();
+            for button in [IconButton::Cut, IconButton::Copy, IconButton::Paste, IconButton::Duplicate] {
+                let enabled = matches!(button, IconButton::Paste) || selected;
+                if Entry::new(&icon_hint(button, keymap)).enabled(enabled).compact().show(ui).clicked() {
+                    actions.extend(state.clipboard_action(button, clip, copied));
+                    ui.close();
+                }
+            }
+            menu::separator(ui);
+        }
+        if Entry::new("Quantise").check(state.quantize_open()).compact().show(ui).clicked() {
+            let open = !state.quantize_open();
+            state.set_quantize_open(open);
+            ui.close();
+        }
+        if Entry::new("MIDI tools").check(state.tools_open).compact().show(ui).clicked() {
+            state.tools_open = !state.tools_open;
+            ui.close();
+        }
+        menu::separator(ui);
+        let ons = [
+            state.fold == Fold::Notes,
+            state.fold == Fold::Scale && clip.scale.is_some(),
+            state.highlight_scale,
+            state.expression.is_some(),
+        ];
+        for ((button, word), on) in ROWS.iter().zip(ons) {
+            if Entry::new(word)
+                .check(on)
+                .enabled(*button != IconButton::Scale || scales(clip))
+                .compact()
+                .show(ui)
+                .clicked()
+            {
+                toggle_row(ui.ctx(), *button, clip, state, actions);
+                ui.close();
+            }
+        }
+        menu::separator(ui);
+        Entry::new("Ghost notes").compact().submenu(ui, |ui| {
+            if let Some(picked) = ghost_view::entries(ui, &clip.ghosts, state.ghost_source) {
+                state.ghost_source = picked;
+            }
+        });
+        Entry::new("Workflow").compact().submenu(ui, |ui| workflow_entries(ui, keymap, state));
+    });
+    response.on_hover_text("More piano roll controls");
+}
+
+/// A toolbar button that opens a menu: `icon` and a chevron, labelled `label`.
+fn menu_button(paint: &ButtonPaint<'_>, area: Rect, id: &str, icon: IconButton, label: &str) -> egui::Response {
+    let ui = paint.ui;
+    let response = widgets::button_area(ui, area, Id::unique(id), label);
+    let item =
+        crate::kit::element::PIANO_TOOL.id("piano-edit").attribute("kind", "piano-edit").response(&response).enter();
+    let fill = item.hover_fade(widgets::hover(ui, &response), crate::kit::element::Look::background);
+    let ink = item.color();
+    let content = item.paint_with(paint.painter, area, crate::kit::element::Native { radius: 3.0, fill }).content;
+    let icon_box = Rect::from_min_size(content.min, Vec2::splat(content.height()));
+    icon.draw(paint.painter, icon_box, ink, paint.scale * ICON_IN_BUTTON);
+    chevron(paint.painter, Pos2::new(content.right() - MENU_PAD, content.center().y), ink);
+    response
 }
 
 /// One of the Rows group's toggles: lit while on, its icon and, given one, its word; its accessible
@@ -495,18 +657,7 @@ fn row_toggle(
 /// its list Cut, Copy, Paste and Duplicate (grayed out with nothing to act on, Paste aside).
 /// Returns the button picked.
 fn edit_menu(paint: &ButtonPaint<'_>, area: Rect, selected: bool) -> Option<IconButton> {
-    let ui = paint.ui;
-    let response = widgets::button_area(ui, area, Id::unique("piano-roll-edit-menu"), "Edit");
-    // The item's box is painted, and its icon and chevron lie in the content box, inside its
-    // border and padding.
-    let item =
-        crate::kit::element::PIANO_TOOL.id("piano-edit").attribute("kind", "piano-edit").response(&response).enter();
-    let fill = item.hover_fade(widgets::hover(ui, &response), crate::kit::element::Look::background);
-    let ink = item.color();
-    let content = item.paint_with(paint.painter, area, crate::kit::element::Native { radius: 3.0, fill }).content;
-    let icon = Rect::from_min_size(content.min, Vec2::splat(content.height()));
-    IconButton::Copy.draw(paint.painter, icon, ink, paint.scale * ICON_IN_BUTTON);
-    chevron(paint.painter, Pos2::new(content.right() - MENU_PAD, content.center().y), ink);
+    let response = menu_button(paint, area, "piano-roll-edit-menu", IconButton::Copy, "Edit");
     let mut picked = None;
     egui::Popup::menu(&response).show(|ui| {
         for button in [IconButton::Cut, IconButton::Copy, IconButton::Paste, IconButton::Duplicate] {

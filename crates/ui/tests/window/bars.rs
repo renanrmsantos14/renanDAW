@@ -68,12 +68,12 @@ fn the_piano_roll_toolbar_follows_the_sheet() {
     assert_eq!(padded.left(), select.left() + 12.0, "20 points, not 8");
     let spaced = rect_of("piano-roll-toolbar { gap: 10px; }", "Draw (").unwrap();
     assert!((spaced.left() - draw.left() - 6.25).abs() < 0.01, "{spaced:?} {draw:?}");
-    assert!(rect_of("#piano-erase { display: none; }", "Erase (").is_none(), "no input where it is hidden");
+    assert!(rect_of("#piano-erase { display: none; }", "Delete (").is_none(), "no input where it is hidden");
     // The flexible space puts the grid menu and the × at the right end; without it they follow
     // the Rows group.
     let grid = rect_of("", "Grid value").unwrap();
     let packed = rect_of("piano-roll-toolbar flexible-space { display: none; }", "Grid value").unwrap();
-    assert!(packed.left() < grid.left() - 50.0, "{packed:?} {grid:?}");
+    assert!(packed.left() < grid.left() - 20.0, "{packed:?} {grid:?}");
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn a_menu_item_s_menu_lies_in_its_content_box() {
     // The grid menu is at the right end: its padding grows the item to the left, and the menu
     // stays where it was, inside the padding.
     let plain = rect_of("", "Grid value").map(|r| r.left());
-    let padded = rect_of("#piano-roll-grid { padding-left: 40px; }", "Grid value").map(|r| r.left());
+    let padded = rect_of("#piano-roll-grid { padding-left: 20px; }", "Grid value").map(|r| r.left());
     assert!(plain.is_some());
     assert_eq!(plain, padded);
 }

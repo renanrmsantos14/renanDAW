@@ -139,9 +139,9 @@ fn undo(h: &mut Harness<'static, App>) {
     h.run();
 }
 
-/// Chooses a tool from the toolbar by its name; its label is the name and its key ("Mute (6)").
+/// Chooses a tool from the toolbar by its name; its label is the name and its key ("Mute (T)").
 fn tool(h: &mut Harness<'static, App>, name: &str) {
-    let label = ["1", "2", "3", "4", "5", "6"]
+    let label = ["E", "P", "B", "D", "C", "T", "Z"]
         .iter()
         .map(|key| format!("{name} ({key})"))
         .find(|label| h.query_by_label(label).is_some())
@@ -264,7 +264,7 @@ fn draw_and_paint_add_one_note_on_a_double_click() {
 fn erase_deletes_one_note_and_mute_mutes_once_on_a_double_click() {
     let mut renderer = engine();
     let mut h = with_preset(&mut renderer, Preset::SelectFirst);
-    tool(&mut h, "Erase");
+    tool(&mut h, "Delete");
     let before = notes(&h);
     let at = note_rect(&h, &before[0]).center();
     double_click(&mut h, at);

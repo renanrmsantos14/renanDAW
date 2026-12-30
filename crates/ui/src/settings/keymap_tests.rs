@@ -128,7 +128,7 @@ fn every_default_is_an_action_and_there_are_no_conflicts() {
     assert!(known.iter().any(|a| a.id == "transport.play"), "commands without parameters are actions");
     assert!(!known.iter().any(|a| a.id == "track.setVolume"), "commands that need parameters are not");
     // The piano roll's tools have their number keys and their own labels.
-    for (index, id) in [
+    for (id, letter) in [
         "pianoRoll.tool1",
         "pianoRoll.tool2",
         "pianoRoll.tool3",
@@ -137,13 +137,12 @@ fn every_default_is_an_action_and_there_are_no_conflicts() {
         "pianoRoll.tool6",
     ]
     .into_iter()
-    .enumerate()
+    .zip(["E", "P", "B", "D", "C", "T"])
     {
         let action = known.iter().find(|a| a.id == id).unwrap_or_else(|| panic!("{id}"));
         assert_eq!(action.group, PIANO_ROLL);
         assert!(piano_roll_only(id), "{id} is read only while the piano roll has the keyboard");
-        let number = (index + 1).to_string();
-        assert_eq!(Keymap::default().binding_text(id).as_deref(), Some(number.as_str()), "{id}");
+        assert_eq!(Keymap::default().binding_text(id).as_deref(), Some(letter), "{id}");
     }
 }
 
@@ -222,7 +221,7 @@ fn alt_l_is_legato_and_the_loop_key_is_left_alone_in_the_piano_roll() {
 #[test]
 fn z_and_shift_z_zoom_the_piano_roll() {
     let known = actions();
-    for (id, key) in [("pianoRoll.zoomSelection", "Z"), ("pianoRoll.zoomClip", "Shift+Z")] {
+    for (id, key) in [("pianoRoll.zoomSelection", "Alt+Z"), ("pianoRoll.zoomClip", "Shift+Z")] {
         let action = known.iter().find(|a| a.id == id).unwrap_or_else(|| panic!("{id}"));
         assert_eq!(action.group, PIANO_ROLL);
         assert!(piano_roll_only(id), "{id} is read only while the piano roll has the keyboard");
@@ -232,13 +231,13 @@ fn z_and_shift_z_zoom_the_piano_roll() {
 }
 
 #[test]
-fn the_sixth_tool_is_the_mute_tool_on_the_six_key() {
+fn the_sixth_tool_is_the_mute_tool_on_the_t_key() {
     let known = actions();
     let action =
         known.iter().find(|a| a.id == "pianoRoll.tool6").unwrap_or_else(|| panic!("the Mute tool is an action"));
     assert_eq!((action.label.as_str(), action.group), ("Choose the Mute tool", PIANO_ROLL));
     assert!(piano_roll_only("pianoRoll.tool6"), "read only while the piano roll has the keyboard");
-    assert_eq!(Keymap::default().binding_text("pianoRoll.tool6").as_deref(), Some("6"));
+    assert_eq!(Keymap::default().binding_text("pianoRoll.tool6").as_deref(), Some("T"));
 }
 
 #[test]

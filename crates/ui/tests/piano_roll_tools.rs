@@ -132,11 +132,11 @@ fn undo(h: &mut Harness<'static, App>) {
     h.run();
 }
 
-/// Chooses a tool from the toolbar: by name, or by the key it has ("Draw", "Draw (2)").
+/// Chooses a tool from the toolbar: by name, or by the key it has ("Draw", "Draw (P)").
 fn tool(h: &mut Harness<'static, App>, name: &str) {
-    // The toolbar's tool buttons are icons; their label is the tool's name and key ("Draw (2)",
-    // "Select (1)") and their tooltip the same.
-    let keys = ["1", "2", "3", "4", "5", "6"];
+    // The toolbar's tool buttons are icons; their label is the tool's name and key ("Draw (P)",
+    // "Select (E)") and their tooltip the same.
+    let keys = ["E", "P", "B", "D", "C", "T", "Z"];
     let label = keys
         .iter()
         .map(|key| format!("{name} ({key})"))
@@ -305,18 +305,17 @@ fn the_draw_tool_adds_a_note_with_a_click_and_its_length_with_a_drag() {
 }
 
 #[test]
-fn b_switches_between_select_and_draw() {
+fn e_p_and_b_choose_select_draw_and_paint() {
     let mut renderer = engine();
     let mut h = piano_app(&mut renderer, Settings::default());
-    // B is the piano roll's after a click in it.
+    // The letters are the piano roll's after a click in it.
     let at = note_rect(&h, &notes(&h)[0]).center();
     click(&mut h, at);
-    h.key_press(Key::B);
-    h.run();
-    assert_eq!(h.state().piano_roll().tool, Tool::Draw);
-    h.key_press(Key::B);
-    h.run();
-    assert_eq!(h.state().piano_roll().tool, Tool::Select);
+    for (key, tool) in [(Key::P, Tool::Draw), (Key::B, Tool::Paint), (Key::E, Tool::Select)] {
+        h.key_press(key);
+        h.run();
+        assert_eq!(h.state().piano_roll().tool, tool, "{key:?}");
+    }
 }
 
 #[test]
@@ -356,7 +355,7 @@ fn the_erase_tool_deletes_what_it_passes_over_in_one_undo_step() {
     h.state_mut().run(&Action::new("note.add", params));
     h.run();
     let before = notes(&h).len();
-    tool(&mut h, "Erase");
+    tool(&mut h, "Delete");
     let p0 = spot(&h, first + 0.05, key);
     let p1 = spot(&h, first + 0.6, key);
     drag(&mut h, p0, p1, 10);
@@ -386,7 +385,7 @@ fn an_erase_stroke_never_shows_its_notes_whole_again_before_they_go() {
     h.run();
     let before = notes(&h).len();
     let erased: Vec<Rect> = notes(&h).iter().filter(|n| n.key == key).map(|n| note_rect(&h, n)).collect();
-    tool(&mut h, "Erase");
+    tool(&mut h, "Delete");
     let (p0, p1) = (spot(&h, first + 0.05, key), spot(&h, first + 0.6, key));
     h.hover_at(p0);
     h.step();
@@ -515,7 +514,7 @@ fn the_drawing_tools_draw_their_icon_in_place_of_the_pointer() {
                 if r.brush.is_some() && r.rect.contains(at) && (r.rect.size() - vec2(18.0, 18.0)).length() < 0.5)
         })
     };
-    for name in ["Draw", "Paint", "Erase", "Slice", "Mute"] {
+    for name in ["Draw", "Paint", "Delete", "Slice", "Mute"] {
         tool(&mut h, name);
         h.hover_at(at);
         h.run();
@@ -669,14 +668,8 @@ fn the_number_keys_choose_the_tools() {
         h.run();
         assert_eq!(h.state().piano_roll().tool, tool, "{key:?}");
     }
-    // B keeps switching between Select and Draw; the toolbar's icons show the key.
-    h.key_press(Key::B);
-    h.run();
-    assert_eq!(h.state().piano_roll().tool, Tool::Draw);
-    assert!(h.query_by_label("Draw (2)").is_some(), "the tool's key is in its label");
-    h.key_press(Key::B);
-    h.run();
-    assert_eq!(h.state().piano_roll().tool, Tool::Select);
+    // The toolbar's icons show the tool's letter.
+    assert!(h.query_by_label("Draw (P)").is_some(), "the tool's key is in its label");
 }
 
 /// The Slice tool: a line drawn across notes splits each where it crosses, snapped to the grid,

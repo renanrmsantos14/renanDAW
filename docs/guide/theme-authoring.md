@@ -790,7 +790,7 @@ Ids:
 | `#control-back-to-arrangement`, `#control-returns-toggle`, `#control-take-delete`, `#control-take-solo`, `#control-take-promote`, `#control-clip-envelope-edit`, `#control-clip-envelope-free` | the Arrangement's buttons: back to arrangement, show or hide returns, a take lane's buttons, a clip's gain envelope buttons |
 | `#waveform-zoom` | the Arrangement's waveform zoom (`slider`) |
 | `#detail-splitter`, `#browser-splitter` | the splitters beside the detail area and the browser: `background-color` for the strip, `color` for the detail splitter's grip, with `:hover` and `:active` |
-| `#piano-select`, `#piano-draw`, `#piano-paint`, `#piano-erase`, `#piano-slice`, `#piano-mute`, `#piano-cut`, `#piano-copy`, `#piano-paste`, `#piano-duplicate`, `#piano-quantise`, `#piano-midi-tools`, `#piano-audition`, `#piano-hide` | the piano roll's tool buttons |
+| `#piano-select`, `#piano-draw`, `#piano-paint`, `#piano-erase`, `#piano-slice`, `#piano-mute`, `#piano-zoom`, `#piano-cut`, `#piano-copy`, `#piano-paste`, `#piano-duplicate`, `#piano-quantise`, `#piano-midi-tools`, `#piano-audition`, `#piano-hide` | the piano roll's tool buttons |
 | `#tab-clip`, `#tab-devices` | the clip editor's two tabs |
 | `#device-sampler`, `#device-fm-synth`, `#device-utility`, `#device-auto-pan`, `#device-dj-eq`, `#device-vinyl-distortion`, `#device-overdrive`, `#device-compressor`, `#device-limiter`, `#device-nam-amp-modeler`, `#device-nam-cab-loader`, `#device-delay`, `#device-reverb`, `#device-pitch` | one built-in device's panel; `#device-plugin` a plug-in's, `#device-sd` a device file's |
 
@@ -1197,7 +1197,7 @@ The transport (`toolbar-module#transport`) lays out `#control-play`, `#control-s
   (Transform › Quantise) as a knob, dragged up for more; `#quantise-amount { height }` sizes it
   (16 to 96 points, 32 by default) and `value-position` places its value.
 - **Piano roll tools:** artwork roles `piano.select`, `piano.draw`, `piano.paint`,
-  `piano.slice`, `piano.erase`, `piano.mute`, `piano.cut`, `piano.copy`, `piano.paste`,
+  `piano.slice`, `piano.erase`, `piano.mute`, `piano.zoom`, `piano.cut`, `piano.copy`, `piano.paste`,
   `piano.duplicate`, `piano.quantise`, `piano.midi-tools`, `piano.audition` and `piano.hide`,
   each with `.hover` and `.on` (the chosen tool; `.checked` is not a state name). Their
   artwork keeps its aspect ratio.

@@ -507,6 +507,7 @@ pub const ELEMENTS: &[Element] = &[
             own("piano.erase"),
             own("piano.slice"),
             own("piano.mute"),
+            own("piano.zoom"),
             own("piano.cut"),
             own("piano.copy"),
             own("piano.paste"),

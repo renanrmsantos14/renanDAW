@@ -75,6 +75,11 @@ copies and removes patterns.
 - Tools: Draw P, Paint B, Delete D, Mute T, Slice C, Select E, Zoom Z.
 - The other tracks' notes of the same pattern show faintly, and the scale is highlighted. Every
   function of today's editor stays.
+- The tools sit in the window's title bar; in a narrower window they, and then the other controls,
+  move into menus. The lane's chooser sits at its left: velocity, release velocity, slide and
+  pressure (a note has no pan).
+- A pattern never placed in the Playlist takes every note edit; the loop, crop and split controls,
+  which act on a placed clip, are hidden or grayed there.
 
 ## Playlist
 
