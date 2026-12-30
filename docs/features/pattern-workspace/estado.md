@@ -1,0 +1,57 @@
+---
+description: Estado da feature da área de patterns - etapa, decisões, tarefas e pendências
+read_when: retomar a área de patterns, em que etapa estamos, próximo passo, Go
+type: system
+status: planned
+last_verified: 2026-12-29
+---
+
+# Área de patterns
+
+- Objetivo: refazer Piano Roll, Patterns, Mixer e Playlist com fluxo e atalhos familiares e visual moderno próprio
+- Pronto quando: as quatro telas com antes/depois no app e CI verde
+- Fora do escopo: comandos da IA que já existem, confirmação "Allow this action?", workflows, scripts de pacote, Cargo.lock, Launcher e Arrangement
+- Nível: 2 (várias telas)
+- Etapa: 4 de 7 Go
+- Próximo passo: responder o card do Go · com você
+- Branch e PR: `claude/charming-ptolemy-pf893a` · ainda não
+- Protótipo: [`prototipo.html`](prototipo.html)
+- Conceito: mesmo mapa, outra pintura · o pattern é a peça central: escolhe, desenha, espalha, mixa
+- Direção: produtor no notebook ou monitor, à noite; cor contida, vinda do conteúdo; densidade alta; assinatura: o pattern com a mesma cor nas quatro janelas
+- Go: pendente
+- PROD: não se aplica
+- Atualizado: 29/12/2026 23:15
+
+## Decisões
+
+| Data | Decisão | Por quê | Quem decidiu |
+|---|---|---|---|
+| 29/12/2026 | Estrutura e fluxo familiares, só o visual é novo | uso imediato sem reaprender | Renan |
+| 29/12/2026 | Janelas soltas na abertura | preferência dele, contra a sugestão de tudo encaixado | Renan |
+| 29/12/2026 | Uma branch e um PR por tela | revisão menor | Renan |
+| 29/12/2026 | Visual novo como tema próprio, padrão | mantém os temas atuais | assumido, a confirmar no Go |
+| 29/12/2026 | Só comandos novos ou parâmetro extra; nenhum atual muda | tocar só o pattern e editar pattern solto não existem hoje | a confirmar no Go |
+
+## Tarefas e provas
+
+| # | Tarefa | Depende de | Cenários | Modelo | Feita |
+|---|---|---|---|---|---|
+| 1 | PR Patterns: emenda da ADR 0009 e brief; tema novo | — | C11, C12 | Opus | — |
+| 2 | PR Patterns: janelas soltas e atalhos (tela: design-ui) | 1 | C1, C2 | Opus | — |
+| 3 | PR Patterns: tocar só o pattern (motor e `transport.setPatternMode`) | — | C3, C13 | Opus | — |
+| 4 | PR Patterns: `pattern.rename`, `pattern.setLength`, `note.*` por pattern | — | C4, C13, C14 | Sonnet | — |
+| 5 | PR Patterns: seletor, Pattern/Song e Channel Rack (tela: design-ui) | 2, 3, 4 | C3, C4, C5 | Sonnet | — |
+| 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | — |
+| 7 | PR Playlist: `pattern.setEnabled` e `lane.rename` | — | C8, C13 | Sonnet | — |
+| 8 | PR Playlist: ferramentas, seletor lateral, clips (tela: design-ui) | 2, 7 | C8, C9 | Sonnet | — |
+| 9 | PR Mixer: faixas altas e painel de efeitos (tela: design-ui) | 2 | C10 | Sonnet | — |
+
+Prova de cada tela: app aberto na VM com o projeto demo, print antes/depois, e testes de `crates/ui/tests`.
+
+## Pendências e fora de escopo
+- Áudio e automação dentro da Playlist
+- Knob de mix para plug-in sem esse parâmetro (exige motor)
+- Janelas fora da janela principal
+
+## Retro
+-
