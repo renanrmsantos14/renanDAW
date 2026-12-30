@@ -394,6 +394,8 @@ fn surface_outline_color(index: usize) -> Color32 {
     crate::kit::element::CONTROL_SURFACE.attribute("kind", surface_outline_kind(index)).look().color()
 }
 
+mod window;
+
 /// Draws the Launcher view in the space left in `ui` and adds what the user asked for to
 /// `actions`. `progress` is how far each column's playing clip is (0 … 1), by column index.
 pub fn show(
@@ -403,6 +405,9 @@ pub fn show(
     state: &mut SessionViewState,
     actions: &mut Vec<Action>,
 ) {
+    if state.mixer_only {
+        return window::show(ui, grid, state, actions);
+    }
     let style_class = crate::kit::element::SESSION.enter();
     let mut styled_ui = style_class.ui(ui);
     let ui = &mut *styled_ui;
@@ -463,7 +468,7 @@ pub fn show(
             || pointer.is_some_and(|pointer| lists.iter().any(|rect| rect.contains(pointer)));
         if !over_field {
             let delta = ui.input(|i| i.smooth_scroll_delta());
-            state.scroll -= if state.mixer_only { Vec2::new(delta.x, 0.0) } else { delta };
+            state.scroll -= delta;
         }
     }
     // Free movement with the middle button held over the view: it follows the pointer both
@@ -726,36 +731,7 @@ pub fn show(
             }
         }
     }
-    // Container centers mean inside; edges mean before/after, even when folded.
-    let target_of = |x: f32| {
-        spans.iter().find(|(_, span)| span.contains(x)).map(|(c, span)| {
-            let fraction = (x - span.min) / span.span().max(1.0);
-            (*c, nesting::Placement::at(fraction, c.kind == ColumnKind::Group))
-        })
-    };
-    if let Some(dragged) = &state.track_drag
-        && let Some(pointer) = ui.ctx().pointer_interact_pos()
-        && let Some((column, placement)) = target_of(pointer.x)
-        && nesting::drop_action(&bands.places, &dragged.tracks, column.track, placement).is_some()
-        && let Some((_, span)) = spans.iter().find(|(c, _)| c.track == column.track)
-    {
-        let painter = painter.with_clip_rect(tracks_clip);
-        if placement == nesting::Placement::Inside {
-            let color = DROP_TARGET.attribute("kind", "area").look().color();
-            let target = Rect::from_x_y_ranges(*span, area.y_range());
-            painter.rect_stroke(target.shrink(1.0), 0.0, egui::Stroke::new(2.0, color), StrokeKind::Inside);
-        } else {
-            let x = if placement == nesting::Placement::After { span.max + 0.5 } else { span.min - 0.5 };
-            let color = DROP_TARGET.attribute("kind", "insert").look().color();
-            painter.vline(x, area.y_range(), egui::Stroke::new(2.0, color));
-        }
-    }
-    if let Some((dragged, x)) = state.track_drop.take()
-        && let Some((target, placement)) = target_of(x)
-        && let Some(action) = nesting::drop_action(&bands.places, &dragged.tracks, target.track, placement)
-    {
-        actions.push(action);
-    }
+    track_drag(ui, &painter.with_clip_rect(tracks_clip), area.y_range(), &spans, &bands, state, actions);
 
     if returns_width > 0.0 {
         painter.vline(returns_x - 0.5, area.y_range(), theme::hairline(bands.lines.column));
@@ -887,10 +863,8 @@ pub fn show(
     if let Some(click) = parts.metronome {
         main_metronome(ui, &painter.with_clip_rect(main_mixer), click, (&grid.metronome, grid.click_route), actions);
     }
-    if !state.mixer_only {
-        let bounds = mixer_bounds(area.height(), grid.scenes.len(), rows_top + rows_bottom, state.show_io);
-        mixer_edge(ui, &painter, (area, mixer), mixer_height, bounds, state);
-    }
+    let bounds = mixer_bounds(area.height(), grid.scenes.len(), rows_top + rows_bottom, state.show_io);
+    mixer_edge(ui, &painter, (area, mixer), mixer_height, bounds, state);
 }
 
 /// The I/O button over Main's strip, at its right end: lit while the strips show their I/O
@@ -991,9 +965,6 @@ fn main_metronome(
 /// least height and the most this view allows (`docs/design/components.md` › Mixer strip). The
 /// slots' rows are `rows_insets` taller than their pitch (a track column's border and padding).
 fn mixer_height(state: &SessionViewState, view_height: f32, scenes: usize, rows_insets: f32) -> f32 {
-    if state.mixer_only {
-        return (view_height - header_height() - 1.0).max(0.0);
-    }
     let default = crate::settings::view_settings::MIXER_HEIGHTS.1 as f32;
     let saved = if state.mixer_height > 0.0 { state.mixer_height } else { default };
     let (least, most) = mixer_bounds(view_height, scenes, rows_insets, state.show_io);
@@ -1102,6 +1073,48 @@ struct Bands<'a> {
     outputs: Vec<(TrackId, String)>,
     mapped: &'a [(MappingTarget, String)],
     lines: Lines,
+}
+
+/// Shows where a dragged track would land among the columns at `spans` and, when it is let go,
+/// moves it there.
+fn track_drag(
+    ui: &Ui,
+    painter: &egui::Painter,
+    rows: egui::Rangef,
+    spans: &[(&Column, egui::Rangef)],
+    bands: &Bands,
+    state: &mut SessionViewState,
+    actions: &mut Vec<Action>,
+) {
+    // Container centers mean inside; edges mean before/after, even when folded.
+    let target_of = |x: f32| {
+        spans.iter().find(|(_, span)| span.contains(x)).map(|(c, span)| {
+            let fraction = (x - span.min) / span.span().max(1.0);
+            (*c, nesting::Placement::at(fraction, c.kind == ColumnKind::Group))
+        })
+    };
+    if let Some(dragged) = &state.track_drag
+        && let Some(pointer) = ui.ctx().pointer_interact_pos()
+        && let Some((column, placement)) = target_of(pointer.x)
+        && nesting::drop_action(&bands.places, &dragged.tracks, column.track, placement).is_some()
+        && let Some((_, span)) = spans.iter().find(|(c, _)| c.track == column.track)
+    {
+        if placement == nesting::Placement::Inside {
+            let color = DROP_TARGET.attribute("kind", "area").look().color();
+            let target = Rect::from_x_y_ranges(*span, rows);
+            painter.rect_stroke(target.shrink(1.0), 0.0, egui::Stroke::new(2.0, color), StrokeKind::Inside);
+        } else {
+            let x = if placement == nesting::Placement::After { span.max + 0.5 } else { span.min - 0.5 };
+            let color = DROP_TARGET.attribute("kind", "insert").look().color();
+            painter.vline(x, rows, egui::Stroke::new(2.0, color));
+        }
+    }
+    if let Some((dragged, x)) = state.track_drop.take()
+        && let Some((target, placement)) = target_of(x)
+        && let Some(action) = nesting::drop_action(&bands.places, &dragged.tracks, target.track, placement)
+    {
+        actions.push(action);
+    }
 }
 
 /// One column: header, slots and stop button, mixer strip, and its separator, inside `clip`.
@@ -1238,6 +1251,17 @@ fn select_header(state: &mut SessionViewState, order: &[TrackId], track: TrackId
 
 /// The track's right-click menu on `response`: its header, its strip, a return's column.
 fn track_menu_on(response: &Response, column: &Column, bands: &Bands, actions: &mut Vec<Action>) {
+    track_menu_with(response, column, bands, actions, |_, _| {});
+}
+
+/// [`track_menu_on`] with `over`'s entries above the track's own.
+fn track_menu_with(
+    response: &Response,
+    column: &Column,
+    bands: &Bands,
+    actions: &mut Vec<Action>,
+    over: impl FnOnce(&mut Ui, &mut Vec<Action>),
+) {
     // Open until a click outside: its items close it themselves, and a color dragged in its
     // picker does not (#712).
     egui::Popup::context_menu(response).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
@@ -1266,6 +1290,7 @@ fn track_menu_on(response: &Response, column: &Column, bands: &Bands, actions: &
             frozen: (column.kind == ColumnKind::Track).then_some(column.frozen.is_some()),
             freeze_with: &[],
         };
+        over(ui, actions);
         menus::track_menu(ui, &menu, actions);
     });
 }

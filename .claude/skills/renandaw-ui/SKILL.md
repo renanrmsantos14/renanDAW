@@ -34,7 +34,7 @@ finishing, the checks of [`working-on-renandaw`](../working-on-renandaw/SKILL.md
   elements; a view reads its colors from its element (`crate::kit::element`), so a theme's
   variable or its own rule reaches what it paints.
 - **A change to what the views paint is checked in the built-in themes.** `renandaw-theme-render`'s
-  `painted` test digests what each scene paints in seven built-in themes, one for each way a theme
+  `painted` test digests what each scene paints in eight built-in themes, one for each way a theme
   is made (`theme_tests!` lists them; `apps/theme-render/tests/painted/`, one file per theme, shared by every system:
   the scenes are drawn as on Linux wherever they run). A drawing that differs is flagged, not
   failed: the test prints it, and CI lists it in the job summary with a warning and a diff of

@@ -1599,3 +1599,22 @@ fn lowering_the_voice_budget_keeps_an_identified_note_until_its_last_layer_ends(
     assert_eq!(retired, 1, "the identified note did not retire after its last layer: {drained:?}");
     assert_eq!(drained[0], Some(id));
 }
+
+#[test]
+fn a_memo_gives_the_functions_own_result_and_computes_only_when_the_input_moves() {
+    let mut memo = crate::voice::Memo::EMPTY;
+    let mut computed = 0;
+    for input in [0.0, 0.0, 1.5, 1.5, 0.0, -8.0] {
+        let output = memo.of(input, |octaves| {
+            computed += 1;
+            2.0f64.powf(octaves)
+        });
+        assert_eq!(output.to_bits(), 2.0f64.powf(input).to_bits(), "input {input}");
+    }
+    assert_eq!(computed, 4, "a repeated input is not computed again");
+
+    // A NaN input is never taken for a held one, and does not stick.
+    assert!(memo.of(f64::NAN, |x| x).is_nan());
+    assert_eq!(memo.of(f64::NAN, |_| 3.0), 3.0);
+    assert_eq!(memo.of(2.0, |x| x), 2.0);
+}

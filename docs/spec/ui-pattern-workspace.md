@@ -101,10 +101,21 @@ copies and removes patterns.
 
 - Main first, then one strip per track, scrolled sideways; the selected strip's effects are in a
   panel at the right.
-- Strips fill the window's height: name and color, meter beside the fader, pan, mute, solo, arm,
-  and a switch for its send to the selected strip's target. Right click on mute solos.
+- Strips fill the window's height: name and color, meter beside the fader with its dB scale and the
+  held peak, pan, mute, solo, arm, and a switch for its send to the selected strip's target. The
+  meter takes the track's color. Right click on mute solos; a double click on a fader, pan or knob
+  puts its default back.
+- A send that is on keeps its switch beside its knob, so it can be switched off. Main and group
+  strips switch the selected track's output instead.
+- Cue and the A/B crossfader have a row of their own; a strip too low for it offers them in its
+  right-click menu. Main has the metronome in that place.
+- With I/O open in a low window, the audio input block gives way to the fader. A window too short
+  for that drops the I/O section, and a row that would lie over a strip's name is left out.
+- No send or output switch is offered for a route that would make a loop.
 - The effects panel lists the devices in order: on/off light, name (opens it), and a mix knob for
-  a device that has a mix parameter. A drag reorders; the last row adds one.
+  a device that has a mix parameter. A drag reorders (a line shows where it lands); under the
+  pointer a row has a cross that removes it, hidden while a device is carried; a right click offers
+  Open, Move up, Move down and Remove; the last row adds one.
 
 ## Commands
 

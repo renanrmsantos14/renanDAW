@@ -122,11 +122,13 @@ macro_rules! theme_tests {
 // sheet with other color values (catppuccin, high contrast, renanDAW Light), and a variant is a set
 // of colors over its theme, so drawing them all repeated the same shapes in other colors and
 // flagged one change twenty times. Kept: a dark and a second palette on the plain sheet, a variant
-// (light), the glass material, and the three themes drawn from their own artwork.
+// (light), the glass material, the three themes drawn from their own artwork, and the default theme,
+// whose sheet sizes the Mixer's faders.
 theme_tests! {
     nord => "nord",
     renandaw_blocks => "renandaw-blocks",
     renandaw_glass => "renandaw-glass",
+    renandaw_graphite => "renandaw-graphite",
     renandaw_meadow => "renandaw-meadow",
     renandaw_sheet => "renandaw-sheet",
     renandaw_studio => "renandaw-studio",

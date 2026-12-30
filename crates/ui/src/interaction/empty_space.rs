@@ -82,6 +82,8 @@ pub(crate) fn empty_space_width(ui: &Ui) -> f32 {
     BUTTONS.iter().map(|(_, label)| widgets::text_width(ui, label, font.clone())).fold(0.0, f32::max) + PAD * 4.0
 }
 
+const HINT: &str = "Drop files or devices to add a track";
+
 /// The buttons that add an empty track or a return track, at the top of the empty space after
 /// the tracks; the space below takes drops (`docs/spec/browser.md` › Files).
 pub(crate) fn empty_space(ui: &Ui, painter: &egui::Painter, area: Rect, actions: &mut Vec<Action>) {
@@ -110,15 +112,10 @@ pub(crate) fn empty_space(ui: &Ui, painter: &egui::Painter, area: Rect, actions:
             insert_multiple_menu(&response, kind, actions);
         }
     }
-    if area.height() > y - area.top() + ROW * 2.0 {
+    // The hint is left out rather than cut short where the space is too narrow for it.
+    let fits = widgets::text_width(ui, HINT, font.clone()) <= area.width() - PAD * 2.0;
+    if fits && area.height() > y - area.top() + ROW * 2.0 {
         let hint = Rect::from_min_max(Pos2::new(area.left(), y), area.max);
-        widgets::text_in(
-            painter,
-            hint.shrink(PAD),
-            Align2::CENTER_CENTER,
-            "Drop files or devices to add a track",
-            font,
-            crate::kit::element::hint_ink(),
-        );
+        widgets::text_in(painter, hint.shrink(PAD), Align2::CENTER_CENTER, HINT, font, crate::kit::element::hint_ink());
     }
 }

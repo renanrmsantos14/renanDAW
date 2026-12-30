@@ -122,7 +122,7 @@ pub struct Column {
 }
 
 /// A device in a channel strip's list.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct StripDevice {
     /// Its index among the channel's devices, as the device commands take it: the clip host
     /// is not listed (#990), so the list's row is not always the device's index.
@@ -133,6 +133,8 @@ pub struct StripDevice {
     pub plugin: bool,
     /// For a device group: how many devices it holds, at every depth.
     pub group: Option<usize>,
+    /// The device's dry/wet and its default, where it has one.
+    pub mix: Option<(f64, f64)>,
 }
 
 /// A track's send to one return track, as the mixer strip shows it.
@@ -180,8 +182,19 @@ fn strip_devices(devices: &[renandaw_engine::model::Device]) -> Vec<StripDevice>
             group: d
                 .as_group()
                 .map(|g| g.branches.iter().map(|b| renandaw_engine::model::count_devices(&b.devices)).sum()),
+            mix: mix(d),
         })
         .collect()
+}
+
+/// A built-in device's dry/wet as it is set, 0 to 1; with its default; `None` for a device without that
+/// parameter, plug-ins among them.
+fn mix(device: &renandaw_engine::model::Device) -> Option<(f64, f64)> {
+    let renandaw_engine::model::DeviceKind::Builtin(id) = &device.kind else { return None };
+    let info = renandaw_device_registry::info(id)?;
+    let param = info.params.iter().find(|p| p.id == "mix")?;
+    let set = device.params.iter().find(|p| p.id == "mix").map(|p| p.value);
+    Some((set.unwrap_or(param.default).clamp(0.0, 1.0), param.default))
 }
 
 impl Column {

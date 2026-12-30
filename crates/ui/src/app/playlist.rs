@@ -435,7 +435,7 @@ impl App {
                     over.vline(at, ruler.top()..=body.bottom(), Stroke::new(1.5, accent_ink()));
                 }
                 if running {
-                    ui.ctx().request_repaint();
+                    crate::kit::motion::next_frame(ui.ctx());
                 }
             });
         });
