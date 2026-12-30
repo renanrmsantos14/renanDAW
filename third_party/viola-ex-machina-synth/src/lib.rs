@@ -12,7 +12,7 @@
 //
 // You should have received a copy of the GNU Lesser General Public License along with Viola Ex Machina.
 // If not, see <https://www.gnu.org/licenses/>.
-// Modified by renanDAW contributors on 2026-12-25; see ../VENDORED.md for the change list.
+// Modified by renanDAW contributors on 2026-12-25 and 2026-12-30; see ../VENDORED.md for the change list.
 
 pub mod director;
 pub mod filter;
@@ -20,6 +20,7 @@ pub mod instrument;
 pub mod random;
 pub mod resampler;
 pub mod reverb;
+mod spectral;
 
 pub const SAMPLE_RATE: i32 = 48000;
 

@@ -12,13 +12,14 @@
 //
 // You should have received a copy of the GNU Lesser General Public License along with Viola Ex Machina.
 // If not, see <https://www.gnu.org/licenses/>.
-// Modified by renanDAW contributors on 2026-12-25 and 2026-12-28; see ../VENDORED.md for the change list.
+// Modified by renanDAW contributors on 2026-12-25, 2026-12-28 and 2026-12-30; see ../VENDORED.md for the change list.
 
 use crate::filter::{Filter, LowpassFilter};
 use crate::random::Random;
+use crate::spectral::Spectral;
 use crate::SAMPLE_RATE;
 use crate::{Articulation, InstrumentType};
-use realfft::{ComplexToReal, RealFftPlanner};
+use realfft::ComplexToReal;
 use rustfft::num_complex::Complex;
 use std::f32::consts::PI;
 use std::sync::Arc;
@@ -40,16 +41,24 @@ pub(crate) fn max_output_size(instrument_type: InstrumentType) -> usize {
     }
 }
 
+/// The coefficients of the bow excitation's spectrum and the phase shift of one period.
+pub(crate) fn spectrum_profile(instrument_type: InstrumentType) -> ((f32, f32, f32, f32), f32) {
+    match instrument_type {
+        InstrumentType::Violin => ((0.18917376, 0.0050823237, 1.3494484, -2.9302601), 0.65),
+        InstrumentType::Viola => ((0.59566957, -2.227358, 0.96543276, -2.170609), 0.35),
+        InstrumentType::Cello => ((-0.0037527911, 0.55326806, 2.1803675, -4.7307866), 0.0),
+        InstrumentType::Bass => ((0.34754488, -0.852053, 1.0190364, -2.5493735), 0.0),
+    }
+}
+
 /// This struct combines a glottal source and two waveguides to form the complete synthesis model.
 /// In addition, consonants can be synthesized by injecting extra noise at an arbitrary point in
 /// the vocal tract.
 pub struct Instrument {
     instrument_type: InstrumentType,
-    spectrum_coeff: (f32, f32, f32, f32),
     volume: f32,
     frequency: f32,
     bow_position: f32,
-    phase_shift: f32,
     harmonics: bool,
     vibrato_low_frequency: f32,
     vibrato_high_frequency: f32,
@@ -91,42 +100,32 @@ impl Instrument {
     ) -> Self {
         let vibrato_low_frequency;
         let vibrato_high_frequency;
-        let spectrum_coeff;
         let pizzicato_exponent;
         let sample_rate;
-        let phase_shift: f32;
         match instrument_type {
             InstrumentType::Violin => {
                 vibrato_low_frequency = 5.15;
                 vibrato_high_frequency = 5.4;
-                spectrum_coeff = (0.18917376, 0.0050823237, 1.3494484, -2.9302601);
                 pizzicato_exponent = 20;
                 sample_rate = 2.0 * SAMPLE_RATE as f32;
-                phase_shift = 0.65;
             }
             InstrumentType::Viola => {
                 vibrato_low_frequency = 5.15;
                 vibrato_high_frequency = 5.4;
-                spectrum_coeff = (0.59566957, -2.227358, 0.96543276, -2.170609);
                 pizzicato_exponent = 20;
                 sample_rate = SAMPLE_RATE as f32;
-                phase_shift = 0.35;
             }
             InstrumentType::Cello => {
                 vibrato_low_frequency = 5.0;
                 vibrato_high_frequency = 5.5;
-                spectrum_coeff = (-0.0037527911, 0.55326806, 2.1803675, -4.7307866);
                 pizzicato_exponent = 30;
                 sample_rate = SAMPLE_RATE as f32;
-                phase_shift = 0.0;
             }
             InstrumentType::Bass => {
                 vibrato_low_frequency = 4.9;
                 vibrato_high_frequency = 5.4;
-                spectrum_coeff = (0.34754488, -0.852053, 1.0190364, -2.5493735);
                 pizzicato_exponent = 40;
                 sample_rate = SAMPLE_RATE as f32;
-                phase_shift = 0.0;
             }
         }
         let max_spectrum_size = max_output_size / 2 + 1;
@@ -138,11 +137,9 @@ impl Instrument {
         }
         Self {
             instrument_type: instrument_type,
-            spectrum_coeff: spectrum_coeff,
             volume: 1.0,
             frequency: 440.0,
             bow_position: 0.5,
-            phase_shift: phase_shift,
             harmonics: false,
             vibrato_low_frequency: vibrato_low_frequency,
             vibrato_high_frequency: vibrato_high_frequency,
@@ -258,7 +255,7 @@ impl Instrument {
     }
 
     /// Add excitation from the bow to the spectrum.
-    fn add_bow_excitation(&mut self) {
+    fn add_bow_excitation(&mut self, spectral: &mut Spectral) {
         let mut c = self.volume / (self.spectrum_size as f32).sqrt();
         if self.harmonics {
             c *= 2.0;
@@ -298,61 +295,48 @@ impl Instrument {
                 }
             }
             _ => {
-                // This is an empirical spectrum for the bow excitation, based on coefficients
-                // determined from fitting to samples.
-
-                let (m1, b1, m2, b2) = self.spectrum_coeff;
                 let decay_target = 0.7 * (1.0 - volume) * (1.0 - volume);
-                for i in 1..self.spectrum_size {
-                    let x = i as f32 / self.spectrum_size as f32;
-                    let logx = x.ln();
-                    let y1 = f32::exp(-m1 * logx + b1);
-                    let y2 = f32::exp(-m2 * logx + b2);
-                    let mut decay;
-                    if x <= 0.2 {
-                        decay = 1.0 - decay_target * x / 0.2
-                    } else {
-                        decay = 1.0 - decay_target * (1.0 - x) / 0.8;
-                    }
-                    if self.bow_position >= 0.5 {
+                let size = self.spectrum_size as f32;
+                let position = self.bow_position;
+                let bow_curve = spectral.bow(self.spectrum_size);
+                for (i, (bin, bow)) in
+                    self.spectrum_buffer[..self.spectrum_size].iter_mut().zip(bow_curve).enumerate().skip(1)
+                {
+                    let x = i as f32 / size;
+                    let mut decay =
+                        if x <= 0.2 { 1.0 - decay_target * x / 0.2 } else { 1.0 - decay_target * (1.0 - x) / 0.8 };
+                    if position > 0.5 {
                         // For sul tasto, reduce the high frequencies.
 
-                        decay *= (-18.0 * x * (self.bow_position - 0.5)).exp();
-                        if i == 1 {
-                            decay *= 2.0;
-                        }
-                    } else if self.bow_position < 0.5 {
+                        decay *= (-18.0 * x * (position - 0.5)).exp();
+                    } else if position < 0.5 {
                         // For sul ponticello, increase the high frequencies and reduce the fundamental.
 
-                        decay *= (10.0 * (x - 0.5) * (x - 0.5) * (0.5 - self.bow_position)).exp();
-                        if i == 1 {
-                            decay *= 0.05 + 3.9 * self.bow_position;
-                        }
+                        decay *= (10.0 * (x - 0.5) * (x - 0.5) * (0.5 - position)).exp();
                     }
-                    let scale = c * decay * f32::min(y1, y2);
-                    self.spectrum_buffer[i] +=
-                        Complex::<f32>::new(scale * self.random.get_uniform(), scale * self.random.get_uniform());
+                    if i == 1 {
+                        decay *= if position < 0.5 { 0.05 + 3.9 * position } else { 2.0 };
+                    }
+                    let scale = c * decay * bow;
+                    *bin += Complex::<f32>::new(scale * self.random.get_uniform(), scale * self.random.get_uniform());
                 }
             }
         }
     }
 
     /// Apply the filter to the spectrum buffer to damp the sound.
-    fn apply_filter(&mut self) {
-        if self.phase_shift != 0.0 {
-            // Gradually shifting the phases of high frequencies helps to reduce artifacts.
-            // I'm not entirely sure why!  I think it's related to the body resonance.
+    fn apply_filter(&mut self, spectral: &mut Spectral) {
+        let bins = &mut self.spectrum_buffer[..self.spectrum_size];
 
-            for i in 1..self.spectrum_size {
-                let phase = self.phase_shift * i as f32 / self.spectrum_size as f32;
-                self.spectrum_buffer[i] *= Complex::<f32>::new(phase.cos(), phase.sin());
-            }
+        // Gradually shifting the phases of high frequencies helps to reduce artifacts.
+        // I'm not entirely sure why!  I think it's related to the body resonance.
+
+        for (bin, rotation) in bins.iter_mut().zip(spectral.rotation(self.spectrum_size)).skip(1) {
+            *bin *= rotation;
         }
         let s = if self.volume == 0.0 { 0.2 } else { 0.15 }; // Make the sound decay faster after the end of the note.
-        for i in 1..self.spectrum_size {
-            let f = i as f32 / self.spectrum_size as f32;
-            let scale = 1.0 - (0.07 - 0.06 * (-8.0 * f).exp()) * (self.spectrum_size as f32).sqrt() * s;
-            self.spectrum_buffer[i] *= scale;
+        for (bin, damping) in bins.iter_mut().zip(spectral.damping(self.spectrum_size)).skip(1) {
+            *bin *= 1.0 - damping * s;
         }
         if self.harmonics {
             for i in 1..self.spectrum_size {
@@ -364,11 +348,11 @@ impl Instrument {
     }
 
     /// Generate the next audio sample.
-    pub fn generate(&mut self, fft_planner: &mut RealFftPlanner<f32>) -> f32 {
+    pub(crate) fn generate(&mut self, spectral: &mut Spectral) -> f32 {
         if self.sample_rate == SAMPLE_RATE as f32 {
-            self.generate_internal(fft_planner)
+            self.generate_internal(spectral)
         } else {
-            0.5 * (self.generate_internal(fft_planner) + self.generate_internal(fft_planner))
+            0.5 * (self.generate_internal(spectral) + self.generate_internal(spectral))
         }
     }
 
@@ -376,7 +360,7 @@ impl Instrument {
     /// audio generation can happen at either the output sample rate or twice that.  This
     /// generates data at the internal rate, and generate() calls it either once or twice
     /// for each output sample.
-    fn generate_internal(&mut self, fft_planner: &mut RealFftPlanner<f32>) -> f32 {
+    fn generate_internal(&mut self, spectral: &mut Spectral) -> f32 {
         // Move the old note's unread samples and spectrum into a tail slot before starting a
         // new pluck, so the old tail keeps playing while the new pluck starts at once. Bowed
         // notes keep their existing period-boundary handoff.
@@ -401,7 +385,7 @@ impl Instrument {
         let mut result = 0.0;
         for note in &mut self.decaying_notes {
             if note.active {
-                result += note.generate(fft_planner);
+                result += note.generate(spectral);
             }
         }
         if self.output_position >= self.output_size {
@@ -456,13 +440,13 @@ impl Instrument {
             // Update the spectrum.
 
             if self.volume != 0.0 {
-                self.add_bow_excitation();
+                self.add_bow_excitation(spectral);
             }
-            self.apply_filter();
+            self.apply_filter(spectral);
 
             // Generate a new batch of output.
 
-            let fft = fft_planner.plan_fft_inverse(self.output_size);
+            let fft = spectral.planner.plan_fft_inverse(self.output_size);
             transform_spectrum(
                 &fft,
                 &self.spectrum_buffer[..self.spectrum_size],
@@ -515,23 +499,21 @@ impl DecayingNote {
         self.output_position = 0;
     }
 
-    fn apply_filter(&mut self) {
-        let spectrum_size = self.spectrum_size;
-        for i in 1..spectrum_size {
-            let f = i as f32 / spectrum_size as f32;
-            let scale = 1.0 - (0.07 - 0.06 * (-8.0 * f).exp()) * (spectrum_size as f32).sqrt() * 0.15;
-            self.spectrum_buffer[i] *= scale;
+    fn apply_filter(&mut self, spectral: &mut Spectral) {
+        let damping_curve = spectral.damping(self.spectrum_size);
+        for (bin, damping) in self.spectrum_buffer[..self.spectrum_size].iter_mut().zip(damping_curve).skip(1) {
+            *bin *= 1.0 - damping * 0.15;
         }
     }
 
-    fn generate(&mut self, fft_planner: &mut RealFftPlanner<f32>) -> f32 {
+    fn generate(&mut self, spectral: &mut Spectral) -> f32 {
         if !self.active {
             return 0.0;
         }
         let output_size = self.output_size;
         if self.output_position >= output_size {
-            self.apply_filter();
-            let fft = fft_planner.plan_fft_inverse(output_size);
+            self.apply_filter(spectral);
+            let fft = spectral.planner.plan_fft_inverse(output_size);
             transform_spectrum(
                 &fft,
                 &self.spectrum_buffer[..self.spectrum_size],
@@ -577,6 +559,11 @@ mod tests {
     use super::*;
     use realfft::RealFftPlanner;
 
+    fn spectral(instrument_type: InstrumentType) -> Spectral {
+        let (coeff, phase_shift) = spectrum_profile(instrument_type);
+        Spectral::new(RealFftPlanner::new(), max_output_size(instrument_type) / 2 + 1, coeff, phase_shift)
+    }
+
     #[test]
     fn vibrato_frequency_is_symmetric_in_cents_and_applies_to_the_lowest_note() {
         let max = max_output_size(InstrumentType::Violin);
@@ -592,9 +579,9 @@ mod tests {
         }
         highest.vibrato_phase = 0.25;
         lowest.vibrato_phase = 0.75;
-        let mut planner = RealFftPlanner::<f32>::new();
-        highest.generate_internal(&mut planner);
-        lowest.generate_internal(&mut planner);
+        let mut spectral = spectral(InstrumentType::Violin);
+        highest.generate_internal(&mut spectral);
+        lowest.generate_internal(&mut spectral);
         let highest_frequency = highest.sample_rate / highest.period;
         let lowest_frequency = lowest.sample_rate / lowest.period;
         let ratio_observed = (highest_frequency / lowest_frequency).sqrt();
@@ -615,8 +602,7 @@ mod tests {
         let ratio = 2.0f32.powf(130.0 / 1200.0) - 1.0;
         instrument.vibrato_amplitude = ratio;
         instrument.vibrato_phase = 0.75; // both bends and vibrato at their lowest point
-        let mut planner = RealFftPlanner::<f32>::new();
-        instrument.generate_internal(&mut planner);
+        instrument.generate_internal(&mut spectral(InstrumentType::Bass));
         let expected = 48_000.0 / (open * 2.0f32.powf(-2.0 / 12.0) * 2.0f32.powf(-130.0 / 1200.0));
         assert!(
             (instrument.period - expected).abs() < expected * 0.02,

@@ -20,3 +20,10 @@ mod test_resampler;
 #[rustfmt::skip]
 #[path = "../../../third_party/viola-ex-machina-synth/tests/test_reverb.rs"]
 mod test_reverb;
+
+// The synth crate is outside the workspace, so its own unit tests do not run here; this file needs
+// nothing else from the crate, so its tests run from this binary.
+#[rustfmt::skip]
+#[allow(dead_code)]
+#[path = "../../../third_party/viola-ex-machina-synth/src/spectral.rs"]
+mod spectral;

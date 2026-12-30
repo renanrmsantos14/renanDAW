@@ -14,7 +14,7 @@ renanDAW's GPL-3.0-or-later under LGPL-2.1 § 3 and AGENTS.md rule 10.
   `renandaw-strings-fft` crate wraps the synthesis library for the Violin, Viola, Cello and Double
   Bass devices and the offline comparison example.
 
-## Local changes (2026-12-25; playback follow-up 2026-12-28)
+## Local changes (2026-12-25; playback follow-up 2026-12-28; CPU follow-up 2026-12-30)
 
 Upstream formatting was normalized to rustfmt, and the following local changes were made for
 renanDAW's real-time device path and test suite. Each modified source or test file carries a dated
@@ -48,6 +48,14 @@ modification notice in its header; the full list is here:
   pluck starts at once while the old tail finishes naturally.
 - `reverb.rs`: added allocation-free `Reverb::reset()` and replaced `println!` error paths with
   silent safe fallback.
+- `spectral.rs` (new, 2026-12-30): keeps the bow spectrum, damping and phase rotation curves of
+  the last spectrum sizes in preallocated slots, with the FFT planner. `instrument.rs` reads them
+  instead of working out `ln`, `exp`, `sin` and `cos` for every bin of every period;
+  `Instrument::generate` and `DecayingNote::generate` take it in place of the planner, and
+  `Director::fft_planner` is now private inside it. `director.rs` keeps each instrument's left and
+  right gains instead of its pan angle, and `reverb.rs` adds to its ring in two runs instead of
+  masking each index. None of this changes a bit of the output. The unit tests of `spectral.rs`
+  run in the workspace suite through `crates/strings-fft/tests/vendored_synth.rs`.
 - `resampler.rs`: replaced assertion panics in runtime conversions with safe fallbacks.
 - `filter.rs`: upstream formatting normalized to rustfmt; no behavior change.
 - `Cargo.toml`: added `license = "LGPL-2.1-or-later"` for Cargo's metadata and `cargo-deny`; the
