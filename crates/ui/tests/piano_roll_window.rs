@@ -12,6 +12,9 @@ use egui_kittest::kittest::Queryable;
 use renandaw_engine::model::{LaneData, Note};
 use renandaw_ui::App;
 use renandaw_ui::detail::piano_roll::Tool;
+use renandaw_ui::kit::widgets::Action;
+use renandaw_ui::settings::keymap::Preset;
+use serde_json::json;
 
 use super::window::{demo_app, window_with_step};
 
@@ -227,6 +230,93 @@ fn alt_and_the_wheel_over_a_note_change_its_velocity_in_one_step() {
 }
 
 #[test]
+fn a_turn_of_the_wheel_still_held_goes_to_its_pattern_when_the_window_closes() {
+    let mut h = roll();
+    let at = spot(&h, 0.2, 0.5);
+    click(&mut h, at, PointerButton::Primary);
+    let before = notes(&h)[0].velocity;
+    let at = note_rects(&h)[0].center();
+    h.hover_at(at);
+    h.event(Event::ModifiersChanged(Modifiers::ALT));
+    h.run();
+    h.event(Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: vec2(0.0, -1.0),
+        modifiers: Modifiers::ALT,
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Unknown,
+    });
+    h.run();
+    press(&mut h, Key::F7);
+    h.event(Event::ModifiersChanged(Modifiers::NONE));
+    h.run();
+    assert!(notes(&h)[0].velocity < before, "{} {before}", notes(&h)[0].velocity);
+}
+
+#[test]
+fn the_wheel_that_zooms_edits_no_note() {
+    let mut h = roll();
+    let at = spot(&h, 0.2, 0.5);
+    click(&mut h, at, PointerButton::Primary);
+    let before = notes(&h)[0].velocity;
+    let at = note_rects(&h)[0].center();
+    h.hover_at(at);
+    let held = Modifiers::ALT | Modifiers::COMMAND;
+    h.event(Event::ModifiersChanged(held));
+    h.run();
+    h.event(Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Line,
+        delta: vec2(0.0, -1.0),
+        modifiers: held,
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Unknown,
+    });
+    h.run();
+    h.event(Event::ModifiersChanged(Modifiers::NONE));
+    h.run();
+    assert_eq!(notes(&h)[0].velocity, before);
+}
+
+#[test]
+fn a_double_right_click_on_a_patterns_faint_note_opens_its_track() {
+    let mut h = roll();
+    let at = spot(&h, 0.2, 0.5);
+    click(&mut h, at, PointerButton::Primary);
+    let project = h.state().session().unwrap().project();
+    let pattern = project.contents.iter().find(|c| c.is_pattern()).unwrap();
+    let edited = pattern
+        .lanes
+        .iter()
+        .filter(|lane| matches!(&lane.data, LaneData::Notes(n) if !n.is_empty()))
+        .find_map(|lane| lane.target)
+        .unwrap();
+    let first = project.shown_track_name(edited);
+    let other = project.tracks.iter().find(|t| t.id != edited).unwrap().clone();
+    let pattern = pattern.id.0;
+    let note = notes(&h)[0].clone();
+    // Another track plays on the same key, a beat later.
+    let added = json!([{ "time": note.time + 1.0, "length": note.duration, "key": note.key }]);
+    let params = json!({ "pattern": pattern, "track": other.id.0, "notes": added });
+    h.state_mut().run(&Action::new("note.add", params));
+    h.run();
+    let mine = note_rects(&h)[0];
+    let beat = h.state().piano_roll().beat_width;
+    let at = pos2(mine.left() + beat * (1.0 + note.duration as f32 / 2.0), mine.center().y);
+    h.hover_at(at);
+    // Past egui's double-click delay, so the clicks that drew the note do not count with these.
+    for _ in 0..30 {
+        h.step();
+    }
+    for pressed in [true, false, true, false] {
+        pointer(&mut h, at, PointerButton::Secondary, pressed, Modifiers::NONE);
+    }
+    h.run();
+    assert!(h.query_by_label(&format!("Piano roll track: {first}")).is_none());
+    assert!(h.query_by_label(&format!("Piano roll track: {}", other.name)).is_some());
+    assert_eq!(note_rects(&h).len(), 1, "that track's note is edited");
+}
+
+#[test]
 fn the_paint_delete_and_mute_tools_work_on_a_pattern_never_placed() {
     let mut h = roll();
     press(&mut h, Key::B);
@@ -277,6 +367,7 @@ fn select_and_zoom_tools() {
     let (from, to) = (spot(&h, 0.1, 0.5), spot(&h, 0.3, 0.5));
     drag(&mut h, from, to);
     assert!(h.state().piano_roll().beat_width > width);
+    assert_eq!(h.state().piano_roll().selected.len(), 3, "zooming picks nothing and drops nothing");
     assert_eq!(notes(&h).len(), 3, "zooming edits nothing");
 }
 
@@ -301,7 +392,7 @@ fn a_narrow_window_keeps_every_tool_in_a_menu() {
     let narrow = h.get_by_label("Piano Roll window").rect();
     assert!(narrow.width() < title.width(), "{narrow:?} {title:?}");
     assert!(h.query_by_label_contains("Lane: Velocity").is_some());
-    assert!(h.query_by_label("Tools").is_some() || h.query_by_label("Zoom (Z)").is_some());
+    assert!(h.query_by_label("Tools").is_some());
 }
 
 /// The tools are painted where they are: the editor's box hides what is painted after it outside
@@ -318,4 +409,49 @@ fn the_tools_in_the_title_bar_are_not_clipped_away() {
         seen.is_positive() && at.width() < 24.0 && title.contains_rect(at) && at.center().x > title.center().x
     });
     assert!(painted.count() > 8, "the title bar's tools show");
+}
+
+#[test]
+fn a_touchpads_small_turns_add_up_to_one_step() {
+    let mut h = roll();
+    let at = spot(&h, 0.2, 0.5);
+    click(&mut h, at, PointerButton::Primary);
+    let before = notes(&h)[0].velocity;
+    let at = note_rects(&h)[0].center();
+    h.hover_at(at);
+    h.event(Event::ModifiersChanged(Modifiers::ALT));
+    h.run();
+    // Four turns of 10 points are one notch.
+    for _ in 0..4 {
+        h.event(Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0.0, -10.0),
+            modifiers: Modifiers::ALT,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+        });
+        h.step();
+    }
+    h.event(Event::ModifiersChanged(Modifiers::NONE));
+    h.run();
+    // Velocity is held from 0 to 1; a step is 4 of its 127.
+    assert_eq!(((before - notes(&h)[0].velocity) * 127.0).round(), 4.0);
+}
+
+#[test]
+fn the_zoom_tools_right_click_deletes_nothing_whatever_the_preset() {
+    let mut app = demo_app();
+    let mut keymap = app.keymap().clone();
+    keymap.set_preset(Preset::MouseFirst);
+    app.set_keymap(keymap);
+    let mut h = window_with_step(app, 1.0 / 60.0);
+    for key in [Key::F6, Key::F4, Key::F7] {
+        press(&mut h, key);
+    }
+    let at = spot(&h, 0.2, 0.5);
+    click(&mut h, at, PointerButton::Primary);
+    press(&mut h, Key::Z);
+    let at = note_rects(&h)[0].center();
+    click(&mut h, at, PointerButton::Secondary);
+    assert_eq!(notes(&h).len(), 1);
 }

@@ -565,11 +565,17 @@ pub(crate) fn ghost_at(ghosts: &Ghosts, pos: egui::Pos2, rect_of: impl Fn(&Ghost
     ghosts.notes.iter().rev().find(|g| rect_of(g).contains(pos)).map(|g| g.clip)
 }
 
-pub(crate) fn paint(painter: &Painter, ghosts: &Ghosts, visible: Rect, rect_of: impl Fn(&GhostNote) -> Rect) {
+pub(crate) fn paint(
+    painter: &Painter,
+    ghosts: &Ghosts,
+    visible: Rect,
+    radius: f32,
+    rect_of: impl Fn(&GhostNote) -> Rect,
+) {
     for ghost in &ghosts.notes {
         let rect = rect_of(ghost);
         if rect.intersects(visible) {
-            painter.rect_filled(rect, 0.0, ghost.color.gamma_multiply(GHOST_ALPHA));
+            painter.rect_filled(rect, radius, ghost.color.gamma_multiply(GHOST_ALPHA));
         }
     }
 }

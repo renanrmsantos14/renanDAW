@@ -474,6 +474,7 @@ piano-grid[kind="strong"] { border-color: var(--border-strong); }
 piano-row { background-color: var(--panel-background); }
 piano-row-black { background-color: var(--window-background); }
 piano-row[kind="hover"] { background-color: var(--text-primary); }
+piano-note { border-radius: 3px; }
 piano-note[selected] { accent-color: var(--accent); }
 piano-note[kind="outline"] { color: var(--text-primary); }
 piano-note[kind="dashes"] { color: var(--text-hint); }

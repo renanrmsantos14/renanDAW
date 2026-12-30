@@ -238,6 +238,7 @@ fn the_sixth_tool_is_the_mute_tool_on_the_t_key() {
     assert_eq!((action.label.as_str(), action.group), ("Choose the Mute tool", PIANO_ROLL));
     assert!(piano_roll_only("pianoRoll.tool6"), "read only while the piano roll has the keyboard");
     assert_eq!(Keymap::default().binding_text("pianoRoll.tool6").as_deref(), Some("T"));
+    assert_eq!(Keymap::default().binding_text("pianoRoll.tool7").as_deref(), Some("Z"));
 }
 
 #[test]

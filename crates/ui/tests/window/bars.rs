@@ -23,7 +23,19 @@ fn with_clip(css: &str) -> Harness<'static, App> {
 
 /// The rectangle of the first label containing `label`, under `css`.
 fn rect_of(css: &str, label: &str) -> Option<egui::Rect> {
-    let h = with_clip(css);
+    rect_in(with_clip(css), label)
+}
+
+/// [`rect_of`] in a window wide enough for every item of the piano roll's toolbar and room to
+/// spare, so a flexible space has something to take.
+fn rect_of_wide(css: &str, label: &str) -> Option<egui::Rect> {
+    let mut h = with_clip(css);
+    h.set_size(egui::vec2(2400.0, 900.0));
+    h.run();
+    rect_in(h, label)
+}
+
+fn rect_in(h: Harness<'static, App>, label: &str) -> Option<egui::Rect> {
     let rect = h.query_all_by_label_contains(label).next().map(|node| node.rect());
     renandaw_ui::kit::native_css::set_user_sheet(None);
     rect
@@ -71,9 +83,9 @@ fn the_piano_roll_toolbar_follows_the_sheet() {
     assert!(rect_of("#piano-erase { display: none; }", "Delete (").is_none(), "no input where it is hidden");
     // The flexible space puts the grid menu and the × at the right end; without it they follow
     // the Rows group.
-    let grid = rect_of("", "Grid value").unwrap();
-    let packed = rect_of("piano-roll-toolbar flexible-space { display: none; }", "Grid value").unwrap();
-    assert!(packed.left() < grid.left() - 20.0, "{packed:?} {grid:?}");
+    let grid = rect_of_wide("", "Grid value").unwrap();
+    let packed = rect_of_wide("piano-roll-toolbar flexible-space { display: none; }", "Grid value").unwrap();
+    assert!(packed.left() < grid.left() - 50.0, "{packed:?} {grid:?}");
 }
 
 #[test]
@@ -200,8 +212,8 @@ fn the_midi_tools_tabs_have_their_kind() {
 fn a_menu_item_s_menu_lies_in_its_content_box() {
     // The grid menu is at the right end: its padding grows the item to the left, and the menu
     // stays where it was, inside the padding.
-    let plain = rect_of("", "Grid value").map(|r| r.left());
-    let padded = rect_of("#piano-roll-grid { padding-left: 20px; }", "Grid value").map(|r| r.left());
+    let plain = rect_of_wide("", "Grid value").map(|r| r.left());
+    let padded = rect_of_wide("#piano-roll-grid { padding-left: 40px; }", "Grid value").map(|r| r.left());
     assert!(plain.is_some());
     assert_eq!(plain, padded);
 }

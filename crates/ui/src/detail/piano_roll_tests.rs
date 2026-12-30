@@ -225,7 +225,7 @@ fn an_arrangement_beat_is_the_inverse_of_the_content_beat() {
 }
 
 #[test]
-fn the_sixth_tool_is_mute_and_the_tools_stop_at_it() {
+fn the_sixth_tool_is_mute_and_the_tools_stop_at_zoom() {
     assert_eq!(Tool::ALL.len(), 7);
     assert_eq!(Tool::ALL[5], (Tool::Mute, "Mute"));
     assert_eq!(tool_of("pianoRoll.tool6"), Some(Tool::Mute));

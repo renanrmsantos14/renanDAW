@@ -70,6 +70,10 @@ const NAMED_TITLE: f32 = 560.0;
 /// The widest a pattern's or track's name is shown in the title bar.
 const NAME_MAX: f32 = 140.0;
 
+/// The room the names leave the Piano Roll's title bar for its narrowest toolbar: the tool menu,
+/// More and the grid value.
+const TOOLS_LEAST: f32 = 160.0;
+
 struct Heading {
     content: ContentId,
     track: TrackId,
@@ -259,6 +263,7 @@ impl App {
         if !self.window_open(WindowKind::PianoRoll) {
             actions.extend(self.piano_roll.stop_audition());
             actions.extend(self.piano_roll.settle_on_hide());
+            actions.extend(self.piano_roll.take_wheel_edit());
             self.piano_roll.hide();
             self.piano_roll.focused = false;
         }
@@ -455,7 +460,17 @@ impl App {
         }
         ui.painter().rect_filled(swatch, 3.0, heading.color);
         x = swatch.right() + 7.0;
-        let wide = widgets::text_width(ui, &heading.name, font.clone()).min(NAME_MAX).min(room.right() - x);
+        let track = heading.tracks.iter().find(|t| t.id == heading.track);
+        let track_font = theme::ui_font(theme::TEXT);
+        let mut wide = widgets::text_width(ui, &heading.name, font.clone()).min(NAME_MAX);
+        let mut word = track.map_or(0.0, |t| widgets::text_width(ui, &t.name, track_font.clone()).min(NAME_MAX));
+        // Long names give way to the tools, each keeping up to half of what is left.
+        let around = if track.is_some() { 10.0 + 30.0 + 8.0 } else { 10.0 };
+        let both = (room.right() - TOOLS_LEAST - x - around).max(0.0);
+        if wide + word > both {
+            wide = wide.min((both / 2.0).max(both - word));
+            word = word.min(both - wide);
+        }
         if wide > 0.0 {
             let at = Rect::from_min_max(pos2(x, room.top()), pos2(x + wide, room.bottom()));
             let ink = element::LABEL.look().color();
@@ -465,9 +480,7 @@ impl App {
             });
             x = at.right() + 10.0;
         }
-        let Some(track) = heading.tracks.iter().find(|t| t.id == heading.track) else { return x };
-        let font = theme::ui_font(theme::TEXT);
-        let word = widgets::text_width(ui, &track.name, font.clone()).min(NAME_MAX);
+        let Some(track) = track else { return x };
         let at = Rect::from_min_size(pos2(x, room.center().y - 13.0), vec2(word + 30.0, 26.0));
         if at.right() > room.right() {
             return x;
@@ -477,7 +490,7 @@ impl App {
         let button = element::BUTTON.attribute("kind", "window-tool").response(&response).enter();
         let ink = widgets::hover_face(ui, ui.painter(), at, &button, &response, false, 6.0);
         let words = Rect::from_min_max(pos2(at.left() + 8.0, at.top()), pos2(at.left() + 8.0 + word, at.bottom()));
-        widgets::text_in(ui.painter(), words, Align2::LEFT_CENTER, &track.name, font, ink);
+        widgets::text_in(ui.painter(), words, Align2::LEFT_CENTER, &track.name, track_font, ink);
         let tip = pos2(at.right() - 11.0, at.center().y);
         ui.painter().add(egui::Shape::line(
             vec![tip + vec2(-3.5, -1.5), tip + vec2(0.0, 2.0), tip + vec2(3.5, -1.5)],
@@ -709,6 +722,7 @@ impl App {
         let Some(mut piano) = self.piano_target() else {
             actions.extend(self.piano_roll.stop_audition());
             actions.extend(self.piano_roll.settle_on_hide());
+            actions.extend(self.piano_roll.take_wheel_edit());
             self.piano_roll.hide();
             if clip.is_some() {
                 empty_state(ui, area, "This clip is audio", "Double-click it in the Arrangement to edit it");

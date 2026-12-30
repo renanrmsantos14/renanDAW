@@ -319,6 +319,27 @@ fn e_p_and_b_choose_select_draw_and_paint() {
 }
 
 #[test]
+fn letters_play_notes_and_choose_no_tool_while_the_computer_keyboard_is_on() {
+    let mut renderer = engine();
+    let mut h = piano_app(&mut renderer, Settings::default());
+    let at = note_rect(&h, &notes(&h)[0]).center();
+    click(&mut h, at);
+    let before = h.state().piano_roll().tool;
+    h.key_press_modifiers(egui::Modifiers::COMMAND, Key::K);
+    h.run();
+    assert!(h.query_by_label_contains("Computer keyboard on").is_some());
+    for key in [Key::P, Key::B, Key::D, Key::T, Key::C, Key::E, Key::Z] {
+        h.key_press(key);
+        h.run();
+        assert_eq!(h.state().piano_roll().tool, before, "{key:?} is a note, not a tool");
+    }
+    // The digits are no notes: they still choose.
+    h.key_press(Key::Num3);
+    h.run();
+    assert_eq!(h.state().piano_roll().tool, Tool::Paint);
+}
+
+#[test]
 fn the_paint_tool_paints_a_row_of_notes_in_one_undo_step() {
     let mut renderer = engine();
     let mut h = piano_app(&mut renderer, Settings::default());

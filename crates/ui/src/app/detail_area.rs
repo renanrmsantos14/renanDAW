@@ -1609,7 +1609,10 @@ impl App {
         }
         // A ghost note double-clicked with the right button: its clip takes over the editor.
         if let Some(clip) = self.piano_roll.open_ghost.take() {
+            // A pattern's ghost is another of its tracks, on no clip: that track is edited.
+            let placed = |s: &Session| crate::detail::piano_roll_ghosts::clip_at(s.project(), clip).is_some();
             match clip {
+                ClipRef::Arrangement(track, _) if !self.session().is_some_and(placed) => self.pick_channel(track),
                 ClipRef::Arrangement(track, id) => {
                     if !self.in_workspace() {
                         self.show_view(View::Arrangement, false);

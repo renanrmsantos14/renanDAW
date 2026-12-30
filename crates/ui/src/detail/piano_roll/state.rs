@@ -996,8 +996,6 @@ impl PianoRollState {
         self.scroll.x = (start.max(0.0) as f32 * self.beat_width).max(0.0);
     }
 
-    /// Forgets the clip, so the next one shown is fitted to the view again. The window's tools
-    /// tab and quantise settings stay as they are.
     /// Says where the editor is shown. The window and the detail area each keep their tool and
     /// whether the note tools show: the window draws, the detail area selects, as before.
     pub fn set_window(&mut self, window: bool) {
@@ -1021,6 +1019,8 @@ impl PianoRollState {
         }
     }
 
+    /// Forgets the clip, so the next one shown is fitted to the view again. The window's tools
+    /// tab and quantise settings stay as they are.
     pub fn hide(&mut self) {
         self.shown = None;
         self.selected.clear();

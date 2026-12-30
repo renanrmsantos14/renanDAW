@@ -432,18 +432,23 @@ pub(super) fn draw(
     if end < layout.grid.right() {
         let past = Rect::from_min_max(Pos2::new(end.max(layout.grid.left()), layout.grid.top()), layout.grid.max);
         grid_painter.rect_filled(past, 0.0, shade);
+        lane_painter.rect_filled(Rect::from_x_y_ranges(past.x_range(), layout.lane.y_range()), 0.0, shade);
     }
     let start = layout.x_of(played_start);
     if start > layout.grid.left() {
         let before =
             Rect::from_min_max(layout.grid.min, Pos2::new(start.min(layout.grid.right()), layout.grid.bottom()));
         grid_painter.rect_filled(before, 0.0, shade);
+        lane_painter.rect_filled(Rect::from_x_y_ranges(before.x_range(), layout.lane.y_range()), 0.0, shade);
     }
     let outside =
         |note: &Note| note.time + note.duration <= played_start + EPSILON || note.time >= played_end - EPSILON;
     draw_time_span(&grid_painter, layout, state);
     // Ghost notes of other clips, under the clip's own (› Ghost notes).
-    ghost_view::paint(&grid_painter, &clip.ghosts, layout.grid, |g| layout.note_rect(&g.note()));
+    // Ghost and draft notes have the notes' own shape (`piano-note`'s radius).
+    let note_radius = part_style("piano-note", &[]).radius.unwrap_or(0.0);
+    let names_shown = layout.key_height >= LEAST_NAMED_NOTE_ROW;
+    ghost_view::paint(&grid_painter, &clip.ghosts, layout.grid, note_radius, |g| layout.note_rect(&g.note()));
 
     // Notes, where a drag in progress puts them.
     let shown = |i: usize, note: &Note| shown_note(layout, state, preview.as_ref(), i, note);
@@ -451,6 +456,8 @@ pub(super) fn draw(
         Some(Effect::Select(rect)) => Some(rect),
         _ => None,
     };
+    // The Zoom tool's rectangle is a stretch to show, so it picks no note.
+    let picking = selecting.filter(|_| !matches!(state.gesture, Some(Gesture::Zoom { .. })));
     // The velocity line being drawn, over the lane.
     if let Some(Effect::VelocityLine { from, to, .. }) = &preview {
         let ink = crate::kit::element::VELOCITY.attribute("kind", "line").look().color();
@@ -505,7 +512,7 @@ pub(super) fn draw(
         let rect = layout.note_rect(&note);
         {
             let muted = if state.muting.contains(&i) { state.mute_target } else { note.muted };
-            let selected = state.selected.contains(&i) || selecting.is_some_and(|r| r.intersects(rect));
+            let selected = state.selected.contains(&i) || picking.is_some_and(|r| r.intersects(rect));
             let ink = if muted {
                 muted_stem.color()
             } else if selected {
@@ -539,7 +546,7 @@ pub(super) fn draw(
         // up (› Muting).
         let muted = if state.muting.contains(&i) { state.mute_target } else { note.muted };
         let erasing = state.erasing.contains(&i);
-        let selected = state.selected.contains(&i) || selecting.is_some_and(|r| r.intersects(rect));
+        let selected = state.selected.contains(&i) || picking.is_some_and(|r| r.intersects(rect));
         let alpha = note_alpha(velocity, NoteLook { erasing, muted, selected, outside: outside(&note) });
         let style = if selected {
             selected_style
@@ -582,7 +589,11 @@ pub(super) fn draw(
             let shown_fill = composite_note_color(fill, background);
             let themed = if alpha >= 0.55 { name_on_light } else { name_on_dark };
             let ink = if theme::text_contrast(themed, shown_fill) >= 4.5 { themed } else { theme::text_on(shown_fill) };
-            grid_painter.text(
+            if !names_shown {
+                continue;
+            }
+            let row = Rect::from_x_y_ranges(rect.x_range(), layout.grid.y_range());
+            grid_painter.with_clip_rect(row.intersect(layout.grid)).text(
                 Pos2::new(rect.left() + 2.0, band[0].y),
                 Align2::LEFT_CENTER,
                 key_name(note.key),
@@ -603,7 +614,11 @@ pub(super) fn draw(
         if selected && style.border.is_none() {
             grid_painter.rect_stroke(rect, radius, Stroke::new(1.0, outline), StrokeKind::Inside);
         }
-        // Every note says which it is; on a block too small for its name, as much as fits.
+        // Every note says which it is, unless its row is too low to read the name; on a block too
+        // narrow for it, as much as fits.
+        if !names_shown {
+            continue;
+        }
         // The theme's name ink for a strong or a faint note, kept where it reads on the note as
         // seen over its row; otherwise the readable ink for that color.
         let shown_fill = composite_note_color(fill, background);
@@ -637,9 +652,9 @@ pub(super) fn draw(
     });
     for note in &drawn {
         let rect = layout.note_rect(note);
-        grid_painter.rect_filled(rect, 0.0, draft_fill);
+        grid_painter.rect_filled(rect, note_radius, draft_fill);
         let edge = draft_edge;
-        grid_painter.rect_stroke(rect, 0.0, Stroke::new(1.0, edge), StrokeKind::Inside);
+        grid_painter.rect_stroke(rect, note_radius, Stroke::new(1.0, edge), StrokeKind::Inside);
     }
     // The cut line of a slice drag, and a mark where it cuts each note; the right button's slice
     // is drawn in the recording red and fades the piece of each note it deletes.
@@ -804,6 +819,9 @@ fn paint_stem(painter: &egui::Painter, layout: &Layout, stem: &Stem) {
         painter.circle_stroke(Pos2::new(x, top), radius + 1.0, Stroke::new(1.0, ink.gamma_multiply(0.5)));
     }
 }
+
+/// The lowest row, in points, whose notes are named: under it the name is not readable.
+const LEAST_NAMED_NOTE_ROW: f32 = 10.0;
 
 /// What a note's look depends on besides its velocity.
 #[derive(Clone, Copy)]

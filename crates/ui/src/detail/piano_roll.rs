@@ -258,6 +258,7 @@ pub fn show(
     let fresh = state.shown.as_ref() != Some(&clip.address);
     let sent_from = actions.len();
     if fresh {
+        actions.extend(state.take_wheel_edit());
         state.shown = Some(clip.address.clone());
         state.selected.clear();
         state.selected_ids = None;
@@ -527,9 +528,11 @@ pub fn show(
     }
     // The right button: the Mouse-first switches first, then the Draw-first preset's delete in
     // Draw and Paint (› Keymap presets).
-    // The window's Draw and Paint always delete with the right button, whatever the preset.
+    // The window's Draw and Paint always delete with the right button, whatever the preset. The
+    // Zoom tool's right button only shows the whole length.
     let drawing = matches!(state.tool, Tool::Draw | Tool::Paint);
-    let right_deletes = workflow.right_click_deletes(drawing) || (state.in_window && drawing);
+    let right_deletes =
+        state.tool != Tool::Zoom && (workflow.right_click_deletes(drawing) || (state.in_window && drawing));
     // A ghost note: the clip it comes from. One of the clips picked takes the focus, with a click on
     // its faint note too; any other opens with a double-click of the right button.
     if let Some(pos) = pointer.filter(|pos| note_at(&layout, &clip.notes, *pos).is_none()) {
@@ -556,8 +559,13 @@ pub fn show(
     }
     // A right click that did none of the above opens the menu (› Right-click menu).
     if state.tool == Tool::Zoom {
-        // The Zoom tool's right click shows the whole length again.
-        if response.clicked_by(PointerButton::Secondary) {
+        // The Zoom tool's right click shows the whole length again, unless the button chose the
+        // tool with the wheel or played the clip.
+        if response.clicked_by(PointerButton::Secondary)
+            && !state.right_stepped
+            && !state.right_playing
+            && !(workflow.alt_right_plays && inputs.alt)
+        {
             state.zoom_to(0.0, clip.length);
         }
     } else {
@@ -579,6 +587,8 @@ pub fn show(
                 actions.push(Action::new("transport.play", json!({})));
                 state.right_playing = true;
             }
+        } else if state.tool == Tool::Zoom {
+            // Nothing on the press: the click shows the whole length.
         } else if state.tool == Tool::Slice {
             // The Slice tool's right button cuts and deletes the shorter piece of each note.
             state.gesture = Some(Gesture::Slice { from, delete: true, by_shift: false });

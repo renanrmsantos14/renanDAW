@@ -141,13 +141,13 @@ pub(super) fn toolbar(
             _ => match id {
                 "piano-tool-menu" => tool_menu(&ButtonPaint { ui, painter: &painter, keymap, scale }, area, state),
                 "piano-more" => {
-                    let tiny = step >= Step::Compact;
+                    let compact = step >= Step::Compact;
                     more_menu(
                         &ButtonPaint { ui, painter: &painter, keymap, scale },
                         area,
                         clip,
                         state,
-                        tiny,
+                        compact,
                         copied,
                         actions,
                     );
@@ -550,7 +550,7 @@ fn more_menu(
     area: Rect,
     clip: &PianoClip,
     state: &mut PianoRollState,
-    tiny: bool,
+    compact: bool,
     copied: Option<usize>,
     actions: &mut Vec<Action>,
 ) {
@@ -558,7 +558,7 @@ fn more_menu(
     let response = menu_button(paint, area, "piano-roll-more-menu", IconButton::MidiTools, "More");
     let keymap = paint.keymap;
     egui::Popup::menu(&response).show(|ui| {
-        if tiny {
+        if compact {
             let selected = !state.acting().is_empty();
             for button in [IconButton::Cut, IconButton::Copy, IconButton::Paste, IconButton::Duplicate] {
                 let enabled = matches!(button, IconButton::Paste) || selected;
