@@ -2,7 +2,7 @@
 description: Estado da feature da área de patterns - etapa, decisões, tarefas e pendências
 read_when: retomar a área de patterns, em que etapa estamos, próximo passo, Go
 type: system
-status: planned
+status: draft
 last_verified: 2026-12-29
 ---
 
@@ -12,15 +12,15 @@ last_verified: 2026-12-29
 - Pronto quando: as quatro telas com antes/depois no app e CI verde
 - Fora do escopo: comandos da IA que já existem, confirmação "Allow this action?", workflows, scripts de pacote, Cargo.lock, Launcher e Arrangement
 - Nível: 2 (várias telas)
-- Etapa: 4 de 7 Go
-- Próximo passo: responder o card do Go · com você
-- Branch e PR: `claude/charming-ptolemy-pf893a` · ainda não
+- Etapa: 5 de 7 Construir
+- Próximo passo: tarefas 1 a 4 · comigo
+- Branch e PR: `claude/charming-ptolemy-pf893a` · [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3)
 - Protótipo: [`prototipo.html`](prototipo.html)
 - Conceito: mesmo mapa, outra pintura · o pattern é a peça central: escolhe, desenha, espalha, mixa
 - Direção: produtor no notebook ou monitor, à noite; cor contida, vinda do conteúdo; densidade alta; assinatura: o pattern com a mesma cor nas quatro janelas
-- Go: pendente
+- Go: 30/12/2026 00:12 por Renan
 - PROD: não se aplica
-- Atualizado: 29/12/2026 23:15
+- Atualizado: 30/12/2026 00:12
 
 ## Decisões
 
@@ -29,8 +29,8 @@ last_verified: 2026-12-29
 | 29/12/2026 | Estrutura e fluxo familiares, só o visual é novo | uso imediato sem reaprender | Renan |
 | 29/12/2026 | Janelas soltas na abertura | preferência dele, contra a sugestão de tudo encaixado | Renan |
 | 29/12/2026 | Uma branch e um PR por tela | revisão menor | Renan |
-| 29/12/2026 | Visual novo como tema próprio, padrão | mantém os temas atuais | assumido, a confirmar no Go |
-| 29/12/2026 | Só comandos novos ou parâmetro extra; nenhum atual muda | tocar só o pattern e editar pattern solto não existem hoje | a confirmar no Go |
+| 29/12/2026 | Visual novo como tema próprio, padrão | mantém os temas atuais | Renan, no Go |
+| 29/12/2026 | Só comandos novos ou parâmetro extra; nenhum atual muda | tocar só o pattern e editar pattern solto não existem hoje | Renan, no Go |
 
 ## Tarefas e provas
 

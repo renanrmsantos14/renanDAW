@@ -2,7 +2,7 @@
 description: Cenários de aceite da nova área de patterns (Playlist, Channel Rack, Piano Roll e Mixer em janelas soltas)
 read_when: aceite da área de patterns, pattern workspace, cenários, antes e depois das quatro telas
 type: spec
-status: planned
+status: draft
 last_verified: 2026-12-29
 ---
 
