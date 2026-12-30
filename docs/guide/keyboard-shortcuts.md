@@ -68,7 +68,7 @@ The project you leave stops playing.
 | Key | Action | Where | What it does |
 |---|---|---|---|
 | Space | `transport.toggle` | Anywhere | Starts playback, or stops it when it is playing. Where playback starts and where the playhead goes when it stops are set in Settings › Arrangement › Time and play › **Play from** and **Stop**. |
-| F9 | `transport.toggleRecord` | Anywhere | Starts recording into the arrangement from the playhead, or stops it, as the record button right of play and stop does. Every armed track records, MIDI and audio tracks alike; with no track armed, the status bar says to arm one. |
+| R | `transport.toggleRecord` | Anywhere | Starts recording into the arrangement from the playhead, or stops it, as the record button right of play and stop does. Every armed track records, MIDI and audio tracks alike; with no track armed, the status bar says to arm one. |
 | Ctrl+L | `transport.setLoopEnabled` | Anywhere but the piano roll | Turns looping on or off. While looping is on, the arrangement plays the loop region over and over. If there is no loop region yet, turning it on makes one over the first 4 bars. After a click in the piano roll the same key loops the clip you are editing instead (see [Piano roll](#piano-roll)), so it never changes the arrangement's loop behind the notes. |
 | M | `marker.addAtPlayhead` | Anywhere | Adds a marker (a named point in the arrangement) where the playhead is. While stopped, it adds the marker at the play start marker. |
 
@@ -76,7 +76,12 @@ The project you leave stops playing.
 
 | Key | Action | Where | What it does |
 |---|---|---|---|
-| Tab | `view.toggle` | Anywhere | Switches between the Launcher view (clips in a grid of slots, launched by hand) and the Arrangement view (clips on a timeline). |
+| Tab | `view.toggle` | Anywhere | Switches between the Launcher view (clips in a grid of slots, launched by hand) and the Arrangement view (clips on a timeline). From the pattern workspace it goes back to the one of them shown last. |
+| F5 | `view.togglePlaylist` | Anywhere | Opens the Playlist window of the pattern workspace. If another window covers it, brings it to the front; if it is in front, closes it. From the Launcher or the Arrangement, shows the workspace with the window in front. |
+| F6 | `view.toggleChannelRack` | Anywhere | The same for the Channel Rack window. |
+| F7 | `view.togglePianoRoll` | Anywhere | The same for the Piano Roll window. |
+| F9 | `view.toggleMixer` | Anywhere | The same for the Mixer window. |
+| Ctrl+Shift+H | `view.resetWindows` | Anywhere | Puts the workspace's windows back: the Playlist fills it and the others are closed. |
 | Shift+Tab | `view.detail` | Anywhere | Shows or hides the detail area at the bottom of the window, where the clip editor and the track's effects and instruments are. |
 | Ctrl+Shift+E | `view.editor` | Anywhere | Hides the clip editor, or shows it again. In the piano roll, Escape still only clears the note selection. |
 | Alt+M | `view.araEditor` | Arrangement | Opens the selected audio clip in its track's plug-in that edits clips (such as a pitch editor): the detail area shows the clip with the plug-in's editor. |
@@ -138,7 +143,7 @@ of clip is on.
 
 | Key | Action | Where | What it does |
 |---|---|---|---|
-| F2 | `selection.color` | Selected track headers | Opens or focuses the floating color window. Pick a color to apply it immediately; the DAW stays usable while the window is open. |
+| none | `selection.color` | Selected track headers | Opens or focuses the floating color window. Pick a color to apply it immediately; the DAW stays usable while the window is open. |
 | Ctrl+G | `selection.group` | Selection | Puts the selected tracks in a group track. A group track holds other tracks so you can fold them away and set their volume together. With devices picked (clicked in a mixer strip's device list or in the device chain), it puts those devices into a device group instead: one box that holds them, with branches that run side by side. |
 | Ctrl+Shift+G | `selection.ungroup` | A picked device group | Takes a device group of one branch apart, putting its devices back in its place. |
 | None: give it one | `selection.arm` | Selection | Arms the selected tracks for recording (the round button on a track's header), or disarms them when all of them are armed. Arming disarms the other tracks, as a click on an arm button does, so to record a MIDI and an audio track together, select both and press the key once. A return, group or main track is left as it is. |

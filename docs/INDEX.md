@@ -19,7 +19,7 @@ for the documents about something, `python scripts/docs.py covers PATH` for thos
 | Document | Type | Status | What it says |
 |---|---|---|---|
 | [Architecture](architecture.md) | system | current | How the crates, threads and commands fit together, from a file to the speakers, and where new code goes |
-| [Área de patterns](features/pattern-workspace/estado.md) | system | planned | Estado da feature da área de patterns - etapa, decisões, tarefas e pendências |
+| [Área de patterns](features/pattern-workspace/estado.md) | system | draft | Estado da feature da área de patterns - etapa, decisões, tarefas e pendências |
 | [MCP server](mcp.md) | system | current | The MCP server for agents: tools, file roots, errors and how to run it |
 | [plugdata and the device SDK: scope comparison](research/parity-plugdata-device-sdk.md) | system | current | Scope comparison between plugdata's documented object ecosystem and renanDAW's executable data-only SDK nodes |
 | [0001: A DAW-neutral project model](decisions/0001-daw-neutral-model.md) | decision | accepted | Why tracks and mixer channels are separate and clips place shared contents, so several DAWs' projects fit |
@@ -69,7 +69,7 @@ for the documents about something, `python scripts/docs.py covers PATH` for thos
 | [0045: Pure sample analysis and host-owned adoption](decisions/0045-instrument-sample-analysis.md) | decision | proposed | Keep reusable sample analysis separate from real-time DSP, source access and host-owned jobs |
 | [Design brief](design/brief.md) | spec | draft | renanDAW's visual language: principles, what stays familiar and what is our own, layout decisions and design tokens |
 | [Components](design/components.md) | spec | draft | Measurements, states and tokens of every UI component, from the minimal v3 mockups |
-| [Spec · Área de patterns](features/pattern-workspace/spec.md) | spec | planned | Cenários de aceite da nova área de patterns (Playlist, Channel Rack, Piano Roll e Mixer em janelas soltas) |
+| [Spec · Área de patterns](features/pattern-workspace/spec.md) | spec | draft | Cenários de aceite da nova área de patterns (Playlist, Channel Rack, Piano Roll e Mixer em janelas soltas) |
 | [Specs](spec/README.md) | spec | current | What the specs are and how they are written (clean-room, observed version, test files) |
 | [About renanDAW](spec/about.md) | spec | draft | Help › About renanDAW, the dialog that says which build this is (logo, version, platform, licence) and copies one line naming it for a bug report; and macOS's own renanDAW › About renanDAW panel |
 | [Live Set (`.als`) format](spec/als-format.md) | spec | current | The Live Set (.als) format as observed: container, tracks, clips, notes, a clip's scale, audio, warp markers, devices and MIDI effects, automation envelopes, locators |

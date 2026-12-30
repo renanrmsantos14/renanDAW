@@ -5,6 +5,8 @@ type: spec
 status: planned
 last_verified: 2026-12-29
 covers:
+  - crates/ui/src/app/workspace.rs
+  - crates/ui/src/settings/workspace_layout.rs
   - crates/ui/src/app/playlist.rs
   - crates/ui/src/app/pattern_rack.rs
   - crates/ui/src/app/mixer_view.rs
@@ -17,9 +19,9 @@ files. Workflow and keys follow it; the look is renanDAW's own
 ([ADR 0009](../decisions/0009-ui-toolkit-and-look.md)). Nothing here is built yet unless *Today*
 says so.
 
-*Today:* the Playlist places, moves, copies and removes patterns; the Channel Rack floats over the
-other views; the Mixer and the Piano Roll are regions of the main window, never open together with
-the Playlist.
+*Today:* everything under [Windows](#windows) is built, and so are the keys R (record), F2 and F9
+losing their old meaning, and letters being notes while the computer keyboard plays. The Playlist
+places, moves, copies and removes patterns; the Channel Rack window shows the steps grid it had.
 
 ## Windows
 
@@ -31,7 +33,16 @@ the Playlist.
 - A new project opens with the Playlist filling the workspace. Position, size and which windows
   are open are kept between sessions; Ctrl+Shift+H puts them back.
 - A window never leaves the workspace: a smaller main window moves and shrinks it.
-- The Launcher and the Arrangement stay as they are.
+- The Launcher and the Arrangement stay as they are. Tab goes from the workspace to the one of them
+  shown last, and a window's key or button comes back.
+- Moving or resizing near an edge of the workspace, or of another window, snaps to it. A double
+  click on the title bar, or its button, fills the workspace and gives the place back. The window
+  that fills the workspace stays behind the others when it is pressed.
+- The detail area shows only the track's devices here, closed until asked for: the notes are in the
+  Piano Roll. An audio clip's editor is not in the workspace.
+- `settings.txt` keeps the layout in one line, `workspace`; a value it cannot read is the first
+  layout. Places are kept as the person left them: a smaller main window changes what is drawn, not
+  what is kept.
 
 ## Patterns and transport
 

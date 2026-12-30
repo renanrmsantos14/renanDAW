@@ -511,7 +511,7 @@ tag's right-click menu in the browser has it before the free color choice. Picki
 track already has runs nothing. A color of any value (from an imported project, or set with
 `track.setColor` from the CLI or MCP) shows as it is; the palette marks none of its swatches then.
 
-The palette's **More colors** button and **F2** open the same non-modal color window,
+The palette's **More colors** button and `selection.color` open the same non-modal color window,
 with saved colors and precise controls. It stays open while the DAW
 is used and edits the selected tracks live, one Undo step per drag or choice
 ([Track colors](color-picker.md)).

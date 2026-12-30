@@ -1,6 +1,6 @@
 ---
 description: Track and clip color selection, the color menus' palette and saved colors, the floating color window's Steps grid and field, and live edits
-read_when: track color, clip color, color picker, saved colors, palette, Steps grid, F2, color field, hue band
+read_when: track color, clip color, color picker, saved colors, palette, Steps grid, color field, hue band
 type: spec
 status: planned
 last_verified: 2026-11-23
@@ -31,7 +31,7 @@ colors (**Saved colors**, in the palette's 36 cells: past 35 colors the last cel
 *More saved colors*, which opens the color window; *No saved colors* while there are none) and
 back to the **Palette**, the page's name beside them; the next menu opens on the page last shown.
 A swatch applies its color to the menu's tracks or clips as one undo step and closes the menu.
-The **More colors** button at the end of the arrows' row and the configurable **F2** shortcut
+The **More colors** button at the end of the arrows' row and the `selection.color` shortcut (no key by default)
 open the same floating color window; from a clip's menu it colors the clips, with **Default**
 giving them their tracks' color again. Reopening focuses
 that window. It initially opens centred over renanDAW, can be moved, and remains open while
@@ -85,9 +85,8 @@ far from those before it. Every swatch is a cell of the Steps grid (a column's t
 hue step, the greys from its bottom row), so a palette color is found again in Steps. New
 audio and MIDI tracks take its orange and sky. These are suggestions,
 not a change to the legacy defaults of tracks saved without an explicit color, which keep
-their earlier values and are not palette swatches. An older
-keymap that already assigns F2 to another window action keeps that assignment; the color
-action starts unbound until the user chooses a key.
+their earlier values and are not palette swatches. The color
+action has no key until the user chooses one.
 
 Saved colors are the user's own list, in the order they keep it, and persist in local settings
 (`saved_colors`, read with at most 4096 colors). Choosing a color never saves it: the **+**

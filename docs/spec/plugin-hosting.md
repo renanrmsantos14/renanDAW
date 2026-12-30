@@ -924,11 +924,11 @@ plays and stops (`transport_key`); while the computer keyboard plays notes, its 
 them (`typed_key`, #944); and on Windows the app's shortcuts run as if pressed in renanDAW's
 window (`shortcut_key`): a key with Ctrl or Alt, a function key, or Tab or Shift+Tab, when it
 is the key of an action that acts on the project or the window as a whole (Ctrl+S saves, Ctrl+Z
-undoes, F9 records, Tab switches the view; `keymap::from_plugin_window` lists them: the `file.`,
+undoes, F9 shows the Mixer, Tab switches the view; `keymap::from_plugin_window` lists them: the `file.`,
 `edit.`, `project.`, `help.`, `settings.` and `transport.` actions and the views). The window
 sends the host those keys (`editor_keys`) when it starts and when the key map changes. A key of
 an action that acts on what renanDAW has selected behind the plug-in stays with the plug-in, which
-may use it itself: Ctrl+R (rename), F2 (color), Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+D, Ctrl+A, Alt+E
+may use it itself: Ctrl+R (rename), a key given to `selection.color`, Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+D, Ctrl+A, Alt+E
 (the gain envelope), the Arrangement's grid keys, and any action added later until it is listed.
 Before the window has said, the host passes on every such key. Ctrl+Space and Alt+F4 stay
 the plug-in's and the system's, and a key with AltGr (the right Alt, which types `@`, `{` or `€`

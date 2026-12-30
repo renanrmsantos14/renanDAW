@@ -33,7 +33,7 @@ key pressed, with its modifiers, and makes it the action's key (Escape cancels);
 the action; **Reset all** goes back to the defaults. A key bound to two actions is shown in red
 above the list.
 
-F2 opens the selected tracks’ floating [color window](spec/color-picker.md). Its key can be changed in Settings › Keys.
+The selected tracks’ floating [color window](spec/color-picker.md) has no key until Settings › Keys gives `selection.color` one.
 
 Ctrl+R (`selection.rename`) renames what was pressed last, in place on its name: a device whose
 panel was pressed last (`device.rename`), else the track whose header was clicked last, else the
@@ -108,9 +108,11 @@ Arrangement or the Launcher (the clip and slot keys below, the Arrangement's too
 | Action | Keys |
 |---|---|
 | Play or stop (`transport.toggle`; Play starts from the play start marker or the selected clip, as Settings › Arrangement › Time and play › Play from says; Stop goes back to the marker or stays, as Settings › Arrangement › Time and play › Playhead after Stop says) | Space |
-| Record into the arrangement, or stop recording (`transport.toggleRecord`; the control bar's record button): every armed track records, MIDI and audio alike ([recording](spec/recording.md)) | F9 |
+| Record into the arrangement, or stop recording (`transport.toggleRecord`; the control bar's record button): every armed track records, MIDI and audio alike ([recording](spec/recording.md)) | R |
 | Arm the selected tracks for recording, or disarm them when all are armed (`selection.arm`): arming disarms the other tracks, as a click on an arm button does, so select a MIDI and an audio track to arm both; with no track selected, the selected clip's track ([recording](spec/recording.md)) | none; give it one in Settings › Keys |
 | Switch between Launcher and Arrangement (`view.toggle`) | Tab |
+| Open, bring forward or close a window of the [pattern workspace](spec/ui-pattern-workspace.md): Playlist (`view.togglePlaylist`), Channel Rack (`view.toggleChannelRack`), Piano Roll (`view.togglePianoRoll`), Mixer (`view.toggleMixer`) | F5, F6, F7, F9 |
+| Put the workspace's windows back (`view.resetWindows`) | Ctrl+Shift+H |
 | Show or hide the detail area (`view.detail`) | Shift+Tab |
 | Hide the clip editor, or show it again (`view.editor`; [spec](spec/ui-clip-editor.md) › Least height and closing). Escape in the piano roll keeps clearing the note selection | Ctrl+Shift+E |
 | Let go of the drag under way in the Arrangement without doing what its release would ([spec](spec/arrangement-editing.md#one-drag-at-a-time)); not a rebindable shortcut | Escape |
