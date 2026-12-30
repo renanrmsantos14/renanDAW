@@ -346,7 +346,8 @@ fn track_strip(
     let selected = column_selected(state, track);
     let color = color_picker::fill(column.color, false);
     let _card = card(painter, rect, &format!("strip-{}", track.0), Some(color), selected, column.mute);
-    top_bar(painter, rect, color_picker::fill(column.color, column.mute));
+    let tint = color_picker::fill(column.color, column.mute);
+    top_bar(painter, rect, tint);
     // The whole card: a click selects, a double-click shows the devices, a right-click the
     // track's menu. The controls drawn over it keep their own clicks.
     let visible = rect.intersect(clip);
@@ -370,7 +371,6 @@ fn track_strip(
     if response.double_clicked() {
         state.open_devices = Some(track);
     }
-    // Where the strip has no room for the cue and A/B row, its menu offers them.
     // An open I/O section takes at least its output row, a short list and, on audio tracks, the input.
     let io = match (state.show_io, state.reserve_input) {
         (false, _) => 0.0,
@@ -378,6 +378,7 @@ fn track_strip(
         (true, true) => 44.0 + 52.0,
     };
     let spare = rect.height() - BAR - 1.0 - 2.0 * (HEAD + 2.0) - io - FOOT - (LINE + 2.0);
+    // Where the strip has no room for the cue and A/B row, its menu offers them.
     let cue_row = !column.folder && spare > FADER_LEAST;
     let in_menu = !column.folder && !cue_row;
     strip_menu(&response, column, &cx.bands, in_menu, actions);
@@ -396,7 +397,8 @@ fn track_strip(
     let send_row = Rect::from_min_max(Pos2::new(inner.left(), rect.bottom() - SEND_ROW - 4.0), inner.max);
     let foot = if cue_row { FOOT + LINE + 2.0 } else { FOOT };
     // The I/O section gives way where its output row and list do not fit over the foot.
-    if state.show_io && rect.bottom() - top.top - foot >= 42.0 {
+    let room = rect.bottom() - top.top - foot;
+    if state.show_io && room >= 42.0 {
         let ports = crate::session::mixer_io::Ports {
             midi_in: cx.bands.midi_ports,
             midi_out: cx.bands.midi_output_ports,
@@ -404,9 +406,8 @@ fn track_strip(
             groups: &cx.bands.outputs,
         };
         // In a window too low for both, the audio input block gives way to the fader.
-        let room = rect.bottom() - top.top - foot;
         let audio = if state.reserve_input && room >= 20.0 + 20.0 + 52.0 + FADER_UNDER_IO { 52.0 } else { 0.0 };
-        let routes = rect.bottom() - top.top - foot - FADER_LEAST - 22.0 - audio;
+        let routes = room - FADER_LEAST - 22.0 - audio;
         // A group that plays into this track is not offered: that route would make a loop.
         let mut outputs = cx.bands.outputs.clone();
         outputs.retain(|(group, _)| !plays_into(grid, *group, column.track));
@@ -446,7 +447,6 @@ fn track_strip(
     let fader_bottom = rect.bottom() - foot - 2.0;
     let level = Rect::from_min_max(Pos2::new(inner.left(), top.top), Pos2::new(inner.right(), fader_bottom));
     if level.height() > 24.0 {
-        let tint = color_picker::fill(column.color, column.mute);
         let at = LevelArea::of(level);
         let meter_level = state.meters.track(track);
         let source = meter::Source::Track(track);
@@ -800,8 +800,9 @@ fn main_strip(
     // The foot: the crossfader, the metronome, and the switch, level with the tracks'.
     let foot = 2.0 * (LINE + 2.0) + SEND_ROW + 4.0;
     let send_row = Rect::from_min_max(Pos2::new(inner.left(), rect.bottom() - SEND_ROW - 4.0), inner.max);
-    if state.show_io && rect.bottom() - top.top - foot >= 20.0 {
-        let routes = rect.bottom() - top.top - foot - FADER_LEAST;
+    let room = rect.bottom() - top.top - foot;
+    if state.show_io && room >= 20.0 {
+        let routes = room - FADER_LEAST;
         let section = top.take(routes.clamp(20.0, crate::session::mixer_io::HEIGHT));
         mixer_strip::io_scroll_area(&mut state.scroll_areas, section);
         let all = mixer_strip::io_scroll(ui, section, Id::unique("main-io"), &mut state.io_scroll);
