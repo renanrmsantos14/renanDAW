@@ -57,6 +57,7 @@ mod note_tools;
 mod notes;
 mod pattern_mode;
 mod pattern_notes;
+mod playlist;
 mod plugins;
 mod project_paths;
 mod projects;

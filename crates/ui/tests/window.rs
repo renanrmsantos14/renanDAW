@@ -42,6 +42,7 @@ mod elements;
 mod export;
 mod mixer;
 mod playlist;
+mod playlist_tools;
 mod session;
 mod settings;
 mod snapshots;

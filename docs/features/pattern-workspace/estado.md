@@ -12,15 +12,15 @@ last_verified: 2026-12-30
 - Pronto quando: as quatro telas com antes/depois no app e CI verde
 - Fora do escopo: comandos da IA que já existem, confirmação "Allow this action?", workflows, scripts de pacote, Cargo.lock, Launcher e Arrangement
 - Nível: 2 (várias telas)
-- Etapa: 5 de 7 Construir
-- Próximo passo: CI do PR Patterns; depois rebase, revisão e PR de Piano Roll, Playlist e Mixer · comigo
-- Branch e PR: `claude/patterns-workspace` (construção) · plano em [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3)
+- Etapa: 7 de 7 Entregar
+- Próximo passo: merge em sequência de Patterns, Mixer, Piano Roll e Playlist, cada um com CI verde (autorizado por Renan em 30/12/2026); depois ouvir num computador com áudio e fechar C3, C8, C11, C12 e C13
+- PRs: [#5 Patterns](https://github.com/renanrmsantos14/renanDAW/pull/5), [#6 Mixer](https://github.com/renanrmsantos14/renanDAW/pull/6), [#7 Piano Roll](https://github.com/renanrmsantos14/renanDAW/pull/7), [#8 Playlist](https://github.com/renanrmsantos14/renanDAW/pull/8) · plano em [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3)
 - Protótipo: [`prototipo.html`](prototipo.html)
 - Conceito: mesmo mapa, outra pintura · o pattern é a peça central: escolhe, desenha, espalha, mixa
 - Direção: produtor no notebook ou monitor, à noite; cor contida, vinda do conteúdo; densidade alta; assinatura: o pattern com a mesma cor nas quatro janelas
 - Go: 30/12/2026 00:12 por Renan
 - PROD: não se aplica
-- Atualizado: 30/12/2026 05:15
+- Atualizado: 30/12/2026 10:28
 
 ## Decisões
 
@@ -43,8 +43,8 @@ last_verified: 2026-12-30
 | 4 | PR Patterns: `pattern.rename`, `pattern.setLength`, `note.*` por pattern | — | C4, C13, C14 | Sonnet | `cargo test -p renandaw-session` passa, com testes novos em `pattern_notes.rs` |
 | 5 | PR Patterns: seletor, Pattern/Song e Channel Rack (tela: design-ui) | 2, 3, 4 | C3, C4, C5 | Sonnet | app aberto com ajustes novos, prints; `crates/ui/tests/pattern_workspace.rs`; suíte da UI passa |
 | 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | app aberto: desenhar, apagar com botão direito, Alt+roda, atalhos e maximizar, com prints; testes de `piano_roll_window` e suíte da UI passam |
-| 7 | PR Playlist: `pattern.setEnabled` e `lane.rename` | — | C8, C13 | Sonnet | pronta em `wip/playlist-commands`, entra no PR Playlist; testes da sessão passam |
-| 8 | PR Playlist: ferramentas, seletor lateral, clips (tela: design-ui) | 2, 7 | C8, C9 | Sonnet | construída em `wip/playlist-view`, entra no PR Playlist; falta levar as ferramentas à linha do título, acender o clip que toca e revisar |
+| 7 | PR Playlist: `pattern.setEnabled` e `lane.rename` | — | C8, C13 | Sonnet | testes novos da sessão passam |
+| 8 | PR Playlist: ferramentas, seletor lateral, clips (tela: design-ui) | 2, 7 | C8, C9 | Sonnet | app aberto: pintar, cortar, deslizar, mutar, selecionar, apagar, bloco aceso ao tocar, com prints; `playlist_tools.rs` e suíte da UI passam; falta ouvir |
 | 9 | PR Mixer: faixas altas e painel de efeitos (tela: design-ui) | 2 | C10 | Sonnet | app aberto: reordenar, remover, medidores ao vivo e janela baixa, com prints; `crates/ui/tests/mixer_view.rs`; suíte da UI passa |
 
 Prova de cada tela: app aberto na VM com o projeto demo, print antes/depois, e testes de `crates/ui/tests`.

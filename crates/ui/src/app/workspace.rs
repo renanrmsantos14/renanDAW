@@ -54,14 +54,15 @@ pub(super) struct Workspace {
     /// Which set of layers holds the windows. egui keeps the order of its layers between runs, and
     /// has no way to say what it is: a set it kept in another order is left for a new one.
     layers: u32,
+    /// The room the title bar of the window being drawn leaves after its name, for the tools a
+    /// window keeps there.
+    pub(super) header_slot: Option<Rect>,
     /// The full view shown before, for the key that goes back to it.
     full_view: Option<View>,
     /// Whether the detail area was open in the full views.
     detail_before: bool,
     /// The pattern worked on.
     pub(super) patterns: super::pattern_bar::PatternFocus,
-    /// The room the Piano Roll window's title bar leaves its tools this frame.
-    header_slot: Option<Rect>,
 }
 
 /// A title bar narrower than this leaves the Piano Roll's title out.
@@ -436,7 +437,9 @@ impl App {
                 self.workspace.header_slot = slot.is_positive().then_some(slot);
             }
         } else {
-            widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, title, font, el.color());
+            widgets::text_in(ui.painter(), room, Align2::LEFT_CENTER, title, font.clone(), el.color());
+            let named = widgets::text_width(ui, title, font) + 12.0;
+            self.workspace.header_slot = Some(room.with_min_x(room.left() + named));
         }
 
         if close.clicked() {

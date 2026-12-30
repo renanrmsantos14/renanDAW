@@ -283,7 +283,7 @@ fn a_block_opened_in_the_playlist_shows_its_notes_in_the_piano_roll_window() {
     let mut h = with(&[Key::F5]);
     click(&mut h, "New pattern");
     let rows = h.get_by_label("Playlist rows").rect();
-    let at = rows.min + vec2(64.0 + 24.0, 24.0 + 22.0);
+    let at = rows.min + vec2(104.0 + 24.0, 24.0 + 22.0);
     // One places it, then a double click.
     for _ in 0..3 {
         h.hover_at(at);
