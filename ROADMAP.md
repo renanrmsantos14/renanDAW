@@ -738,6 +738,8 @@ From Live Sets we authored ourselves in Live 12.4 ([format spec](docs/spec/als-f
   length, placed or not, in place of the Playlist, through its tracks and the mixer; exports stay
   the Song. For agents so far: no control on screen yet
   ([spec](docs/spec/ui-pattern-workspace.md)).
+- Muting placed patterns (`pattern.setEnabled`) and naming Playlist rows (`lane.rename`). For
+  agents so far: no control on screen yet ([spec](docs/spec/ui-pattern-workspace.md)).
 - A metronome (`transport.setMetronome`, off by default): a click on every beat while the
   transport runs, higher on the first beat of a bar, following tempo edits and scene tempos.
   Count-in comes with recording.

@@ -110,10 +110,17 @@ command changes its name, its parameters' meaning or its result:
 | `lane.rename` | Renames a row of the Playlist |
 | `note.*` with `pattern` | The note commands take `pattern` and `track` where they take `clip`, so a pattern on no row can be edited |
 
-*Today* `pattern.rename`, `pattern.setLength` and `note.*` with `pattern` exist. Shortening a
+All of these exist; no control on screen runs `pattern.setEnabled` or `lane.rename` yet. Shortening a
 pattern keeps the notes past its end, as `clip.setLength` does. A place that plays the whole pattern
 follows its new length, growing no further than the next pattern on its row; a place trimmed or
 stretched by hand keeps its own.
+
+`pattern.setEnabled` takes `clips`, each `{ "clip": id }` with the place's clip id from
+`pattern.list`, and `enabled`; it returns `{ "enabled", "clips": [ids] }`. A place on a row or on a
+track's lane can be muted; it keeps its spot and its saved state, and the pattern's other places
+still play. A row is muted by passing all its places. `lane.rename` takes `row` (from 0, as
+`pattern.place`) and `name`, and returns `{ "row", "lane", "name" }`; naming a row not used yet
+makes it, with the rows before it.
 
 ### Pattern mode
 

@@ -6,6 +6,7 @@
 
 use super::*;
 use renandaw_model::{ContentId, ContentLane, Note, Notes};
+use std::collections::HashSet;
 
 /// Beats of one step: a sixteenth.
 const STEP: f64 = 0.25;
@@ -107,6 +108,20 @@ pub(super) static COMMANDS: &[CommandSpec] = &[
         CommandKind::EDIT,
         make_unique,
     ),
+    spec(
+        "pattern.setEnabled",
+        "Mute or unmute placed patterns: a muted place stays where it is and plays nothing, the pattern's other places still play; one undo step",
+        &[
+            param(
+                "clips",
+                ParamType::Clips,
+                "the placed patterns, each { \"clip\": id } with the clip id from pattern.list; at least one",
+            ),
+            param("enabled", ParamType::Bool, "true plays them, false mutes them"),
+        ],
+        CommandKind::EDIT,
+        set_enabled,
+    ),
 ];
 
 const CLIP: Param = param("clip", ParamType::Integer, "the placed pattern's clip id, from pattern.list");
@@ -167,6 +182,50 @@ fn make_unique(session: &mut Session, params: &Value) -> Result<Value, CommandEr
     p.contents.push(content);
     p.arrangement.lanes.get_mut(lane).and_then(|l| l.clips.get_mut(index)).ok_or(missing)?.content = id;
     Ok(json!({ "pattern": id.0, "name": name }))
+}
+
+/// The placed patterns `clips` names: arrangement clips on a free lane, or playing a pattern on a
+/// track's lane. In the order given, each once.
+fn placed_list(p: &Project, params: &Value) -> Result<Vec<ClipId>, CommandError> {
+    let shape = "each of clips is { \"clip\": id }";
+    let list = Args::new(params).value("clips").and_then(Value::as_array).ok_or(shape)?;
+    let places: HashSet<ClipId> = p
+        .arrangement
+        .lanes
+        .iter()
+        .flat_map(|l| l.clips.iter().map(move |c| (l.track, c)))
+        .filter(|(track, c)| track.is_none() || p.content(c.content).is_some_and(ClipContent::is_pattern))
+        .map(|(_, c)| c.id)
+        .collect();
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for entry in list {
+        let value = entry.as_object().filter(|e| e.len() == 1).and_then(|e| e.get("clip")).ok_or(shape)?;
+        let id = clip_param(p, value)?;
+        if !places.contains(&id) {
+            return Err(format!("clip {id} is not a placed pattern").into());
+        }
+        if seen.insert(id) {
+            out.push(id);
+        }
+    }
+    if out.is_empty() {
+        return Err("clips must name at least one clip".into());
+    }
+    Ok(out)
+}
+
+fn set_enabled(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let enabled = Args::new(params).bool("enabled")?;
+    let ids = placed_list(&session.project, params)?;
+    let wanted: HashSet<ClipId> = ids.iter().copied().collect();
+    for lane in &mut session.project.arrangement.lanes {
+        for clip in lane.clips.iter_mut().filter(|c| wanted.contains(&c.id)) {
+            clip.enabled = enabled;
+        }
+    }
+    let ids: Vec<u32> = ids.iter().map(|id| id.0).collect();
+    Ok(json!({ "enabled": enabled, "clips": ids }))
 }
 
 /// "Pattern n", with the first free n after the number of patterns there are.
@@ -326,7 +385,7 @@ fn set_step(session: &mut Session, params: &Value) -> Result<Value, CommandError
 }
 
 /// The arrangement lane of free row `row`, made with the rows before it when missing.
-fn free_row(p: &mut Project, row: usize) -> Result<usize, CommandError> {
+pub(super) fn free_row(p: &mut Project, row: usize) -> Result<usize, CommandError> {
     if row > 63 {
         return Err("row must be 0 to 63".into());
     }

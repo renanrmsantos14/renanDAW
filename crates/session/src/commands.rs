@@ -27,6 +27,7 @@ mod effect_returns;
 mod history;
 mod instrument;
 mod instrument_profile;
+mod lane;
 mod launcher;
 mod lfo;
 mod macros;
@@ -761,6 +762,7 @@ static NAMESPACES: &[&[CommandSpec]] = &[
     macros::COMMANDS,
     pad::COMMANDS,
     pattern::COMMANDS,
+    lane::COMMANDS,
     automation::COMMANDS,
     returns::COMMANDS,
     effect_returns::COMMANDS,
