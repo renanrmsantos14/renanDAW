@@ -7,7 +7,7 @@ What the screens should do is in [`docs/spec/ui-pattern-workspace.md`](../../../
 
 ## Covers
 
-`crates/ui/src/app/workspace.rs`, `crates/ui/src/app/workspace_layout.rs`,
+`crates/ui/src/app/workspace.rs`, `crates/ui/src/settings/workspace_layout.rs`,
 `crates/ui/src/app/pattern_bar.rs`, `crates/ui/src/app/pattern_rack.rs`,
 `crates/engine/src/pattern_mode.rs`, `crates/session/src/commands/pattern.rs` and the
 `crates/ui/themes/renandaw-graphite` theme.

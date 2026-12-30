@@ -113,6 +113,9 @@ Arrangement or the Launcher (the clip and slot keys below, the Arrangement's too
 | Switch between Launcher and Arrangement (`view.toggle`) | Tab |
 | Open, bring forward or close a window of the [pattern workspace](spec/ui-pattern-workspace.md): Playlist (`view.togglePlaylist`), Channel Rack (`view.toggleChannelRack`), Piano Roll (`view.togglePianoRoll`), Mixer (`view.toggleMixer`) | F5, F6, F7, F9 |
 | Put the workspace's windows back (`view.resetWindows`) | Ctrl+Shift+H |
+| Play the current pattern in a loop, or the song (`view.togglePatternMode`) | L |
+| Pick the next or the previous pattern (`view.nextPattern`, `view.previousPattern`) | + (or =), − |
+| Make an empty pattern (`view.newPattern`); rename the current one (`view.renamePattern`) | F4, F2 |
 | Show or hide the detail area (`view.detail`) | Shift+Tab |
 | Hide the clip editor, or show it again (`view.editor`; [spec](spec/ui-clip-editor.md) › Least height and closing). Escape in the piano roll keeps clearing the note selection | Ctrl+Shift+E |
 | Let go of the drag under way in the Arrangement without doing what its release would ([spec](spec/arrangement-editing.md#one-drag-at-a-time)); not a rebindable shortcut | Escape |

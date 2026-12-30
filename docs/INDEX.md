@@ -19,7 +19,6 @@ for the documents about something, `python scripts/docs.py covers PATH` for thos
 | Document | Type | Status | What it says |
 |---|---|---|---|
 | [Architecture](architecture.md) | system | current | How the crates, threads and commands fit together, from a file to the speakers, and where new code goes |
-| [Área de patterns](features/pattern-workspace/estado.md) | system | draft | Estado da feature da área de patterns - etapa, decisões, tarefas e pendências |
 | [MCP server](mcp.md) | system | current | The MCP server for agents: tools, file roots, errors and how to run it |
 | [plugdata and the device SDK: scope comparison](research/parity-plugdata-device-sdk.md) | system | current | Scope comparison between plugdata's documented object ecosystem and renanDAW's executable data-only SDK nodes |
 | [0001: A DAW-neutral project model](decisions/0001-daw-neutral-model.md) | decision | accepted | Why tracks and mixer channels are separate and clips place shared contents, so several DAWs' projects fit |
@@ -69,7 +68,6 @@ for the documents about something, `python scripts/docs.py covers PATH` for thos
 | [0045: Pure sample analysis and host-owned adoption](decisions/0045-instrument-sample-analysis.md) | decision | proposed | Keep reusable sample analysis separate from real-time DSP, source access and host-owned jobs |
 | [Design brief](design/brief.md) | spec | draft | renanDAW's visual language: principles, what stays familiar and what is our own, layout decisions and design tokens |
 | [Components](design/components.md) | spec | draft | Measurements, states and tokens of every UI component, from the minimal v3 mockups |
-| [Spec · Área de patterns](features/pattern-workspace/spec.md) | spec | draft | Cenários de aceite da nova área de patterns (Playlist, Channel Rack, Piano Roll e Mixer em janelas soltas) |
 | [Specs](spec/README.md) | spec | current | What the specs are and how they are written (clean-room, observed version, test files) |
 | [About renanDAW](spec/about.md) | spec | draft | Help › About renanDAW, the dialog that says which build this is (logo, version, platform, licence) and copies one line naming it for a bug report; and macOS's own renanDAW › About renanDAW panel |
 | [Live Set (`.als`) format](spec/als-format.md) | spec | current | The Live Set (.als) format as observed: container, tracks, clips, notes, a clip's scale, audio, warp markers, devices and MIDI effects, automation envelopes, locators |
@@ -161,7 +159,6 @@ for the documents about something, `python scripts/docs.py covers PATH` for thos
 | [Track freeze](spec/track-freeze.md) | spec | planned | Freezing a track - its device chain before the fader rendered offline to a cached file outside the project and played instead of the devices, whose plug-ins are unloaded; unfreezing, what the project records, the cache, a missing or stale cache, what stays live, and the commands |
 | [UI: audio editor](spec/ui-audio-editor.md) | spec | draft | Functional spec of the audio editor in the detail area: what a double-clicked audio clip shows (its whole file across the content's beats under a bar, beat and sixteenth ruler, the played part lit, the loop's edges), the waveform color, zoom and scroll, and editing warp markers (add, place on transients, drag, remove with a double-click or Delete, reset warp) |
 | [UI: clip editor (MIDI piano roll)](spec/ui-clip-editor.md) | spec | draft | Functional spec of the MIDI clip editor (piano roll): layout, toolbar size and icons, the six tools and the Mute tool, the clip panel's note tools (Notes and Transform tabs), grid and snapping, zoom, drawing, selecting, moving, resizing, velocity, quantise, scales, ghost notes, slicing, a playable key column, chords, shortcuts and keymap presets, and the note.* and preview.* commands |
-| [UI: pattern workspace](spec/ui-pattern-workspace.md) | spec | planned | Functional spec of the pattern workspace, planned - the Playlist, Channel Rack, Piano Roll and Mixer as loose windows, their tools, mouse gestures and keys |
 | [UI: main window and Launcher view](spec/ui-session-view.md) | spec | draft | Functional spec of the main window and the Launcher view: regions, clip slots, scenes, launch keys and their mapping mode, I/O, mixer, browser |
 | [The Settings window](spec/ui-settings.md) | spec | current | The Settings window's pages and their headed sections, which setting is on which page, how a page scrolls, the search field, and the one table the window is drawn from |
 | [Updates](spec/updates.md) | spec | draft | Checking for a newer build of renanDAW and installing it from inside the app, the nightly channel and, in developer mode, test builds of pull requests through the GitHub CLI |
