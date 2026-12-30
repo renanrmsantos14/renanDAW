@@ -1618,3 +1618,52 @@ fn a_memo_gives_the_functions_own_result_and_computes_only_when_the_input_moves(
     assert_eq!(memo.of(f64::NAN, |_| 3.0), 3.0);
     assert_eq!(memo.of(2.0, |x| x), 2.0);
 }
+
+/// Renders a patch that routes and unroutes the modulation sources, `block` frames at a time.
+fn render_changing_routes(block: usize) -> Vec<f32> {
+    let steps: [&[(&str, f64)]; 8] = [
+        // Nothing hears Env 2 or either LFO.
+        &[("filter_freq", 900.0), ("env2_decay", 0.05), ("lfo_rate", 7.0)],
+        // Env 2 on the filter, LFO 1 on the detune of Osc 2.
+        &[("mod1_src", 2.0), ("mod1_dst", 6.0), ("mod1_amount", 0.6)],
+        &[("mod2_src", 3.0), ("mod2_dst", 4.0), ("mod2_amount", 0.4), ("osc2_on", 0.0)],
+        // LFO 1 is off but its raw wave sets the amount of LFO 2, which moves its rate.
+        &[("lfo_on", 0.0), ("lfo2_amount_mod_src", 3.0), ("lfo2_amount_mod_amount", 0.7), ("osc2_on", 1.0)],
+        &[("mod3_src", 9.0), ("mod3_dst", 9.0), ("mod3_amount", 0.5), ("mod1_amount", 0.0)],
+        // The pitch hears LFO 1 and the matrix goes quiet.
+        &[("lfo_on", 1.0), ("pitch_mod1_src", 3.0), ("pitch_mod1_amount", 0.2), ("mod2_src", 0.0), ("mod3_dst", 0.0)],
+        &[("env2_cycling", 1.0), ("filter_type", 1.0), ("lfo_rate_mode", 1.0), ("mod1_amount", -0.5)],
+        &[("lfo2_on", 0.0), ("pitch_mod1_amount", 0.0), ("lfo_amount_mod_src", 2.0), ("lfo_amount_mod_amount", 1.0)],
+    ];
+    let mut device = Subtractive::new();
+    let mut out = Vec::new();
+    for (index, step) in steps.iter().enumerate() {
+        for &(id, value) in *step {
+            set(&mut device, id, value);
+        }
+        let key = 48 + 5 * (index as u8 % 3);
+        if index % 3 == 2 {
+            device.event(NoteEvent::Off { key: 48, velocity: 0.0 });
+        } else {
+            device.event(NoteEvent::On { key, velocity: 0.8 });
+        }
+        let mut stretch = vec![0.0f32; 800 * 2];
+        for chunk in stretch.chunks_mut(block * 2) {
+            device.process(&ProcessContext::default(), chunk);
+        }
+        assert!(stretch.iter().any(|v| v.abs() > 1e-3), "step {index} is silent");
+        out.extend(stretch);
+    }
+    out
+}
+
+#[test]
+fn skipping_unheard_modulation_never_changes_the_sound() {
+    // One sample at a time every sample ends its block, and those work out every source.
+    let complete = render_changing_routes(1);
+    for block in [7, 160, 800] {
+        let skipping = render_changing_routes(block);
+        let first = complete.iter().zip(&skipping).position(|(a, b)| a.to_bits() != b.to_bits());
+        assert_eq!(first, None, "blocks of {block} differ from single samples");
+    }
+}

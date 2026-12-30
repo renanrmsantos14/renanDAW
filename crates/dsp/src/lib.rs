@@ -111,9 +111,47 @@ pub(crate) const DENORMAL_FLOOR: f64 = 1e-30;
 /// Filter state above this (+400 dB) can only come from broken input; it is cleared.
 pub(crate) const STATE_CEILING: f64 = 1e20;
 
+/// `x.rem_euclid(modulus)` bit for bit, for a positive `modulus`: a phase is almost always within
+/// one turn of its range, where a comparison and an exact subtraction replace the slow remainder.
+#[inline]
+pub fn wrap_into(x: f64, modulus: f64) -> f64 {
+    if x >= 0.0 && x < modulus {
+        x
+    } else if x >= modulus && x < 2.0 * modulus {
+        x - modulus
+    } else if x < 0.0 && x > -modulus {
+        x + modulus
+    } else {
+        x.rem_euclid(modulus)
+    }
+}
+
 /// Filter state made safe to keep: tiny values become zero, and so do NaN, infinities and
 /// absurdly large values, so bad input cannot leave a filter producing garbage forever.
 #[inline]
 pub(crate) fn flush(value: f64) -> f64 {
     if (DENORMAL_FLOOR..STATE_CEILING).contains(&value.abs()) { value } else { 0.0 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wrapping_matches_the_remainder_bit_for_bit() {
+        for modulus in [1.0f64, 4.0] {
+            let mut inputs = vec![0.0, -0.0, f64::MIN_POSITIVE, -f64::MIN_POSITIVE, 1e300, -1e300];
+            inputs.extend([f64::NAN, f64::INFINITY, f64::NEG_INFINITY]);
+            for turns in [-2.0, -1.0, 1.0, 2.0, 3.0] {
+                let edge = turns * modulus;
+                inputs.extend([edge.next_down(), edge, edge.next_up()]);
+            }
+            inputs.extend((-4_000..4_000).map(|step| f64::from(step) * 0.0023));
+            for x in inputs {
+                let (wrapped, remainder) = (wrap_into(x, modulus), x.rem_euclid(modulus));
+                let same = wrapped.to_bits() == remainder.to_bits() || (wrapped.is_nan() && remainder.is_nan());
+                assert!(same, "{x} into {modulus}: {wrapped} instead of {remainder}");
+            }
+        }
+    }
 }

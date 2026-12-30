@@ -146,6 +146,7 @@ fn soft_limit(x: f64, limit: f64) -> f64 {
 pub struct SynthFilter {
     settings: SynthFilterSettings,
     // Trapezoidal SVF coefficients and state, shared by every mode.
+    lp_g: f64,
     lp_a1: f64,
     lp_a2: f64,
     lp_a3: f64,
@@ -188,9 +189,15 @@ impl SynthFilter {
         if settings == self.settings && self.lp_a1 != 0.0 && self.hp_a1 != 0.0 {
             return;
         }
+        let same_rate = sr == self.settings.sample_rate;
+        let same_cutoff = same_rate && cutoff == self.settings.cutoff && self.lp_g != 0.0;
+        let same_high_pass = same_rate && high_pass == self.settings.high_pass && self.hp_a1 != 0.0;
         self.settings = settings;
 
-        let g = (std::f64::consts::PI * cutoff / sr).tan();
+        if !same_cutoff {
+            self.lp_g = (std::f64::consts::PI * cutoff / sr).tan();
+        }
+        let g = self.lp_g;
         let k = damping(resonance);
         let denom = 1.0 + g * (g + k);
         if denom.is_finite() && denom > 0.0 {
@@ -200,18 +207,20 @@ impl SynthFilter {
             self.lp_a3 = g * self.lp_a2;
         }
 
-        let hp_g = (std::f64::consts::PI * high_pass / sr).tan();
-        let hp_k = std::f64::consts::SQRT_2;
-        let hp_denom = 1.0 + hp_g * (hp_g + hp_k);
-        if hp_denom.is_finite() && hp_denom > 0.0 {
-            self.hp_k = hp_k;
-            self.hp_a1 = 1.0 / hp_denom;
-            self.hp_a2 = hp_g * self.hp_a1;
-            self.hp_a3 = hp_g * self.hp_a2;
+        if !same_high_pass {
+            let hp_g = (std::f64::consts::PI * high_pass / sr).tan();
+            let hp_k = std::f64::consts::SQRT_2;
+            let hp_denom = 1.0 + hp_g * (hp_g + hp_k);
+            if hp_denom.is_finite() && hp_denom > 0.0 {
+                self.hp_k = hp_k;
+                self.hp_a1 = 1.0 / hp_denom;
+                self.hp_a2 = hp_g * self.hp_a1;
+                self.hp_a3 = hp_g * self.hp_a2;
+            }
         }
 
         let ladder_denom = 1.0 + g * (g + std::f64::consts::SQRT_2);
-        if ladder_denom.is_finite() && ladder_denom > 0.0 {
+        if s.kind == FilterKind::LowPass24 && ladder_denom.is_finite() && ladder_denom > 0.0 {
             self.ladder_a1 = 1.0 / ladder_denom;
             self.ladder_a2 = g * self.ladder_a1;
             self.ladder_a3 = g * self.ladder_a2;

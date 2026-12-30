@@ -86,6 +86,14 @@ impl Adsr {
     /// Advances one sample with the given stage settings.
     #[inline]
     pub fn next(&mut self, attack: f64, decay: f64, sustain: f64, release: f64, sample_rate: f64) -> f64 {
+        self.advance([attack, decay, sustain, release], sample_rate, true)
+    }
+
+    /// [`next`](Self::next), leaving out the decay and release curves on a sample whose level is
+    /// not `heard`: time and stages move on as always, but the value returned and kept is stale
+    /// until the next heard sample. The last sample before a gate or [`value`](Self::value) must
+    /// be heard, since both start from the level.
+    pub fn advance(&mut self, [attack, decay, sustain, release]: [f64; 4], sample_rate: f64, heard: bool) -> f64 {
         let sr = if sample_rate.is_finite() && sample_rate > 0.0 { sample_rate } else { 48_000.0 };
         let sustain = clamped_sustain(sustain);
         match self.stage {
@@ -108,8 +116,9 @@ impl Adsr {
             AdsrStage::Decay => {
                 let time = clamped_time(decay, 0.0005);
                 self.progress = (self.progress + 1.0 / (time * sr)).min(1.0);
-                let curve = normalized_exponential(self.progress);
-                self.value = sustain + (self.from - sustain) * curve;
+                if heard {
+                    self.value = sustain + (self.from - sustain) * normalized_exponential(self.progress);
+                }
                 if self.progress >= 1.0 - 1e-9 {
                     self.progress = 1.0;
                     self.value = sustain;
@@ -123,8 +132,9 @@ impl Adsr {
             AdsrStage::Release => {
                 let time = clamped_time(release, 0.001);
                 self.progress = (self.progress + 1.0 / (time * sr)).min(1.0);
-                let curve = normalized_exponential(self.progress);
-                self.value = self.from * curve;
+                if heard {
+                    self.value = self.from * normalized_exponential(self.progress);
+                }
                 if self.progress >= 1.0 - 1e-9 {
                     self.progress = 1.0;
                     self.value = 0.0;
@@ -254,5 +264,28 @@ mod tests {
             let v = env.next(value, value, value, value, value);
             assert!(v.is_finite() && (0.0..=1.0).contains(&v), "{value}: {v}");
         }
+    }
+
+    #[test]
+    fn unheard_samples_keep_time_and_the_next_heard_one_is_exact() {
+        let settings = [0.002, 0.01, 0.4, 0.02];
+        let (mut full, mut skipping) = (Adsr::default(), Adsr::default());
+        full.gate_on();
+        skipping.gate_on();
+        for index in 0..2_400 {
+            // The release starts from the level, so the sample before it is a heard one.
+            if index == 700 {
+                full.gate_off();
+                skipping.gate_off();
+            }
+            let heard = index % 7 == 6;
+            let expected = full.advance(settings, SR, true);
+            let value = skipping.advance(settings, SR, heard);
+            if heard {
+                assert_eq!(value.to_bits(), expected.to_bits(), "sample {index}");
+            }
+            assert_eq!(skipping.stage(), full.stage(), "sample {index}");
+        }
+        assert!(full.is_idle());
     }
 }

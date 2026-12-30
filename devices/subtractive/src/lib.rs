@@ -24,10 +24,10 @@ use renandaw_device_api::{
     NoteInstanceDevice, NoteInstanceDispatchError, NoteInstanceEvent, NoteInstanceId, NoteLifetimes, ParamBank,
     ProcessContext, Role, check_sample_rate, controller,
 };
-use renandaw_dsp::Smoother;
 use renandaw_dsp::lfo::ModShape;
 use renandaw_dsp::oscillator::Waveform;
 use renandaw_dsp::synth_filter::FilterKind;
+use renandaw_dsp::{Smoother, wrap_into};
 
 use crate::params::{COUNT, PARAMS, p};
 use crate::voice::{
@@ -129,6 +129,34 @@ impl Smoothed {
         self.mono_thickness.reset(at(p::MONO_THICKNESS));
         self.stereo_spread.reset(at(p::STEREO_SPREAD));
         self.unison_strength.reset(at(p::UNISON_STRENGTH));
+    }
+
+    /// Moves every control one sample along its ramp and into `f`. Returns whether any is still
+    /// moving.
+    fn advance(&mut self, f: &mut FrameParams) -> bool {
+        let mut moving = false;
+        for (smoother, value) in [
+            (&mut self.osc1_shape, &mut f.osc1_shape),
+            (&mut self.osc1_shape_mod_amount, &mut f.osc1_shape_mod_amount),
+            (&mut self.osc1_gain_db, &mut f.osc1_gain_db),
+            (&mut self.osc2_detune, &mut f.osc2_detune),
+            (&mut self.osc2_gain_db, &mut f.osc2_gain_db),
+            (&mut self.noise_gain_db, &mut f.noise_gain_db),
+            (&mut self.sub_gain_db, &mut f.sub_gain_db),
+            (&mut self.filter_freq_log2, &mut f.filter_freq_log2),
+            (&mut self.filter_res, &mut f.filter_res),
+            (&mut self.filter_hp_log2, &mut f.filter_hp_log2),
+            (&mut self.variation, &mut f.variation),
+            (&mut self.volume_db, &mut f.volume_db),
+            (&mut self.vel_to_vol, &mut f.vel_to_vol),
+            (&mut self.mono_thickness, &mut f.mono_thickness),
+            (&mut self.stereo_spread, &mut f.stereo_spread),
+            (&mut self.unison_strength, &mut f.unison_strength),
+        ] {
+            *value = f64::from(smoother.next_value());
+            moving |= !smoother.is_settled();
+        }
+        moving
     }
 
     fn target(&mut self, index: usize, value: f64) {
@@ -291,29 +319,32 @@ impl Subtractive {
         self.choice(p::VOICE_MODE).min(params::VOICE_MODES.len() - 1)
     }
 
-    fn build_frame(&mut self, beats_per_second: f64) -> FrameParams {
+    /// Everything the voices read, at the smoothed controls' current values, and how far the two
+    /// free-running LFO phases (for new notes with Retrigger off) move each sample. Settings only
+    /// change between blocks, so one block builds this once.
+    fn build_frame(&self, beats_per_second: f64) -> (FrameParams, [f64; 2]) {
         let raw = *self.params.values();
         let value = |index: usize| raw.get(index).copied().unwrap_or(0.0);
         let choice = |index: usize| raw.get(index).copied().unwrap_or(0.0).round().max(0.0) as usize;
         let on = |index: usize| raw.get(index).copied().unwrap_or(0.0) >= 0.5;
         let wave1 = Waveform::osc1(choice(p::OSC1_WAVE).min(params::OSC1_WAVES.len() - 1)).unwrap_or(Waveform::Saw);
         let wave2 = Waveform::osc2(choice(p::OSC2_WAVE).min(params::OSC2_WAVES.len() - 1)).unwrap_or(Waveform::Saw);
-        let shape = f64::from(self.smooth.osc1_shape.next_value());
-        let shape_mod_amount = f64::from(self.smooth.osc1_shape_mod_amount.next_value());
-        let osc1_gain = f64::from(self.smooth.osc1_gain_db.next_value());
-        let osc2_detune = f64::from(self.smooth.osc2_detune.next_value());
-        let osc2_gain = f64::from(self.smooth.osc2_gain_db.next_value());
-        let noise_gain = f64::from(self.smooth.noise_gain_db.next_value());
-        let sub_gain = f64::from(self.smooth.sub_gain_db.next_value());
-        let filter_freq_log2 = f64::from(self.smooth.filter_freq_log2.next_value());
-        let filter_res = f64::from(self.smooth.filter_res.next_value());
-        let filter_hp_log2 = f64::from(self.smooth.filter_hp_log2.next_value());
-        let variation = f64::from(self.smooth.variation.next_value());
-        let volume_db = f64::from(self.smooth.volume_db.next_value());
-        let vel_to_vol = f64::from(self.smooth.vel_to_vol.next_value());
-        let mono_thickness = f64::from(self.smooth.mono_thickness.next_value());
-        let stereo_spread = f64::from(self.smooth.stereo_spread.next_value());
-        let unison_strength = f64::from(self.smooth.unison_strength.next_value());
+        let shape = f64::from(self.smooth.osc1_shape.current());
+        let shape_mod_amount = f64::from(self.smooth.osc1_shape_mod_amount.current());
+        let osc1_gain = f64::from(self.smooth.osc1_gain_db.current());
+        let osc2_detune = f64::from(self.smooth.osc2_detune.current());
+        let osc2_gain = f64::from(self.smooth.osc2_gain_db.current());
+        let noise_gain = f64::from(self.smooth.noise_gain_db.current());
+        let sub_gain = f64::from(self.smooth.sub_gain_db.current());
+        let filter_freq_log2 = f64::from(self.smooth.filter_freq_log2.current());
+        let filter_res = f64::from(self.smooth.filter_res.current());
+        let filter_hp_log2 = f64::from(self.smooth.filter_hp_log2.current());
+        let variation = f64::from(self.smooth.variation.current());
+        let volume_db = f64::from(self.smooth.volume_db.current());
+        let vel_to_vol = f64::from(self.smooth.vel_to_vol.current());
+        let mono_thickness = f64::from(self.smooth.mono_thickness.current());
+        let stereo_spread = f64::from(self.smooth.stereo_spread.current());
+        let unison_strength = f64::from(self.smooth.unison_strength.current());
         let filter_kind = FilterKind::from_index(choice(p::FILTER_TYPE)).unwrap_or(FilterKind::LowPass);
         let lfo_wave =
             ModShape::from_index(choice(p::LFO_WAVE).min(params::LFO_WAVES.len() - 1)).unwrap_or(ModShape::Sine);
@@ -330,21 +361,39 @@ impl Subtractive {
         let lfo2_time = value(p::LFO2_TIME);
         let lfo2_beats = sync_beats(choice(p::LFO2_SYNC).min(params::SYNC_NAMES.len() - 1));
         let lfo2_rate_mode = choice(p::LFO2_RATE_MODE).min(3);
-        // Advance free-running LFO phases for new notes with Retrigger off.
         let transpose_hz = frequency_from_semitones(60.0 + value(p::TRANSPOSE));
-        if !lfo_wave.is_one_shot() {
-            let choice = Rate::new(lfo_rate_mode, lfo_rate, lfo_ratio, lfo_time, lfo_beats);
-            let note_hz = if lfo_rate_mode == 1 { transpose_hz } else { 0.0 };
-            let hz = rate_frequency(&choice, note_hz, beats_per_second, self.sample_rate);
-            self.free_lfo_phase = (self.free_lfo_phase + (hz / self.sample_rate).max(0.0)).rem_euclid(1.0);
+        let step = |rate: Rate| {
+            let hz = rate_frequency(&rate, transpose_hz, beats_per_second, self.sample_rate);
+            (hz / self.sample_rate).max(0.0)
+        };
+        let steps = [
+            step(Rate::new(lfo_rate_mode, lfo_rate, lfo_ratio, lfo_time, lfo_beats)),
+            step(Rate::new(lfo2_rate_mode, lfo2_rate, lfo2_ratio, lfo2_time, lfo2_beats)),
+        ];
+        let free_steps =
+            [if lfo_wave.is_one_shot() { 0.0 } else { steps[0] }, if lfo2_wave.is_one_shot() { 0.0 } else { steps[1] }];
+        let matrix = |src: usize, dst: usize, amount: usize| {
+            (choice(src).min(params::SOURCES.len() - 1), choice(dst).min(params::DESTINATIONS.len() - 1), value(amount))
+        };
+        let mut mods = [
+            matrix(p::MOD1_SRC, p::MOD1_DST, p::MOD1_AMOUNT),
+            matrix(p::MOD2_SRC, p::MOD2_DST, p::MOD2_AMOUNT),
+            matrix(p::MOD3_SRC, p::MOD3_DST, p::MOD3_AMOUNT),
+        ];
+        let mut live_mods = 0;
+        for index in 0..mods.len() {
+            let (src, dst, amount) = mods[index];
+            if src != 0 && dst != 0 && amount != 0.0 {
+                mods.swap(live_mods, index);
+                live_mods += 1;
+            }
         }
-        if !lfo2_wave.is_one_shot() {
-            let choice = Rate::new(lfo2_rate_mode, lfo2_rate, lfo2_ratio, lfo2_time, lfo2_beats);
-            let note_hz = if lfo2_rate_mode == 1 { transpose_hz } else { 0.0 };
-            let hz = rate_frequency(&choice, note_hz, beats_per_second, self.sample_rate);
-            self.free_lfo2_phase = (self.free_lfo2_phase + (hz / self.sample_rate).max(0.0)).rem_euclid(1.0);
-        }
-        FrameParams {
+        let moves = |target: usize| mods[..live_mods].iter().any(|&(_, dst, _)| dst == target);
+        let lfo_fixed_steps = [
+            (lfo_rate_mode != 1 && !moves(9)).then_some(steps[0]),
+            (lfo2_rate_mode != 1 && !moves(12)).then_some(steps[1]),
+        ];
+        let frame = FrameParams {
             sample_rate: self.sample_rate,
             beats_per_second,
             osc1_on: on(p::OSC1_ON),
@@ -383,6 +432,7 @@ impl Subtractive {
             ],
             env1: [value(p::ENV1_ATTACK), value(p::ENV1_DECAY), value(p::ENV1_SUSTAIN), value(p::ENV1_RELEASE)],
             env2: [value(p::ENV2_ATTACK), value(p::ENV2_DECAY), value(p::ENV2_SUSTAIN), value(p::ENV2_RELEASE)],
+            env2_heard: true,
             env2_cycling: on(p::ENV2_CYCLING),
             env2_tilt: value(p::ENV2_TILT),
             env2_hold: value(p::ENV2_HOLD),
@@ -397,6 +447,7 @@ impl Subtractive {
             lfo_ratio,
             lfo_time,
             lfo_beats,
+            lfo_heard: true,
             lfo_on: on(p::LFO_ON),
             lfo_amount: value(p::LFO_AMOUNT),
             lfo_amount_mod_src: choice(p::LFO_AMOUNT_MOD_SRC).min(params::SOURCES.len() - 1),
@@ -407,27 +458,14 @@ impl Subtractive {
             lfo2_ratio,
             lfo2_time,
             lfo2_beats,
+            lfo2_heard: true,
             lfo2_on: on(p::LFO2_ON),
             lfo2_amount: value(p::LFO2_AMOUNT),
             lfo2_amount_mod_src: choice(p::LFO2_AMOUNT_MOD_SRC).min(params::SOURCES.len() - 1),
             lfo2_amount_mod_amount: value(p::LFO2_AMOUNT_MOD_AMOUNT),
-            mods: [
-                (
-                    choice(p::MOD1_SRC).min(params::SOURCES.len() - 1),
-                    choice(p::MOD1_DST).min(params::DESTINATIONS.len() - 1),
-                    value(p::MOD1_AMOUNT),
-                ),
-                (
-                    choice(p::MOD2_SRC).min(params::SOURCES.len() - 1),
-                    choice(p::MOD2_DST).min(params::DESTINATIONS.len() - 1),
-                    value(p::MOD2_AMOUNT),
-                ),
-                (
-                    choice(p::MOD3_SRC).min(params::SOURCES.len() - 1),
-                    choice(p::MOD3_DST).min(params::DESTINATIONS.len() - 1),
-                    value(p::MOD3_AMOUNT),
-                ),
-            ],
+            mods,
+            live_mods,
+            lfo_fixed_steps,
             variation,
             variation_seed: choice(p::VARIATION_SEED).min(65_535) as u32,
             transpose: value(p::TRANSPOSE),
@@ -442,7 +480,8 @@ impl Subtractive {
             mod_wheel: self.mod_wheel,
             pressure: self.pressure,
             pitch_bend: self.pitch_bend,
-        }
+        };
+        (frame, free_steps)
     }
 
     /// Marks finished identified occurrences and retires their lifetimes. An occurrence stays
@@ -932,21 +971,37 @@ impl Device for Subtractive {
         }
         let mut peaks = [0.0f32; 2];
         let frame_step = beats_per_second / self.sample_rate;
-        for frame in buffer.as_chunks_mut::<2>().0 {
-            let f = self.build_frame(beats_per_second);
+        let (mut f, free_steps) = self.build_frame(beats_per_second);
+        let heard = f.sources_heard();
+        let mut moving = true;
+        let frames = buffer.as_chunks_mut::<2>().0;
+        let last = frames.len().saturating_sub(1);
+        // Notes only start between blocks, so the voices to visit are known up front; each stops
+        // rendering on its own once its release ends.
+        let mut sounding = [0usize; MAX_VOICES];
+        let mut count = 0;
+        for (slot, _) in self.voices.iter().enumerate().filter(|(_, voice)| voice.active) {
+            sounding[count] = slot;
+            count += 1;
+        }
+        for (index, frame) in frames.iter_mut().enumerate() {
+            if moving {
+                moving = self.smooth.advance(&mut f);
+            }
+            self.free_lfo_phase = wrap_into(self.free_lfo_phase + free_steps[0], 1.0);
+            self.free_lfo2_phase = wrap_into(self.free_lfo2_phase + free_steps[1], 1.0);
+            // A source nobody hears is not worked out, except on the block's last sample: the next
+            // block may route it, and its first sample reads the previous value.
+            f.env2_heard = heard[0] || index == last;
+            f.lfo_heard = heard[1] || index == last;
+            f.lfo2_heard = heard[2] || index == last;
             self.beat += frame_step;
             let mut left = 0.0f64;
             let mut right = 0.0f64;
-            let mut active = 0usize;
-            for voice in &mut self.voices {
-                if voice.active {
-                    let out = voice.render(&f);
-                    left += out[0];
-                    right += out[1];
-                    if voice.is_playing() {
-                        active += 1;
-                    }
-                }
+            for &slot in &sounding[..count] {
+                let out = self.voices[slot].render(&f);
+                left += out[0];
+                right += out[1];
             }
             let left = soft_output(left);
             let right = soft_output(right);
@@ -954,7 +1009,9 @@ impl Device for Subtractive {
             frame[1] = right as f32;
             peaks[0] = peaks[0].max((left as f32).abs());
             peaks[1] = peaks[1].max((right as f32).abs());
-            self.active_voices = active as f32;
+        }
+        if !frames.is_empty() {
+            self.active_voices = self.voices.iter().filter(|voice| voice.is_playing()).count() as f32;
         }
         self.peaks = peaks.map(|p| if p > 1e-5 { 20.0 * p.log10() } else { -100.0 });
     }

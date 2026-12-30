@@ -10,6 +10,7 @@ use renandaw_dsp::lfo::{ModShape, mod_wave};
 use renandaw_dsp::oscillator::{Oscillator, Waveform};
 use renandaw_dsp::shape::knee_clip;
 use renandaw_dsp::synth_filter::{FilterKind, SynthFilter, SynthFilterSettings};
+use renandaw_dsp::wrap_into;
 
 use crate::params::SYNC_BEATS;
 
@@ -101,6 +102,8 @@ pub(crate) struct FrameParams {
     pub filter_mods: [(usize, f64); 2],
     pub env1: [f64; 4],
     pub env2: [f64; 4],
+    /// Whether anything hears Env 2 on this sample; see `Subtractive::process`.
+    pub env2_heard: bool,
     pub env2_cycling: bool,
     pub env2_tilt: f64,
     pub env2_hold: f64,
@@ -115,6 +118,8 @@ pub(crate) struct FrameParams {
     pub lfo_ratio: f64,
     pub lfo_time: f64,
     pub lfo_beats: f64,
+    /// Whether anything hears the first LFO on this sample.
+    pub lfo_heard: bool,
     pub lfo_on: bool,
     pub lfo_amount: f64,
     pub lfo_amount_mod_src: usize,
@@ -125,11 +130,17 @@ pub(crate) struct FrameParams {
     pub lfo2_ratio: f64,
     pub lfo2_time: f64,
     pub lfo2_beats: f64,
+    /// Whether anything hears the second LFO on this sample.
+    pub lfo2_heard: bool,
     pub lfo2_on: bool,
     pub lfo2_amount: f64,
     pub lfo2_amount_mod_src: usize,
     pub lfo2_amount_mod_amount: f64,
+    /// The matrix rows, those that do something first: the first `live_mods`, in their own order.
     pub mods: [(usize, usize, f64); 3],
+    pub live_mods: usize,
+    /// Phase steps per sample of LFO 1 and LFO 2 when neither the note nor the matrix moves them.
+    pub lfo_fixed_steps: [Option<f64>; 2],
     pub variation: f64,
     pub variation_seed: u32,
     pub transpose: f64,
@@ -144,6 +155,26 @@ pub(crate) struct FrameParams {
     pub mod_wheel: f64,
     pub pressure: f64,
     pub pitch_bend: f64,
+}
+
+impl FrameParams {
+    /// The matrix rows that do something.
+    pub(crate) fn live_mods(&self) -> &[(usize, usize, f64)] {
+        self.mods.get(..self.live_mods).unwrap_or(&self.mods)
+    }
+
+    /// Whether anything can hear Env 2, LFO 1 and LFO 2: a modulation slot of nonzero amount
+    /// while the source is on, or an LFO amount's modulation source, which reads a raw LFO.
+    pub(crate) fn sources_heard(&self) -> [bool; 3] {
+        let heard = |source: usize, on: bool| {
+            let routed = self.osc1_shape_mod_src == source
+                || self.pitch_mods.iter().chain(&self.filter_mods).any(|&(src, amount)| src == source && amount != 0.0)
+                || self.live_mods().iter().any(|&(src, ..)| src == source);
+            let modulates_amount = self.lfo_amount_mod_src == source || self.lfo2_amount_mod_src == source;
+            (on && routed) || modulates_amount
+        };
+        [heard(2, true), heard(3, self.lfo_on), heard(9, self.lfo2_on)]
+    }
 }
 
 /// The last result of a costly function of one number, computed again only when its input moves:
@@ -206,14 +237,10 @@ pub(crate) struct Voice {
     pub noise_state: u32,
     pub instance: Option<NoteInstanceId>,
     pub expression: NoteExpressionState,
-    last_hz1_semitones: f64,
-    last_hz1: f64,
-    last_hz2_semitones: f64,
-    last_hz2: f64,
-    last_hz_sub_semitones: f64,
-    last_hz_sub: f64,
-    last_note_semitones: f64,
-    last_note_hz: f64,
+    osc1_hz: Memo,
+    osc2_hz: Memo,
+    sub_hz: Memo,
+    note_hz: Memo,
     lfo_speed: Memo,
     lfo2_speed: Memo,
     cycle_speed: Memo,
@@ -224,6 +251,9 @@ pub(crate) struct Voice {
     cutoff: Memo,
     high_pass: Memo,
     master: Memo,
+    /// The seed [`Self::variation`] was drawn for, and its offsets for Osc 1, Osc 2, filter and sub.
+    variation_seed: Option<u32>,
+    variation: [f64; 4],
 }
 
 impl Voice {
@@ -262,14 +292,10 @@ impl Voice {
             noise_state: noise_seed(1, s),
             instance: None,
             expression: NoteExpressionState::NEUTRAL,
-            last_hz1_semitones: f64::NAN,
-            last_hz1: 0.0,
-            last_hz2_semitones: f64::NAN,
-            last_hz2: 0.0,
-            last_hz_sub_semitones: f64::NAN,
-            last_hz_sub: 0.0,
-            last_note_semitones: f64::NAN,
-            last_note_hz: 0.0,
+            osc1_hz: Memo::EMPTY,
+            osc2_hz: Memo::EMPTY,
+            sub_hz: Memo::EMPTY,
+            note_hz: Memo::EMPTY,
             lfo_speed: Memo::EMPTY,
             lfo2_speed: Memo::EMPTY,
             cycle_speed: Memo::EMPTY,
@@ -280,6 +306,8 @@ impl Voice {
             cutoff: Memo::EMPTY,
             high_pass: Memo::EMPTY,
             master: Memo::EMPTY,
+            variation_seed: None,
+            variation: [0.0; 4],
         }
     }
 
@@ -331,10 +359,6 @@ impl Voice {
         self.lfo2_prev = 0.0;
         self.filter.reset();
         self.filter_oscillating = false;
-        self.last_hz1_semitones = f64::NAN;
-        self.last_hz2_semitones = f64::NAN;
-        self.last_hz_sub_semitones = f64::NAN;
-        self.last_note_semitones = f64::NAN;
     }
 
     /// Releases the envelope gate for this voice.
@@ -400,7 +424,7 @@ impl Voice {
         let mut lfo_octaves = 0.0;
         let mut lfo2_octaves = 0.0;
         let mut cyc_octaves = 0.0;
-        for &(src, dst, amount) in &f.mods {
+        for &(src, dst, amount) in f.live_mods() {
             let value = source_value(src, &previous);
             if dst == 9 {
                 lfo_octaves += value * amount * 4.0;
@@ -416,30 +440,27 @@ impl Voice {
         let bend_semitones = f.pitch_bend * f.pitch_bend_range;
         // The ratio-mode LFO and cycling envelope follow the note's pitch-modulated frequency;
         // using the previous sample's sources keeps the LFO's own pitch modulation loop-free.
-        let mut pitch_mod_for_rate = 0.0;
-        for &(src, amount) in &f.pitch_mods {
-            pitch_mod_for_rate += source_value(src, &previous) * amount * 48.0;
-        }
-        let note_semitones = key_semitones + bend_semitones + expr_pitch + pitch_mod_for_rate;
         let needs_note_hz = f.lfo_rate_mode == 1 || f.lfo2_rate_mode == 1 || (f.env2_cycling && f.env2_rate_mode == 1);
         let note_frequency = if needs_note_hz {
-            if note_semitones == self.last_note_semitones {
-                self.last_note_hz
-            } else {
-                let hz = frequency_from_semitones(note_semitones);
-                self.last_note_semitones = note_semitones;
-                self.last_note_hz = hz;
-                hz
+            let mut pitch_mod = 0.0;
+            for &(src, amount) in &f.pitch_mods {
+                pitch_mod += source_value(src, &previous) * amount * 48.0;
             }
+            self.note_hz.of(key_semitones + bend_semitones + expr_pitch + pitch_mod, frequency_from_semitones)
         } else {
             0.0
         };
 
         // LFO phase and value.
-        let lfo_choice = Rate::new(f.lfo_rate_mode, f.lfo_rate, f.lfo_ratio, f.lfo_time, f.lfo_beats);
-        let lfo_frequency = rate_frequency(&lfo_choice, note_frequency, f.beats_per_second, f.sample_rate)
-            * self.lfo_speed.of(lfo_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
-        let lfo_increment = (lfo_frequency / f.sample_rate).max(0.0);
+        let lfo_increment = match f.lfo_fixed_steps[0] {
+            Some(step) => step,
+            None => {
+                let rate = Rate::new(f.lfo_rate_mode, f.lfo_rate, f.lfo_ratio, f.lfo_time, f.lfo_beats);
+                let hz = rate_frequency(&rate, note_frequency, f.beats_per_second, f.sample_rate)
+                    * self.lfo_speed.of(lfo_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
+                (hz / f.sample_rate).max(0.0)
+            }
+        };
         if f.lfo_wave.is_one_shot() {
             self.lfo_phase = (self.lfo_phase + lfo_increment).min(1.0);
         } else {
@@ -450,17 +471,23 @@ impl Voice {
                 self.lfo_phase -= 1e9;
             }
         }
-        let lfo_raw = mod_wave(
-            f.lfo_wave,
-            self.lfo_phase,
-            u64::from(f.variation_seed).wrapping_mul(0x9e37_79b9) ^ u64::from(self.slot),
-        );
+        let lfo_raw = if f.lfo_heard {
+            let seed = u64::from(f.variation_seed).wrapping_mul(0x9e37_79b9) ^ u64::from(self.slot);
+            mod_wave(f.lfo_wave, self.lfo_phase, seed)
+        } else {
+            0.0
+        };
 
         // Second LFO phase and value: independent rate, wave and modulation.
-        let lfo2_choice = Rate::new(f.lfo2_rate_mode, f.lfo2_rate, f.lfo2_ratio, f.lfo2_time, f.lfo2_beats);
-        let lfo2_frequency = rate_frequency(&lfo2_choice, note_frequency, f.beats_per_second, f.sample_rate)
-            * self.lfo2_speed.of(lfo2_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
-        let lfo2_increment = (lfo2_frequency / f.sample_rate).max(0.0);
+        let lfo2_increment = match f.lfo_fixed_steps[1] {
+            Some(step) => step,
+            None => {
+                let rate = Rate::new(f.lfo2_rate_mode, f.lfo2_rate, f.lfo2_ratio, f.lfo2_time, f.lfo2_beats);
+                let hz = rate_frequency(&rate, note_frequency, f.beats_per_second, f.sample_rate)
+                    * self.lfo2_speed.of(lfo2_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
+                (hz / f.sample_rate).max(0.0)
+            }
+        };
         if f.lfo2_wave.is_one_shot() {
             self.lfo2_phase = (self.lfo2_phase + lfo2_increment).min(1.0);
         } else {
@@ -469,21 +496,22 @@ impl Voice {
                 self.lfo2_phase -= 1e9;
             }
         }
-        let lfo2_raw = mod_wave(
-            f.lfo2_wave,
-            self.lfo2_phase,
-            u64::from(f.variation_seed).wrapping_mul(0x85eb_ca6b) ^ u64::from(self.slot) ^ 0x51ed_270b,
-        );
+        let lfo2_raw = if f.lfo2_heard {
+            let seed = u64::from(f.variation_seed).wrapping_mul(0x85eb_ca6b) ^ u64::from(self.slot) ^ 0x51ed_270b;
+            mod_wave(f.lfo2_wave, self.lfo2_phase, seed)
+        } else {
+            0.0
+        };
 
         // Env 2 or the cycling envelope.
         let env2 = if f.env2_cycling {
             let cyc_choice = Rate::new(f.env2_rate_mode, f.env2_rate, f.env2_ratio, f.env2_time, f.env2_beats);
             let cyc_frequency = rate_frequency(&cyc_choice, note_frequency, f.beats_per_second, f.sample_rate)
                 * self.cycle_speed.of(cyc_octaves.clamp(-8.0, 8.0), |octaves| 2.0f64.powf(octaves));
-            self.cyc_phase = (self.cyc_phase + (cyc_frequency / f.sample_rate).max(0.0)).rem_euclid(1.0);
-            cycling(f.env2_tilt, f.env2_hold, self.cyc_phase)
+            self.cyc_phase = wrap_into(self.cyc_phase + (cyc_frequency / f.sample_rate).max(0.0), 1.0);
+            if f.env2_heard { cycling(f.env2_tilt, f.env2_hold, self.cyc_phase) } else { 0.0 }
         } else {
-            self.env2.next(f.env2[0], f.env2[1], f.env2[2], f.env2[3], f.sample_rate)
+            self.env2.advance(f.env2, f.sample_rate, f.env2_heard)
         };
 
         let mut sources = previous;
@@ -508,7 +536,7 @@ impl Voice {
 
         // Matrix destination sums, indexed by destination choice.
         let mut destination = [0.0f64; 13];
-        for &(src, dst, amount) in &f.mods {
+        for &(src, dst, amount) in f.live_mods() {
             if (1..13).contains(&dst)
                 && let Some(slot) = destination.get_mut(dst)
             {
@@ -525,12 +553,15 @@ impl Voice {
                 .clamp(0.0, 1.0);
 
         let variation = f.variation.clamp(0.0, 1.0);
-        let seed = u64::from(f.variation_seed);
-        let slot = u64::from(self.slot);
-        let variation1_cents = hash_signed(seed, slot, 1) * 12.0 * variation;
-        let variation2_cents = hash_signed(seed, slot, 2) * 12.0 * variation;
-        let variation_filter_octaves = hash_signed(seed, slot, 3) * 0.35 * variation;
-        let variation_sub_cents = hash_signed(seed, slot, 4) * 12.0 * variation;
+        if self.variation_seed != Some(f.variation_seed) {
+            let draw = |stream| hash_signed(u64::from(f.variation_seed), u64::from(self.slot), stream);
+            self.variation = [draw(1), draw(2), draw(3), draw(4)];
+            self.variation_seed = Some(f.variation_seed);
+        }
+        let variation1_cents = self.variation[0] * 12.0 * variation;
+        let variation2_cents = self.variation[1] * 12.0 * variation;
+        let variation_filter_octaves = self.variation[2] * 0.35 * variation;
+        let variation_sub_cents = self.variation[3] * 12.0 * variation;
 
         let base_pitch = self.pitch_now + f.transpose + bend_semitones + expr_pitch + pitch_mod;
         let detune = self.detune_cents / 100.0;
@@ -538,30 +569,6 @@ impl Voice {
         let semitones2 =
             base_pitch + detune + 12.0 * f.osc2_oct + f.osc2_detune + destination[4] * 12.0 + variation2_cents / 100.0;
         let semitones_sub = base_pitch + detune + 12.0 * f.sub_oct + variation_sub_cents / 100.0;
-        let hz1 = if semitones1 == self.last_hz1_semitones {
-            self.last_hz1
-        } else {
-            let hz = frequency_from_semitones(semitones1);
-            self.last_hz1_semitones = semitones1;
-            self.last_hz1 = hz;
-            hz
-        };
-        let hz2 = if semitones2 == self.last_hz2_semitones {
-            self.last_hz2
-        } else {
-            let hz = frequency_from_semitones(semitones2);
-            self.last_hz2_semitones = semitones2;
-            self.last_hz2 = hz;
-            hz
-        };
-        let hz_sub = if semitones_sub == self.last_hz_sub_semitones {
-            self.last_hz_sub
-        } else {
-            let hz = frequency_from_semitones(semitones_sub);
-            self.last_hz_sub_semitones = semitones_sub;
-            self.last_hz_sub = hz;
-            hz
-        };
         let sample_rate = if f.sample_rate > 0.0 { f.sample_rate } else { 48_000.0 };
 
         let osc1_gain =
@@ -571,9 +578,26 @@ impl Voice {
         let noise_gain =
             if f.noise_on { self.noise_gain.of(f.noise_gain_db + destination[5] * 36.0, amplitude) } else { 0.0 };
         let sub_gain = if f.sub_on { self.sub_gain.of(f.sub_gain_db, amplitude) } else { 0.0 };
-        let w1 = if f.osc1_on { self.osc1.tick(f.osc1_wave, shape, hz1, sample_rate) } else { 0.0 };
-        let w2 = if f.osc2_on { self.osc2.tick(f.osc2_wave, 0.0, hz2, sample_rate) } else { 0.0 };
-        let wsub = if f.sub_on { self.sub.tick(Waveform::Rectangle, 0.0, hz_sub, sample_rate) } else { 0.0 };
+        let w1 = if f.osc1_on {
+            self.osc1.tick(f.osc1_wave, shape, self.osc1_hz.of(semitones1, frequency_from_semitones), sample_rate)
+        } else {
+            0.0
+        };
+        let w2 = if f.osc2_on {
+            self.osc2.tick(f.osc2_wave, 0.0, self.osc2_hz.of(semitones2, frequency_from_semitones), sample_rate)
+        } else {
+            0.0
+        };
+        let wsub = if f.sub_on {
+            self.sub.tick(
+                Waveform::Rectangle,
+                0.0,
+                self.sub_hz.of(semitones_sub, frequency_from_semitones),
+                sample_rate,
+            )
+        } else {
+            0.0
+        };
         let noise = if f.noise_on { noise_next(&mut self.noise_state) } else { 0.0 };
 
         let mut filtered_in = 0.0;
