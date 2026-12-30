@@ -1,0 +1,56 @@
+/* Neutral graphite with no color of its own: what a color says on screen is which track, clip or
+   pattern a thing belongs to. Every token below follows these few settings. */
+@property --ground { syntax: "<color>"; initial-value: #101011; label: "Background"; group: "Colors"; }
+@property --surface { syntax: "<color>"; initial-value: #19191A; label: "Panels"; group: "Colors"; }
+@property --ink { syntax: "<color>"; initial-value: #F0F0EE; label: "Text"; group: "Colors"; }
+@property --tint { syntax: "<color>"; initial-value: #E4E4E1; label: "Accent"; group: "Colors"; }
+@property --highlight { syntax: "<color>"; initial-value: #FFFFFF; label: "Selection"; group: "Colors"; }
+:root {
+  --window-background: var(--ground);
+  --panel-background: var(--surface);
+  --panel-hoverBackground: color-mix(in oklab, var(--surface), var(--ink) 7%);
+  --track-headerBackground: var(--surface);
+  --track-headerSelectedBackground: color-mix(in oklab, var(--surface), var(--ink) 14%);
+  --track-mutedBackground: color-mix(in oklab, var(--surface), var(--ground) 50%);
+  --control-background: color-mix(in oklab, var(--surface), var(--ink) 9%);
+  --control-hoverBackground: color-mix(in oklab, var(--surface), var(--ink) 15%);
+  --control-activeBackground: color-mix(in oklab, var(--surface), var(--ink) 22%);
+  --control-playingBackground: color-mix(in oklab, var(--surface), var(--ink) 30%);
+  --control-selectedBackground: color-mix(in oklab, var(--ink), var(--ground) 12%);
+  --border: color-mix(in oklab, var(--surface), var(--ink) 8%);
+  --border-strong: color-mix(in oklab, var(--surface), var(--ink) 15%);
+  --grid-major: color-mix(in oklab, var(--ground), var(--ink) 9%);
+  --grid-minor: color-mix(in oklab, var(--ground), var(--ink) 5%);
+  --slot-empty: color-mix(in oklab, var(--surface), var(--ink) 20%);
+  --pan-background: color-mix(in oklab, var(--ground), var(--surface) 30%);
+  --pan-center: color-mix(in oklab, var(--ink), var(--surface) 50%);
+  --accent: var(--tint);
+  --automation-pin: var(--tint);
+  --selection: var(--highlight);
+  --selection-background: color-mix(in srgb, var(--accent), white 60%);
+  --text-primary: var(--ink);
+  --text-secondary: color-mix(in oklab, var(--ink), var(--surface) 25%);
+  --text-hint: color-mix(in oklab, var(--ink), var(--surface) 48%);
+  --text-value: color-mix(in oklab, var(--ink), var(--surface) 8%);
+  --browser-text-primary: var(--ink);
+  --browser-text-secondary: color-mix(in oklab, var(--ink), var(--surface) 25%);
+  --browser-text-hint: color-mix(in oklab, var(--ink), var(--surface) 48%);
+  --browser-text-value: color-mix(in oklab, var(--ink), var(--surface) 8%);
+  --text-inverse: var(--ground);
+  --text-onColorDark: var(--ground);
+  --text-onColorLight: var(--ink);
+  --text-playing: contrast-color(var(--ground));
+  --recording: #E5484D;
+  --recording-background: color-mix(in oklab, var(--surface), var(--recording) 22%);
+  --meter-normal: #7FD6A4;
+  --meter-hot: #F2D541;
+}
+
+/* Three steps of one shape: a window or a menu, a group or a card, a control. */
+@layer renandaw-graphite {
+  menu-bar, project-tabs, toolbar, status-bar { background-color: color-mix(in oklab, var(--ground), var(--surface) 65%); }
+  browser { background-color: color-mix(in oklab, var(--ground), var(--surface) 45%); }
+  dialog, popup, menu, tooltip { border-radius: 10px; }
+  mixer, device-panel, theme-card, drop-target[kind="append"] { border-radius: 8px; }
+  button, dropdown, text-input, value { border-radius: 6px; }
+}

@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "name": "renanDAW Graphite",
+  "author": "The renanDAW contributors",
+  "description": "Neutral graphite, thin lines and soft corners: the color on screen is your patterns' own.",
+  "swatch": "var(--ground)",
+  "color-scheme": "dark"
+}

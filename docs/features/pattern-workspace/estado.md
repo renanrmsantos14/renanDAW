@@ -13,14 +13,14 @@ last_verified: 2026-12-29
 - Fora do escopo: comandos da IA que já existem, confirmação "Allow this action?", workflows, scripts de pacote, Cargo.lock, Launcher e Arrangement
 - Nível: 2 (várias telas)
 - Etapa: 5 de 7 Construir
-- Próximo passo: tarefas 1 a 4 · comigo
-- Branch e PR: `claude/charming-ptolemy-pf893a` · [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3)
+- Próximo passo: tarefas 2 a 5 · comigo
+- Branch e PR: `claude/patterns-workspace` (construção) · plano em [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3)
 - Protótipo: [`prototipo.html`](prototipo.html)
 - Conceito: mesmo mapa, outra pintura · o pattern é a peça central: escolhe, desenha, espalha, mixa
 - Direção: produtor no notebook ou monitor, à noite; cor contida, vinda do conteúdo; densidade alta; assinatura: o pattern com a mesma cor nas quatro janelas
 - Go: 30/12/2026 00:12 por Renan
 - PROD: não se aplica
-- Atualizado: 30/12/2026 00:12
+- Atualizado: 30/12/2026 00:52
 
 ## Decisões
 
@@ -36,7 +36,7 @@ last_verified: 2026-12-29
 
 | # | Tarefa | Depende de | Cenários | Modelo | Feita |
 |---|---|---|---|---|---|
-| 1 | PR Patterns: emenda da ADR 0009 e brief; tema novo | — | C11, C12 | Opus | — |
+| 1 | PR Patterns: emenda da ADR 0009 e brief; tema novo | — | C11, C12 | Opus | tema no app, print; testes de tema e Configurações passam |
 | 2 | PR Patterns: janelas soltas e atalhos (tela: design-ui) | 1 | C1, C2 | Opus | — |
 | 3 | PR Patterns: tocar só o pattern (motor e `transport.setPatternMode`) | — | C3, C13 | Opus | — |
 | 4 | PR Patterns: `pattern.rename`, `pattern.setLength`, `note.*` por pattern | — | C4, C13, C14 | Sonnet | — |

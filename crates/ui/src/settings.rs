@@ -497,8 +497,8 @@ pub struct Settings {
     /// Whether the app's shortcuts pressed in a plug-in's own window run in the app (the button
     /// on the window's title bar sets it too).
     pub plugin_window_shortcuts: bool,
-    /// The theme in use: [`crate::kit::theme::BUILT_IN`] or the name of a file in the themes folder,
-    /// without `.json`.
+    /// The theme in use: a built-in theme's id ([`crate::kit::theme::DEFAULT`] on a new install) or
+    /// the name of a file in the themes folder, without `.json`.
     pub theme: String,
     /// Where new projects are saved and templates are kept; empty for the defaults the app gives
     /// (`App::set_default_folders`).
@@ -652,7 +652,7 @@ impl Default for Settings {
             plugin_editors: EditorPlacement::Window,
             plugin_editor_on_add: false,
             plugin_window_shortcuts: true,
-            theme: crate::kit::theme::BUILT_IN.into(),
+            theme: crate::kit::theme::DEFAULT.into(),
             projects_folder: String::new(),
             templates_folder: String::new(),
             nam_models_folder: String::new(),

@@ -3,7 +3,7 @@ description: renanDAW's visual language: principles, what stays familiar and wha
 read_when: UI design, colors, tokens, typography, theme, accent, track colors, browser design, squint test, reference mockups
 type: spec
 status: draft
-last_verified: 2026-11-23
+last_verified: 2026-12-30
 covers:
   - crates/ui/src/kit/theme.rs
   - crates/ui/src/settings/themes.rs
@@ -16,7 +16,8 @@ covers:
 # Design brief
 
 How renanDAW looks. Read with [ADR 0009](../decisions/0009-ui-toolkit-and-look.md): the workflow
-is familiar to Ableton Live users, the look is renanDAW's own. This brief is what a designer (or a
+is familiar to Ableton Live users in the Launcher and the Arrangement and to FL Studio users in
+the [pattern views](../spec/ui-pattern-workspace.md), the look is renanDAW's own. This brief is what a designer (or a
 design tool) gets, together with the functional specs in `docs/spec/ui-*.md`. A screenshot of Live
 may show a design tool where things are; the look always comes from this brief, never from the
 screenshot (ADR 0009, decision 4).
@@ -46,7 +47,8 @@ From [research](#sources) and the first design rounds:
 3. **States differ in lightness, not hue alone** (playing is brighter, not just "accent").
 4. **Two type sizes:** 12 px for UI text, 11 px for small values. No bold headings. 9 px is
    kept for tags beside a name, 13 px for a page title (components › Global rules).
-5. **One window, no pop-ups.** Menus and pickers open in place. The exceptions are plug-in
+5. **One window, no pop-ups.** Menus and pickers open in place, and the pattern views float inside
+   the main window (ADR 0009 › Amendment: pattern workspace). The exceptions are plug-in
    editors, which float in their own windows (ADR 0006), the project dialogs, Settings' own
    questions and forms (Help, and the Themes page's *Save changes…?*, *Delete…?*, New theme and
    Theme info, boxes over Settings so the page does not move;
@@ -56,7 +58,7 @@ From [research](#sources) and the first design rounds:
 6. **Progressive disclosure.** Controls appear when there is room or need (track height, toggled
    sections), never all at once.
 7. **Every grid shows its lines.** Columns and rows of the Launcher grid, bars and beats, key rows.
-8. **Not pure black.** The darkest surface is a warm near-black so the eye can adapt.
+8. **Not pure black.** The darkest surface is a near-black so the eye can adapt.
 
 ## Keep familiar (behaviour and structure)
 
@@ -75,8 +77,9 @@ From [research](#sources) and the first design rounds:
 
 | Area | renanDAW | Avoid |
 |---|---|---|
-| Base palette | Warm graphite surfaces in four lightness steps (see tokens) | Live's neutral mid-grey |
-| Accent | Iris `#A6A3FF`, used sparingly: transport play, solo, queued, device on, selected parameter | Orange as the active color; cyan as the value color |
+| Base palette | Neutral near-black surfaces, `#101011` to `#29292A`, split by thin dividers (renanDAW Graphite); renanDAW Studio's warm graphite is a theme | Live's neutral mid-grey; FL Studio's blue-gray |
+| Accent | Near-white `#E4E4E1` for what is on, chosen or playing; red `#E5484D` only for recording (renanDAW Studio: iris `#A6A3FF`) | Orange as the active color; cyan as the value color; green step lights |
+| Pattern color | One color for a pattern in the picker, the steps, the notes and its Playlist clips | A color per view |
 | Track colors | Our own muted palette (terracotta, ochre, steel blue, lavender, …) | Live's saturated pastel palette |
 | Type | Manrope for UI text, IBM Plex Mono for numbers and time | Live's typeface |
 | Knobs | Small circle with a pointer line, value below | Live's open arc knobs |
@@ -110,7 +113,7 @@ From [research](#sources) and the first design rounds:
 ## Tokens
 
 All colors, spacing, radii, stroke widths and type sizes are named tokens in one theme module.
-Widgets never contain literal colors. The colors below are the built-in theme, renanDAW Studio;
+Widgets never contain literal colors. The colors below are the base theme, renanDAW Studio;
 a theme file can change any of them (see Themes). Current values:
 
 | Token | renanDAW Studio | Use |
@@ -209,7 +212,8 @@ controls. Its palette,
 CSS and artwork travel together when duplicated or exported.
 renanDAW Meadow pairs classic blue/cream paper surfaces with an original generated
 green-hill background and translucent liquid materials. Its SVG controls and PNG are embedded and export with the theme. renanDAW Blocks adds original brown plank surfaces, stone-like controls and color-keyed pixel textures without landscape wallpaper.
-renanDAW Studio (the default, with Darker, Darkest, Light, Blue and Forest variants), renanDAW
+renanDAW Graphite (the default: neutral near-black, near-white accent), renanDAW Studio (the
+base whose values a theme leaves out, with Darker, Darkest, Light, Blue and Forest variants), renanDAW
 Light, High Contrast, and popular open palettes mapped onto the tokens: Nord, with Polar Night and
 Snow Storm variants, and Catppuccin Mocha and Latte (all MIT, licences in `crates/ui/themes/licenses/`).
 
@@ -226,10 +230,11 @@ shows within a second.
 
 ## Squint test
 
-Before a view ships, put it next to the same view in Live:
+Before a view ships, put it next to the same view in the product whose map it follows (Live, or
+FL Studio for the pattern views):
 
-1. An Ableton user can operate it without help. **Familiar enough.**
-2. At thumbnail size, nobody mistakes it for Live. **Different enough.**
+1. A user of that product can operate it without help. **Familiar enough.**
+2. At thumbnail size, nobody mistakes it for that product. **Different enough.**
 
 If (2) fails, change colors, control shapes, typography and wording, not the layout.
 

@@ -29,8 +29,8 @@ Comportamento completo: [`docs/spec/ui-pattern-workspace.md`](../../spec/ui-patt
 | C8 | Na Playlist, pintar, cortar, deslizar, mutar, selecionar e apagar patterns → muda e soa igual ao que se vê; um desfazer por gesto | pendente | — |
 | C9 | Duplo clique num pattern da Playlist → abre no Piano Roll | pendente | — |
 | C10 | Abrir o Mixer → faixas usam a altura toda, cor da faixa visível, efeitos da selecionada à direita | pendente | — |
-| C11 | Olhar as quatro telas → visual do protótipo aprovado: grafite neutro, divisória fina, cabeçalho numa linha, cor vinda do conteúdo | pendente | — |
-| C12 | Miniatura das quatro telas → ninguém confunde com outro produto | pendente | — |
+| C11 | Olhar as quatro telas → visual do protótipo aprovado: grafite neutro, divisória fina, cabeçalho numa linha, cor vinda do conteúdo | em andamento | — |
+| C12 | Miniatura das quatro telas → ninguém confunde com outro produto | em andamento | — |
 | C13 | IA usar um comando atual → mesmo nome, mesmo resultado, mesma confirmação | pendente | — |
 
 ## Dados e schema

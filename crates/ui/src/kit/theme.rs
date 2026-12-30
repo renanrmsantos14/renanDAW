@@ -267,8 +267,12 @@ pub(crate) fn in_style_frame<R>(ctx: &egui::Context, read: impl Fn(&mut egui::Ui
     out.unwrap_or_else(|| panic!("the frame ran"))
 }
 
-/// The id of the default theme, renanDAW Studio, in the settings file.
+/// The id of the base theme, renanDAW Studio: the tokens' own values, and what renanDAW falls back
+/// to when the theme in use is gone.
 pub const BUILT_IN: &str = "renandaw-studio";
+
+/// The id of the theme a new installation starts with, renanDAW Graphite.
+pub const DEFAULT: &str = "renandaw-graphite";
 
 /// The swatch of a theme that says none: its panels with a little of its accent.
 pub const DEFAULT_SWATCH: &str = "color-mix(in oklab, var(--panel-background), var(--accent) 35%)";
@@ -287,8 +291,9 @@ macro_rules! folder {
 /// The themes that come with renanDAW, renanDAW Studio first. Nord and Catppuccin
 /// are popular open palettes (MIT, their licenses in `themes/licenses/`), mapped onto renanDAW's
 /// tokens.
-const BUILT_IN_FOLDERS: [BuiltInFolder; 10] = [
+const BUILT_IN_FOLDERS: [BuiltInFolder; 11] = [
     folder!("renandaw-studio": "theme.json", "theme.css", "thumbnail.svg", "variants/blue.json", "variants/darker.json", "variants/darkest.json", "variants/forest.json", "variants/light.json"),
+    folder!("renandaw-graphite": "theme.json", "theme.css", "thumbnail.svg"),
     folder!("renandaw-light": "theme.json", "theme.css", "thumbnail.svg"),
     folder!("high-contrast": "theme.json", "theme.css", "thumbnail.svg", "variants/light.json"),
     folder!("nord": "theme.json", "theme.css", "thumbnail.svg", "variants/snow-storm.json"),

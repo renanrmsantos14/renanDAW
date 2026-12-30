@@ -3131,8 +3131,10 @@ fn plug_in_windows_follow_the_theme_and_their_button_sets_the_setting() {
         .with_size(Vec2::new(1280.0, 800.0))
         .build_ui_state(|ui, app: &mut App| app.ui(ui), app);
     harness.run();
+    let themes = crate::kit::theme::built_in_themes();
+    let (_, theme) = themes.iter().find(|(id, _)| *id == crate::kit::theme::DEFAULT).expect("the default theme");
     let rgb = |name: &str| {
-        let [r, g, b, _] = crate::kit::theme::studio(name).to_srgba_unmultiplied();
+        let [r, g, b, _] = theme.color(name).to_srgba_unmultiplied();
         [r, g, b]
     };
     let look = harness.state().window_look_sent.expect("the hosts were given a look");

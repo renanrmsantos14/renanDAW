@@ -286,11 +286,11 @@ fn a_color_change_such_as_the_window_s_opacity_reaches_the_root_visuals() {
 }
 
 /// With no rule for egui's widgets, the root's `Visuals` are the palette's, for every built-in
-/// theme and variant; a theme that has rules for them (the three with their own artwork) shows
-/// them, and with its sheet taken away is the palette's too.
+/// theme and variant; a theme that has rules for them (the three with their own artwork, and
+/// Graphite's corners) shows them, and with its sheet taken away is the palette's too.
 #[test]
 fn with_no_rule_the_root_visuals_are_the_palettes_in_every_built_in_theme() {
-    let with_rules = ["renandaw-sheet", "renandaw-meadow", "renandaw-blocks"];
+    let with_rules = ["renandaw-sheet", "renandaw-meadow", "renandaw-blocks", "renandaw-graphite"];
     let mut themes: Vec<(String, theme::Theme)> =
         theme::built_in_themes().into_iter().map(|(id, theme)| (id.to_owned(), theme)).collect();
     themes.extend(theme::built_in_variants());

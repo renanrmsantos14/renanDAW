@@ -214,11 +214,11 @@ fn theme_cards_show_a_thumbnail_or_a_card_in_the_swatch_color() {
         "Plain's card is filled with its swatch"
     );
     // A built-in theme's card shows its thumbnail, an SVG drawn with the theme's own values.
-    let card = harness.get_by_label("Theme in use: renanDAW Studio").rect();
+    let card = harness.get_by_label("Theme in use: renanDAW Graphite").rect();
     assert!(
         harness.output().shapes.iter().any(|shape| matches!(&shape.shape,
             egui::Shape::Rect(rect) if card.contains_rect(rect.rect) && rect.fill_texture_id() != egui::TextureId::default())),
-        "renanDAW Studio's card shows its thumbnail"
+        "renanDAW Graphite's card shows its thumbnail"
     );
 }
 
@@ -1076,14 +1076,14 @@ fn the_theme_in_use_is_marked_as_selected_in_the_list() {
     let selected = |harness: &Harness<'static, App>, label: &str| {
         harness.get_by_label(label).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
     };
-    assert!(selected(&harness, "Theme in use: renanDAW Studio"));
-    assert!(selected(&harness, "Theme: renanDAW Studio"));
+    assert!(selected(&harness, "Theme in use: renanDAW Graphite"));
+    assert!(selected(&harness, "Theme: renanDAW Graphite"));
     assert!(!selected(&harness, "Theme: renanDAW Light"));
     wheel_to(&mut harness, "Theme: renanDAW Light", 40);
     harness.get_by_label("Theme: renanDAW Light").click();
     harness.run();
     assert!(selected(&harness, "Theme: renanDAW Light"));
-    assert!(!selected(&harness, "Theme: renanDAW Studio"));
+    assert!(!selected(&harness, "Theme: renanDAW Graphite"));
     theme::use_colors(&harness.ctx, &theme::Colors::new());
 }
 
