@@ -4,10 +4,10 @@
 //! Context menus the views share. Every entry is a command, the same the CLI and MCP run.
 
 use egui::{Id, Key, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::{
     AudioInput, ClipId, InputChannels, MidiInput, MidiPort, Monitor, Rgb, TimeSignature, TrackId,
 };
+use serde_json::json;
 
 use crate::interaction::color_picker;
 use crate::kit::widgets::Action;

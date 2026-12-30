@@ -5,8 +5,8 @@
 use super::{NodeInfo, PortInfo};
 use crate::native_node::NativeNode;
 use crate::{DeviceSdkError, NodeKind, PreparedEffect, ProcessContext};
-use std::any::Any;
 use renandaw_device_api::{Device, NoteEvent, SampleSource};
+use std::any::Any;
 pub(crate) const SAMPLER: NodeInfo = NodeInfo {
     kind: "sampler",
     name: "Sampler",

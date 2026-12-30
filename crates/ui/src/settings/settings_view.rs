@@ -3286,7 +3286,10 @@ fn buffer_options(
 
 /// What the Device row says about the driver chosen: why it lists nothing, and where a driver's
 /// list leaves out the outputs people look for first.
-fn device_note(host: Option<&renandaw_session::audio::HostInfo>, hosts: &[renandaw_session::audio::HostInfo]) -> String {
+fn device_note(
+    host: Option<&renandaw_session::audio::HostInfo>,
+    hosts: &[renandaw_session::audio::HostInfo],
+) -> String {
     let beside = |name: &str| hosts.iter().any(|h| h.name == name);
     match host {
         Some(host) if host.error.is_some() => {

@@ -90,8 +90,11 @@ fn frames(h: &mut Harness<'static, App>) -> (u64, u64, usize) {
 /// `subject` chosen, then the pointer moved onto a clip, then one color of a theme's own map
 /// edited.
 pub fn count(subject: &Subject, scene: &crate::scenes::Scene) -> Result<Counts, String> {
-    let start =
-        if subject.id == renandaw_ui::kit::theme::BUILT_IN { "renandaw-glass" } else { renandaw_ui::kit::theme::BUILT_IN };
+    let start = if subject.id == renandaw_ui::kit::theme::BUILT_IN {
+        "renandaw-glass"
+    } else {
+        renandaw_ui::kit::theme::BUILT_IN
+    };
     let start = Subject { id: start.to_owned(), theme: None };
     let mut h = crate::headless((scene.app)()?, &start, scene.width);
     renandaw_ui::kit::surface::install(&h.ctx, Arc::new(CountedClears));

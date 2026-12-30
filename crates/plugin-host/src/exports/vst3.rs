@@ -8,10 +8,10 @@ use super::{
     Event as NativeEvent, EventKind, MAX_FRAMES, Parameters, Processor, device_from_host_normalized, host_default,
     host_normalized_from_plain, host_plain_from_normalized, host_steps, state,
 };
+use renandaw_device_api::{DeviceInfo, ParamKind, ProcessContext as NativeContext, Role};
 use std::cell::RefCell;
 use std::ffi::{c_char, c_void};
 use std::sync::atomic::{AtomicU32, Ordering};
-use renandaw_device_api::{DeviceInfo, ParamKind, ProcessContext as NativeContext, Role};
 use vst3::Steinberg::Vst::*;
 use vst3::Steinberg::*;
 use vst3::{Class, ComRef, ComWrapper, uid};

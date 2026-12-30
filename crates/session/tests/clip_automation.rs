@@ -5,11 +5,11 @@
 //! (#916, `docs/spec/automation.md` › Automation under clips).
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_model::automation::{Plain, value_at};
 use renandaw_model::*;
 use renandaw_session::Session;
 use renandaw_test_support::ProjectBuilder;
+use serde_json::json;
 
 use crate::support::run;
 

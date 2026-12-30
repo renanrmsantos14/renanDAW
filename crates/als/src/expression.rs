@@ -6,8 +6,8 @@
 
 use std::collections::HashMap;
 
-use roxmltree::Node;
 use renandaw_model::{ExpressionKind, ExpressionPoint, MAX_CONTENT_EXPRESSION_POINTS, MAX_CURVE_POINTS, Note};
+use roxmltree::Node;
 
 use crate::{parse_number, path};
 

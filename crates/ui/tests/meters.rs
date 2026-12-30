@@ -29,9 +29,13 @@ fn a_playing_tracks_meter_moves_and_its_clip_light_turns_off_on_a_click() {
     let mut project = demo_project();
     // Drums at +18 dB, loud enough to go over full scale.
     project.channels[0].volume = 8.0;
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     let mut session = Session::new(project);
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));
     let mut app = App::new();

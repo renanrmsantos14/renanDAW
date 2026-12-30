@@ -4,7 +4,6 @@
 //! The native style engine's adapter: sheets in, `Computed` paint values and rectangles out.
 use super::{Authored, Computed, Engine, StyleNode, Styled, element_id, name_of, shadows, text};
 use egui::{Color32, Rect, Vec2};
-use std::sync::Arc;
 use renandaw_style::{
     cascade::{self, AppliedSheet, ComputedStyle, Layer},
     media::Viewport,
@@ -13,6 +12,7 @@ use renandaw_style::{
     sheet::Sheet,
     value::{Color, Length, Value},
 };
+use std::sync::Arc;
 
 /// The border's side widths, in `padding`'s order: top, right, bottom, left.
 const BORDER_SIDES: [Property; 4] =

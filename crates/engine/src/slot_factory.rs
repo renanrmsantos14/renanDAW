@@ -227,7 +227,13 @@ impl SlotFactory<'_> {
         })
     }
 
-    fn builtin(&self, id: &str, stored: &renandaw_model::Device, lanes: &mut DeviceLanes, slot: usize) -> Option<Built> {
+    fn builtin(
+        &self,
+        id: &str,
+        stored: &renandaw_model::Device,
+        lanes: &mut DeviceLanes,
+        slot: usize,
+    ) -> Option<Built> {
         let asset = crate::assets::stored_path(self.devices, id, stored.state.as_deref())
             .and_then(|path| self.assets.get(path));
         // Made at the renderer's rate, so nothing builds for 48 kHz and again here, and a Sampler

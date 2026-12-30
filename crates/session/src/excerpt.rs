@@ -5,11 +5,11 @@
 use crate::clip_audio::{MARKER_GAP_SECONDS, note_start_frames};
 use crate::commands::{Args, CommandKind, CommandSpec, ParamType, PathKind, named_clip, optional, track_at};
 use crate::{CommandError, ExportData, Policy, Session};
-use serde_json::{Value, json};
-use std::path::Path;
 use renandaw_dsp::measurement::{EDGES, Meter};
 use renandaw_engine::{RenderInputs, RenderOptions, Renderer};
 use renandaw_model::ArrangementLane;
+use serde_json::{Value, json};
+use std::path::Path;
 
 pub(crate) static COMMANDS: &[CommandSpec] = &[CommandSpec {
     id: "audio.analyze",
@@ -50,7 +50,8 @@ impl Selection {
         let start = args.opt_f64("start")?.unwrap_or(0.0);
         let seconds = args.opt_f64("seconds")?;
         let limit = if listen { MAX_PREVIEW_SECONDS } else { renandaw_engine::MAX_RENDER_SECONDS };
-        if !(0.0..renandaw_engine::MAX_RENDER_SECONDS).contains(&start) || seconds.is_some_and(|s| s <= 0.0 || s > limit)
+        if !(0.0..renandaw_engine::MAX_RENDER_SECONDS).contains(&start)
+            || seconds.is_some_and(|s| s <= 0.0 || s > limit)
         {
             return Err(
                 format!("start must be within one hour and duration positive and at most {limit} seconds").into()

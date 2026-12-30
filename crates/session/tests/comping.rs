@@ -5,10 +5,10 @@
 //! take, moving the cut between parts, recoloring a take, and splits reaching the takes.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::Session;
 use renandaw_test_support::ProjectBuilder;
+use serde_json::json;
 
 use crate::support::run;
 

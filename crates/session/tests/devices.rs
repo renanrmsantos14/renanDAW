@@ -1,9 +1,9 @@
 // Copyright (C) 2026 The Suhina contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use serde_json::{Value, json};
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::{Value, json};
 
 use crate::support::run;
 use renandaw_test_support::ProjectBuilder;
@@ -289,8 +289,11 @@ fn bad_device_edits_are_refused_and_change_nothing() {
 
 #[test]
 fn sd_effects_load_into_tracks_and_expose_their_parameters() {
-    let mut graph =
-        renandaw_device_sdk::DeviceGraph::new("org.example.sd-gain", "SDK Gain", renandaw_device_sdk::DeviceRole::Effect);
+    let mut graph = renandaw_device_sdk::DeviceGraph::new(
+        "org.example.sd-gain",
+        "SDK Gain",
+        renandaw_device_sdk::DeviceRole::Effect,
+    );
     graph.parameters.push(renandaw_device_sdk::Parameter::new("gain", "Output", (0.0, 2.0), 1.0));
     graph.nodes = vec![
         renandaw_device_sdk::Node::audio_input("input"),
@@ -298,8 +301,10 @@ fn sd_effects_load_into_tracks_and_expose_their_parameters() {
         renandaw_device_sdk::Node::audio_output("output"),
     ];
     graph.nodes[1].visible = false;
-    graph.connections =
-        vec![renandaw_device_sdk::Connection::new("input", "gain"), renandaw_device_sdk::Connection::new("gain", "output")];
+    graph.connections = vec![
+        renandaw_device_sdk::Connection::new("input", "gain"),
+        renandaw_device_sdk::Connection::new("gain", "output"),
+    ];
     let path = std::env::temp_dir().join(format!("renandaw-test-{}-gain.sd", std::process::id()));
     std::fs::write(&path, graph.to_sd().unwrap_or_default()).unwrap_or_else(|e| panic!("{e}"));
     let mut session = Session::new(project());
@@ -375,8 +380,11 @@ fn sd_device_updates_migrate_values_atomically_and_undo_to_the_embedded_revision
 
 #[test]
 fn sd_midi_effects_and_instruments_insert_on_midi_tracks_in_chain_order() {
-    let mut midi_effect =
-        renandaw_device_sdk::DeviceGraph::new("test.transpose", "Transpose", renandaw_device_sdk::DeviceRole::MidiEffect);
+    let mut midi_effect = renandaw_device_sdk::DeviceGraph::new(
+        "test.transpose",
+        "Transpose",
+        renandaw_device_sdk::DeviceRole::MidiEffect,
+    );
     midi_effect.nodes = vec![
         renandaw_device_sdk::Node::new("in", renandaw_device_sdk::NodeKind::MidiInput),
         renandaw_device_sdk::Node::new("transpose", renandaw_device_sdk::NodeKind::MidiTranspose { semitones: 12 }),
@@ -400,8 +408,11 @@ fn sd_midi_effects_and_instruments_insert_on_midi_tracks_in_chain_order() {
         Some(true)
     );
 
-    let mut instrument =
-        renandaw_device_sdk::DeviceGraph::new("test.instrument", "Instrument", renandaw_device_sdk::DeviceRole::Instrument);
+    let mut instrument = renandaw_device_sdk::DeviceGraph::new(
+        "test.instrument",
+        "Instrument",
+        renandaw_device_sdk::DeviceRole::Instrument,
+    );
     instrument.nodes = vec![
         renandaw_device_sdk::Node::new("gate", renandaw_device_sdk::NodeKind::MidiGate),
         renandaw_device_sdk::Node::audio_output("out"),
@@ -481,7 +492,8 @@ fn nothing_goes_before_the_midi_effects_but_a_midi_effect() {
     let mut instrument = DeviceGraph::new("test.order-instrument", "Instrument", DeviceRole::Instrument);
     instrument.nodes = vec![Node::new("gate", renandaw_device_sdk::NodeKind::MidiGate), Node::audio_output("out")];
     instrument.connections = vec![Connection::new("gate", "out")];
-    let instrument_path = std::env::temp_dir().join(format!("renandaw-test-{}-order-instrument.sd", std::process::id()));
+    let instrument_path =
+        std::env::temp_dir().join(format!("renandaw-test-{}-order-instrument.sd", std::process::id()));
     std::fs::write(&instrument_path, instrument.to_sd().expect("valid instrument")).expect("write test file");
 
     let mut session = Session::new(project());

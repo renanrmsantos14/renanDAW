@@ -45,8 +45,8 @@ fn window_with_project(project: Project) -> (Harness<'static, App>, Renderer) {
 
 #[test]
 fn focusing_the_color_picker_releases_a_held_gate_launch() {
-    use serde_json::json;
     use renandaw_ui::kit::widgets::Action;
+    use serde_json::json;
 
     let mut project = demo_project();
     let clip = project.launcher.columns[0].slots[0].clip.as_mut().unwrap();

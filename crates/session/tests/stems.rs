@@ -5,12 +5,12 @@
 //! master and the stems, named and colored from the file, with its mastering on the group.
 #![allow(clippy::unwrap_used, clippy::panic)] // test helpers outside #[test] functions
 
-use std::path::{Path, PathBuf};
 use renandaw_engine::RenderInputs;
+use std::path::{Path, PathBuf};
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::{Session, blank_project};
+use serde_json::json;
 
 use crate::support::run;
 

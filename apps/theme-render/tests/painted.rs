@@ -284,7 +284,8 @@ fn a_listing_is_the_same_each_time() {
 
 #[test]
 fn the_recorded_digests_read() {
-    let recorded = recorded("# a note\nlauncher nord 0123456789abcdef\n\narrangement renandaw-studio fedcba9876543210\n");
+    let recorded =
+        recorded("# a note\nlauncher nord 0123456789abcdef\n\narrangement renandaw-studio fedcba9876543210\n");
     assert_eq!(recorded.len(), 2);
     assert_eq!(recorded[&("launcher".to_owned(), "nord".to_owned())], "0123456789abcdef");
 }

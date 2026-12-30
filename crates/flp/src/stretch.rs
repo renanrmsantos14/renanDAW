@@ -10,11 +10,11 @@ use crate::{
     Flp, FlpError, Import,
     records::{data, dword, number},
 };
+use renandaw_model::{LaneData, StretchMode, WarpMarker};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
-use renandaw_model::{LaneData, StretchMode, WarpMarker};
 
 /// `found` holds the sample references the import resolved to files that are there; only those
 /// are opened to read a duration, never a path the project file names on its own.

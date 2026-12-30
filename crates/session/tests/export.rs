@@ -8,9 +8,9 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_engine::model::*;
 use renandaw_session::Session;
+use serde_json::{Value, json};
 
 const SR: u32 = 48_000;
 
@@ -173,9 +173,12 @@ fn every_format_exports_and_finishes_its_progress() {
     for extension in ["wav", "flac", "ogg", "mp3"] {
         let path = temp_file(&format!("all-formats-{extension}"), extension);
         let progress = renandaw_session::ExportProgress::default();
-        let result =
-            renandaw_session::export_from_with_progress(&data, &json!({ "path": path.display().to_string() }), &progress)
-                .unwrap();
+        let result = renandaw_session::export_from_with_progress(
+            &data,
+            &json!({ "path": path.display().to_string() }),
+            &progress,
+        )
+        .unwrap();
         assert_eq!(result["format"], extension, "{extension} reported its own format");
         let snapshot = progress.snapshot();
         assert_eq!(snapshot.stage, renandaw_session::ExportStage::Finished, "{extension} finished");

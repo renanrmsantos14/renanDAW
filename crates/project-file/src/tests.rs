@@ -1078,7 +1078,8 @@ fn markers_are_read_in_beat_order_and_left_out_when_there_are_none() {
 fn a_project_without_changes_writes_no_change_lists() {
     let text = to_json(&Project::default());
     assert!(!text.contains("tempo_changes") && !text.contains("time_signature_changes"), "{text}");
-    let project = from_json(r#"{ "format": "renandaw", "version": 1, "project": { "transport": { "tempo_bpm": 90 } } }"#);
+    let project =
+        from_json(r#"{ "format": "renandaw", "version": 1, "project": { "transport": { "tempo_bpm": 90 } } }"#);
     let transport = project.map(|p| p.transport).unwrap_or_default();
     assert!(transport.tempo_changes.is_empty() && transport.time_signature_changes.is_empty());
     let too_many = format!(
@@ -1773,8 +1774,10 @@ fn a_drum_kit_preset_before_version_2_takes_the_compact_string_controls() {
     let mut current = read.clone();
     if let Some(group) = current.as_group_mut() {
         let violin = &mut group.branches[0].devices[0];
-        violin.params =
-            vec![renandaw_model::DeviceParam::new("articulation", 2.0), renandaw_model::DeviceParam::new("harmonic", 1.0)];
+        violin.params = vec![
+            renandaw_model::DeviceParam::new("articulation", 2.0),
+            renandaw_model::DeviceParam::new("harmonic", 1.0),
+        ];
     }
     let saved = group_preset_json(&current, "Current").unwrap();
     let reloaded = read_group_preset(&saved).unwrap().unwrap().device;
@@ -1866,9 +1869,10 @@ fn a_kit_return_accepts_an_effect_plugin_and_refuses_an_instrument_plugin() {
     let mut instrument = Device::new("Synth", DeviceKind::Clap { id: "com.example.synth".into() });
     instrument.mark_external_instrument();
     if let Some(group) = bad.as_group_mut() {
-        group
-            .returns
-            .push(renandaw_model::ReturnChain { devices: vec![instrument], ..renandaw_model::ReturnChain::new("Hall") });
+        group.returns.push(renandaw_model::ReturnChain {
+            devices: vec![instrument],
+            ..renandaw_model::ReturnChain::new("Hall")
+        });
     }
     let bytes = group_preset_json(&bad, "Bad Return").unwrap();
     assert!(read_group_preset(&bytes).is_err(), "a return refuses an instrument plug-in");

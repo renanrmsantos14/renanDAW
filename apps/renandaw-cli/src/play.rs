@@ -4,16 +4,16 @@
 //! Real-time playback on the default audio output: the arrangement once, or the clip launcher
 //! driven by typed commands. The device itself is `renandaw-output`.
 
+use renandaw_engine::{RenderInputs, RenderOptions};
 use std::io::BufRead;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use renandaw_engine::{RenderInputs, RenderOptions};
 
-use serde_json::{Value, json};
 use renandaw_engine::model::{LaneData, Project};
 use renandaw_engine::{AudioPool, DeviceAssets, Plugins, Renderer};
 use renandaw_output::{Output, Progress, Stream};
 use renandaw_session::{FileAccess, OutputChoice, Player, Session};
+use serde_json::{Value, json};
 
 /// Extra time to wait after the last frame, so the device can drain its buffer.
 const TAIL: Duration = Duration::from_millis(300);

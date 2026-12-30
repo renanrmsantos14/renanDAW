@@ -12,9 +12,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use rtrb::{Consumer, Producer, RingBuffer};
 use renandaw_device_api::{Device, NoteEvent, ProcessContext};
 use renandaw_model::TrackId;
+use rtrb::{Consumer, Producer, RingBuffer};
 
 use crate::AudioData;
 use crate::audio::CLICK_GUARD_SECONDS;

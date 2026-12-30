@@ -7,10 +7,10 @@
 
 use std::path::Path;
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::Project;
 use renandaw_session::{Player, Session};
+use serde_json::{Value, json};
 
 use crate::support::run;
 use crate::temp_dir::TempDir;

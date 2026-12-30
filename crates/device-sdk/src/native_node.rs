@@ -3,8 +3,8 @@
 
 //! Native graph kernel contract and off-thread factory.
 use crate::{DeviceSdkError, NodeKind, PreparedEffect, ProcessContext};
-use std::any::Any;
 use renandaw_device_api::NoteEvent;
+use std::any::Any;
 
 /// Prepared native stereo graph kernel. All methods except resource access run without allocation,
 /// locking or I/O. Construction and disposal belong off the audio thread.

@@ -158,8 +158,8 @@ pub use player::{OutputHandle, Player};
 pub use plugins::{device_plugin, plugin_commands};
 pub use projects::{DeviceInputs, MAX_DEVICE_INPUTS};
 pub use projects::{
-    MAX_OPEN_PROJECTS, OpenOptions, ProjectId, Projects, all_commands, commands_markdown, keep_saved_trust, params_of,
-    policy, project_commands,
+    MAX_OPEN_PROJECTS, OpenOptions, ProjectId, Projects, all_commands, command_label, commands_markdown,
+    keep_saved_trust, params_of, policy, project_commands, runs_on_projects,
 };
 pub use rack::{
     BlockCounts, Hosted, LoadedPlugin, OfflineDevice, OfflinePlugins, ParamTexts, PluginEnv, PluginProgress,
@@ -169,14 +169,14 @@ pub use rack::{
 pub use recording::{COUNT_IN_BARS, LiveTake, RECORDED_FOLDER};
 pub use relink::COLLECTED;
 pub use relink::{MAX_RELINK, search as find_candidates};
-pub use sample_audition::SampleReplacement;
-pub use soundmap::{scope_files, sound_map_commands};
 pub use renandaw_instrument_analysis::Outcome as SampleAnalysisOutcome;
 pub use renandaw_instrument_analysis::modal::Engine as ModalFitEngine;
 pub use renandaw_instrument_analysis::modal::Outcome as ModalFitOutcome;
 pub use renandaw_instrument_analysis::{KeyCandidate as SampleKey, KeyMode as SampleKeyMode};
 pub use renandaw_plugins::Placement;
 pub use renandaw_project_file::{EXTENSION as PROJECT_EXTENSION, is_project_file};
+pub use sample_audition::SampleReplacement;
+pub use soundmap::{scope_files, sound_map_commands};
 pub use track_kind::takes_any_kind;
 pub use zipped::{ZippedProject, default_extract_folder, extract_zipped_project, zipped_project};
 
@@ -511,6 +511,8 @@ pub struct Session {
     /// What the window's detail area shows (`view.state`), for a controller's Detail View and
     /// Clip/Device View LEDs. The window publishes it each frame; not saved, not an undo step.
     pub(crate) view_state: ViewState,
+    /// The view the window shows, or `None` without a window.
+    pub(crate) view_shown: Option<&'static str>,
     /// The Launcher windows control surfaces show (`surface.setWindow`), for the window to draw
     /// their outlines. Not saved, not an undo step.
     pub(crate) control_surfaces: Vec<ControlSurfaceWindow>,
@@ -598,6 +600,7 @@ impl Session {
             capture: Arc::new(capture::Capture::default()),
             view_actions: Vec::new(),
             view_state: ViewState::default(),
+            view_shown: None,
             control_surfaces: Vec::new(),
             default_input: renandaw_model::InputChannels::None,
             defaulted: Vec::new(),
@@ -648,6 +651,11 @@ impl Session {
     /// What the window's detail area shows, for a controller's view LEDs.
     pub fn view_state(&self) -> ViewState {
         self.view_state
+    }
+
+    /// Publishes which view the window shows (`view.state`). Not an edit.
+    pub fn set_view_shown(&mut self, view: &'static str) {
+        self.view_shown = Some(view);
     }
 
     /// Publishes the window's detail area for a controller's view LEDs. Not an edit.
@@ -783,8 +791,8 @@ impl Session {
         if let Some((audition, branch)) = replacement
             && let Some(path) = crate::sample_audition::find_kit(&heard, audition.track, audition.kit)
             && let Some(channel) = heard.channel_of_track_mut(audition.track)
-            && let Some(group) =
-                renandaw_model::device_at_mut(&mut channel.devices, &path).and_then(renandaw_model::Device::as_group_mut)
+            && let Some(group) = renandaw_model::device_at_mut(&mut channel.devices, &path)
+                .and_then(renandaw_model::Device::as_group_mut)
             && let Some(slot) = group.branches.get_mut(audition.pad)
         {
             *slot = branch;
@@ -1020,9 +1028,9 @@ impl Session {
         };
         let data = match region.stream {
             None => renandaw_media::decode_file(&path).ok(),
-            Some(stream) => {
-                renandaw_media::stems::decode_streams(&path).ok().and_then(|all| all.into_iter().nth(usize::from(stream)))
-            }
+            Some(stream) => renandaw_media::stems::decode_streams(&path)
+                .ok()
+                .and_then(|all| all.into_iter().nth(usize::from(stream))),
         };
         let Some(data) = data else { return false };
         self.audio.origins.insert(region.file.clone(), path);
@@ -1202,7 +1210,9 @@ impl Session {
             .project
             .tracks
             .iter()
-            .filter(|t| armed.contains(&t.id) || (t.content.notes && t.midi_input.monitor == renandaw_model::Monitor::In))
+            .filter(|t| {
+                armed.contains(&t.id) || (t.content.notes && t.midi_input.monitor == renandaw_model::Monitor::In)
+            })
             .map(|t| t.id)
             .collect();
         let mut targets = std::mem::replace(&mut self.live.targets, active.clone());
@@ -1768,7 +1778,10 @@ impl Session {
     /// The parameters of the hosted plug-in device `key` for a read such as `lfo.list`, allowing
     /// a frozen track's plug-in to be queried from its host when no listing survives a project
     /// reopen yet.
-    pub(crate) fn plugin_params_for_read(&mut self, key: u64) -> Result<Vec<renandaw_plugins::ParamInfo>, CommandError> {
+    pub(crate) fn plugin_params_for_read(
+        &mut self,
+        key: u64,
+    ) -> Result<Vec<renandaw_plugins::ParamInfo>, CommandError> {
         self.plugins.params_for_project(&self.project, key)
     }
 
@@ -1957,7 +1970,11 @@ impl Session {
 
     /// The plug-in device at `path` on `track`'s own texts for values it was asked about
     /// ([`Session::ask_plugin_texts_at`], #1205).
-    pub fn plugin_texts_at(&self, track: renandaw_model::TrackId, path: &[usize]) -> Option<std::sync::Arc<ParamTexts>> {
+    pub fn plugin_texts_at(
+        &self,
+        track: renandaw_model::TrackId,
+        path: &[usize],
+    ) -> Option<std::sync::Arc<ParamTexts>> {
         self.plugins.texts(plugin_key_at_path(&self.project, track, path)?)
     }
 
@@ -2893,8 +2910,8 @@ fn live_filter(project: &Project, track: renandaw_model::TrackId) -> renandaw_en
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
     use renandaw_plugins::SavedState;
+    use serde_json::json;
 
     use super::*;
 

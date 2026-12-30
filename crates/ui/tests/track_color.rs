@@ -12,13 +12,13 @@ use egui::epaint::{RectShape, Shape};
 use egui::{Color32, Key, Modifiers, Rect};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use serde_json::json;
 use renandaw_engine::model::Rgb;
 use renandaw_session::Session;
 use renandaw_ui::demo::demo_project;
 use renandaw_ui::kit::selection::{SelectionColor, SelectionLook};
 use renandaw_ui::kit::widgets::Action;
 use renandaw_ui::{App, interaction::color_picker, kit::theme};
+use serde_json::json;
 
 /// The color variable `variable` (a name without `--`) as the window's root resolved it in the
 /// last frame: the theme in use's color.
@@ -146,10 +146,9 @@ fn arrangement_grid_uses_its_own_theme_colors() {
             _ => false,
         }
     }
-    let has_major =
-        harness.output().shapes.iter().any(|shape| {
-            has_line(&shape.shape, renandaw_ui::kit::motion::mix(live("window-background"), grid_major, 0.55))
-        });
+    let has_major = harness.output().shapes.iter().any(|shape| {
+        has_line(&shape.shape, renandaw_ui::kit::motion::mix(live("window-background"), grid_major, 0.55))
+    });
     renandaw_ui::kit::native_css::set_user_sheet(None);
     assert!(has_major, "timeline grid lines must follow their own theme token");
 }

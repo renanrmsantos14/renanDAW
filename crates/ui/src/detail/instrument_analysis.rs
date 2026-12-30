@@ -5,12 +5,12 @@
 //! parameters directly. The app replaces the snapshot every frame, including project changes.
 
 use egui::{Align, Color32, FontId, Id, Layout, Pos2, Rect, RichText, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::TrackId;
 use renandaw_session::{
     AnalysisKind, AnalysisPhase, AnalysisView, FolderFileOutcome, ModalFitEngine, ModalFitOutcome, ProjectId,
     SampleAnalysisOutcome, Session,
 };
+use serde_json::json;
 
 use super::device_canvas::remember_keyboard_owner;
 use crate::interaction::device_at::DeviceAt;

@@ -18,7 +18,8 @@ impl Fake {
     /// Loads the stand-in, then runs the script's chunk, as the runner does at start-up.
     pub fn new(script: &str) -> Self {
         let lua = Lua::new();
-        let fake: mlua::Table = lua.load(include_str!("fake_renandaw.lua")).set_name("fake_renandaw.lua").eval().unwrap();
+        let fake: mlua::Table =
+            lua.load(include_str!("fake_renandaw.lua")).set_name("fake_renandaw.lua").eval().unwrap();
         lua.globals().set("fake", fake).unwrap();
         lua.load(script).set_name("script.lua").exec().unwrap();
         Self { lua }

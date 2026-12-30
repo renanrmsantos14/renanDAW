@@ -9,8 +9,8 @@
 
 use super::Hsv;
 use egui::{Sense, Ui, Vec2};
-use std::sync::OnceLock;
 use renandaw_engine::model::Rgb;
+use std::sync::OnceLock;
 
 /// How many hues Steps offers: six 60° sectors, each divided in six.
 pub(super) const HUES: usize = 36;

@@ -57,7 +57,8 @@ impl PreparedMidiEffect {
             if routed {
                 match &node.kind {
                     NodeKind::MidiTranspose { .. } | NodeKind::MidiTransposeParameter { .. } => {
-                        let mut child = DeviceGraph::new("org.renandaw.midi-stage", "Transpose", DeviceRole::MidiEffect);
+                        let mut child =
+                            DeviceGraph::new("org.renandaw.midi-stage", "Transpose", DeviceRole::MidiEffect);
                         child.parameters = parameters.clone();
                         child.nodes = vec![
                             crate::Node::new("in", NodeKind::MidiInput),

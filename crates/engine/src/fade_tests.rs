@@ -244,8 +244,14 @@ fn fades_render_the_specs_numbers_half_way() {
         let mut p = project(region.clone(), 2.0, 1.0, 0.0);
         p.arrangement.lanes[0].clips[0].fade_in_curve = FadeCurve { shape, curve };
         let out = left(
-            &render_offline_from(&p, RenderInputs::from_audio(&pool, renandaw_device_registry::factory()), SR, 512, None)
-                .unwrap(),
+            &render_offline_from(
+                &p,
+                RenderInputs::from_audio(&pool, renandaw_device_registry::factory()),
+                SR,
+                512,
+                None,
+            )
+            .unwrap(),
         );
         let got = f64::from(out[BEAT / 2]) / full;
         assert!((got - half).abs() < 1e-6, "{shape:?} at curve {curve}: {got}, the spec says {half}");
@@ -265,8 +271,14 @@ fn the_default_fade_is_the_linear_one() {
     p.arrangement.lanes[0].clips[0].fade_in_curve = FadeCurve { shape: FadeShape::Linear, curve: 0.0 };
     assert_eq!(
         left(
-            &render_offline_from(&p, RenderInputs::from_audio(&pool, renandaw_device_registry::factory()), SR, 512, None)
-                .unwrap()
+            &render_offline_from(
+                &p,
+                RenderInputs::from_audio(&pool, renandaw_device_registry::factory()),
+                SR,
+                512,
+                None
+            )
+            .unwrap()
         ),
         plain
     );

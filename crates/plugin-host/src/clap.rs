@@ -429,9 +429,13 @@ impl ClapPlugin {
         }
         .ok_or_else(|| format!("no plug-in {} in {spec:?}", wanted.as_deref().unwrap_or("at all")))?;
 
-        let info =
-            HostInfo::new("renanDAW", "renanDAW", "https://github.com/renanrmsantos14/renanDAW", env!("CARGO_PKG_VERSION"))
-                .map_err(|e| e.to_string())?;
+        let info = HostInfo::new(
+            "renanDAW",
+            "renanDAW",
+            "https://github.com/renanrmsantos14/renanDAW",
+            env!("CARGO_PKG_VERSION"),
+        )
+        .map_err(|e| e.to_string())?;
         let shared = |_: &()| Shared {
             callback_requested: AtomicBool::new(false),
             restart_requested: AtomicBool::new(false),

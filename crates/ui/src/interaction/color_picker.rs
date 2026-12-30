@@ -7,8 +7,8 @@
 //! is the `track.setColor` command, one undo step.
 
 use egui::{Color32, Id, Key, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::{Rgb, TrackId};
+use serde_json::json;
 
 use crate::interaction::grid::to_rgb;
 use crate::kit::motion;
@@ -407,7 +407,12 @@ pub fn track_row(ui: &mut Ui, current: Rgb, tracks: &[TrackId], actions: &mut Ve
 
 /// The same palette for arrangement clips, `current` their color where it is one: a swatch
 /// colors them all as one undo step, and More colors opens the persistent window on them.
-pub fn clip_row(ui: &mut Ui, current: Option<Rgb>, clips: &[renandaw_engine::model::ClipId], actions: &mut Vec<Action>) {
+pub fn clip_row(
+    ui: &mut Ui,
+    current: Option<Rgb>,
+    clips: &[renandaw_engine::model::ClipId],
+    actions: &mut Vec<Action>,
+) {
     let ids: Vec<u32> = clips.iter().map(|c| c.0).collect();
     let list: Vec<serde_json::Value> = ids.iter().map(|id| json!({ "clip": id })).collect();
     let more = Action::new("ui.colorPicker", json!({ "clips": ids }));

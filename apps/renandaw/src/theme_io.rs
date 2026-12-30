@@ -52,7 +52,8 @@ impl ThemeIo {
             .name("renandaw-theme-files".into())
             .spawn(move || {
                 while let Ok(work) = receive.recv() {
-                    let reply = renandaw_plugins::trace::timed("theme file worker", || execute(&mut files, work.actions));
+                    let reply =
+                        renandaw_plugins::trace::timed("theme file worker", || execute(&mut files, work.actions));
                     if done.send(reply).is_err() {
                         break;
                     }

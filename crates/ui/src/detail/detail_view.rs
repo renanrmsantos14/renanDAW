@@ -11,11 +11,11 @@
 //! ([`EditorPlace`]) for the host process to put it there.
 
 use egui::{Align2, Id, Pos2, Rect, Sense, Ui, Vec2};
-use serde_json::json;
 use renandaw_device_sdk::builtin::{COMPACT_HEIGHT, COMPACT_WIDTH};
 use renandaw_device_sdk::{ControlShape, LabelPosition, ParameterControl};
 use renandaw_engine::model::{ClipId, DeviceKind, LaneData, Meter, Note, Project, StretchMode, TrackId};
 use renandaw_session::{Placement, PluginReport, PluginStatus};
+use serde_json::json;
 
 use crate::interaction::commands;
 use crate::interaction::grid::gain_to_db;

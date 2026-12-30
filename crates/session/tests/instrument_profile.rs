@@ -4,10 +4,10 @@
 //! Accepted modal data travels through the actual command, project file and stock renderer.
 #![allow(clippy::unwrap_used)] // deterministic test helpers
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{Player, Session};
+use serde_json::{Value, json};
 
 fn session() -> Session {
     let mut device = Device::new("Instrument", DeviceKind::Builtin("instrument".into()));
@@ -82,7 +82,8 @@ fn adoption_overrides_affected_automation_atomically_and_saves_exact_sound_witho
     let device = &accepted.channels[0].devices[0];
     assert_eq!(device.sample_file(), Some("absent-source.wav"));
     assert_eq!(device.state, before.channels[0].devices[0].state);
-    let decoded = renandaw_dsp::modal::profile::ModalProfile::decode(device.instrument_modal_profile().unwrap()).unwrap();
+    let decoded =
+        renandaw_dsp::modal::profile::ModalProfile::decode(device.instrument_modal_profile().unwrap()).unwrap();
     assert_eq!(decoded.reference_hz(), 263.1);
     for (lane, old) in device.automation.iter().zip(&before.channels[0].devices[0].automation) {
         assert!(!lane.enabled);

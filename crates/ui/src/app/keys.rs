@@ -19,7 +19,7 @@ impl App {
             || self.group_removal.is_some()
             || self.unfreeze.is_some()
             || self.missing.open
-            || !self.agent_asks.is_empty()
+            || self.agent_waits()
             || self.plugin_configure.is_some();
         let session_view = self.shown == View::Session && !self.sample_map.view.large;
         // A clicked slot or button keeps the focus; only a text field takes the keys away.
@@ -102,7 +102,7 @@ impl App {
         let keys = &mut self.view.launch_keys;
         keys.toggle_mode();
         if keys.mode.on {
-            self.shown = View::Session;
+            self.show_view(View::Session, false);
             self.close_large_map();
             self.status = Status::Hint(
                 "Mapping: click a slot, a scene or a stop button, then press a key or a pad. Delete removes, Escape leaves"
@@ -133,7 +133,7 @@ impl App {
             || self.about_open
             || self.theme_import.is_some()
             || self.source_editor.is_some()
-            || !self.agent_asks.is_empty()
+            || self.agent_waits()
             || self.updates.open
     }
 

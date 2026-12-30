@@ -231,6 +231,10 @@ fn select_clip(session: &mut Session, params: &Value) -> Result<Value, CommandEr
         return Ok(selected_json(session));
     }
     let id = if let Some(named) = named_clip(&session.project, params)? {
+        // A pattern on a free lane plays several tracks: the one named is the one selected.
+        if session.selection.track() != Some(named.track) {
+            session.selection.select_track(&session.project, named.track);
+        }
         named.id
     } else {
         let (at, _, _) = crate::notes::locate(&session.project, params)?;

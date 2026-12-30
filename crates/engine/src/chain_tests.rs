@@ -245,8 +245,11 @@ fn an_sd_gain_graph_runs_in_the_offline_device_chain() {
 
 #[test]
 fn an_sd_midi_effect_transposes_notes_before_the_instrument() {
-    let mut graph =
-        renandaw_device_sdk::DeviceGraph::new("test.transpose", "Transpose", renandaw_device_sdk::DeviceRole::MidiEffect);
+    let mut graph = renandaw_device_sdk::DeviceGraph::new(
+        "test.transpose",
+        "Transpose",
+        renandaw_device_sdk::DeviceRole::MidiEffect,
+    );
     let mut transpose_param = renandaw_device_sdk::Parameter::new("semitones", "Semitones", (-12.0, 12.0), 12.0);
     transpose_param.control = renandaw_device_sdk::ParameterControl::Integer;
     graph.parameters.push(transpose_param);
@@ -297,8 +300,11 @@ fn an_sd_midi_effect_transposes_notes_before_the_instrument() {
 
 #[test]
 fn an_sd_instrument_renders_from_timestamped_note_events() {
-    let mut graph =
-        renandaw_device_sdk::DeviceGraph::new("test.gated-tone", "Gated Tone", renandaw_device_sdk::DeviceRole::Instrument);
+    let mut graph = renandaw_device_sdk::DeviceGraph::new(
+        "test.gated-tone",
+        "Gated Tone",
+        renandaw_device_sdk::DeviceRole::Instrument,
+    );
     graph.nodes = vec![
         renandaw_device_sdk::Node::new("gate", renandaw_device_sdk::NodeKind::MidiGate),
         renandaw_device_sdk::Node::new("frequency", renandaw_device_sdk::NodeKind::Constant { value: 440.0 }),
@@ -340,7 +346,8 @@ fn unknown_and_disabled_devices_pass_the_sound_through() {
     plugin.kind = DeviceKind::Clap { id: "com.example.reverb".into() };
     for devices in [vec![device("no-such-device", &[])], vec![off], vec![plugin]] {
         assert_eq!(
-            render_offline(&project(notes.clone(), 1.0, devices), SR, 512, renandaw_device_registry::factory()).unwrap(),
+            render_offline(&project(notes.clone(), 1.0, devices), SR, 512, renandaw_device_registry::factory())
+                .unwrap(),
             plain
         );
     }
@@ -349,9 +356,13 @@ fn unknown_and_disabled_devices_pass_the_sound_through() {
 #[test]
 fn an_instrument_plays_the_tracks_notes() {
     let notes = vec![note(0.0, 1.0, 69), note(2.0, 1.0, 81)];
-    let out =
-        render_offline(&project(notes, 4.0, vec![device("fm-synth", &[])]), SR, 512, renandaw_device_registry::factory())
-            .unwrap();
+    let out = render_offline(
+        &project(notes, 4.0, vec![device("fm-synth", &[])]),
+        SR,
+        512,
+        renandaw_device_registry::factory(),
+    )
+    .unwrap();
     let out = left(&out);
     // Key 69 is 440 Hz, key 81 an octave up; the synth's sine, not the fallback voices.
     assert!((frequency(&out[2_400..BEAT - 2_400]) - 440.0).abs() < 1.0);
@@ -411,7 +422,8 @@ fn launched_clips_play_on_the_instrument_and_stop() {
         (2.0, LaunchCommand::StopColumn { column: 0 }),
     ];
     let out = left(
-        &render_launches(&p, &crate::AudioPool::new(), SR, &commands, 3.0, renandaw_device_registry::factory()).unwrap(),
+        &render_launches(&p, &crate::AudioPool::new(), SR, &commands, 3.0, renandaw_device_registry::factory())
+            .unwrap(),
     );
     // The clip loops every beat (0.5 s): a note in each.
     for beat in 0..4 {
@@ -656,7 +668,8 @@ fn a_held_note_ends_when_an_edit_takes_it_away_while_playing() {
     let mut shorter = p.clone();
     for (project, notes) in [(&mut no_note, vec![]), (&mut shorter, vec![note(0.0, 1.5, 69)])] {
         project.contents[0].lanes =
-            vec![renandaw_model::ContentLane { target: None, data: renandaw_model::LaneData::Notes(notes.into()) }].into();
+            vec![renandaw_model::ContentLane { target: None, data: renandaw_model::LaneData::Notes(notes.into()) }]
+                .into();
     }
     for (name, edited, silent_from) in
         [("clip deleted", &no_clip, 24_000), ("note deleted", &no_note, 24_000), ("note shortened", &shorter, 36_000)]
@@ -885,7 +898,8 @@ fn a_midi_clip_sounds_on_its_beat_after_play_with_the_loop_on() {
     }
     p.transport.loop_range = Some(LoopRange { start: 8.0, end: 36.0 });
     p.transport.loop_enabled = true;
-    let mut renderer = Renderer::stopped(&p, &crate::AudioPool::new(), SR, renandaw_device_registry::factory()).unwrap();
+    let mut renderer =
+        Renderer::stopped(&p, &crate::AudioPool::new(), SR, renandaw_device_registry::factory()).unwrap();
     let mut controller = renderer.controller();
     controller.send(crate::LaunchCommand::SetPosition { beat: 4.0 }).unwrap();
     blocks(&mut renderer, 2, 256);

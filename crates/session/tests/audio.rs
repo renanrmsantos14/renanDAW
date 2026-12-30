@@ -8,11 +8,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, LaunchCommand, Renderer};
 use renandaw_model::{Project, TrackId};
 use renandaw_session::audio::{DeviceInfo, HostInfo, Opened};
 use renandaw_session::{AudioSystem, LiveOutput, OutputChoice, OutputInfo, Player, Projects, Session, audio_commands};
+use serde_json::{Value, json};
 
 use crate::support::run;
 use renandaw_test_support::{WavFormat, write_wav};
@@ -368,8 +368,11 @@ fn launcher_project_built() -> Project {
         id: renandaw_model::ContentId(900),
         name: "loop".into(),
         length: 4.0,
-        lanes: vec![renandaw_model::ContentLane { target: None, data: renandaw_model::LaneData::Notes(vec![note].into()) }]
-            .into(),
+        lanes: vec![renandaw_model::ContentLane {
+            target: None,
+            data: renandaw_model::LaneData::Notes(vec![note].into()),
+        }]
+        .into(),
         extensions: renandaw_model::Extensions::default(),
         scale: None,
     });

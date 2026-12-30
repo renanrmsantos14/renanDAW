@@ -5,9 +5,9 @@
 //! time-signature changes, kept in order, undone in one step each, and malformed params that
 //! change nothing.
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::json;
 
 use crate::support::run;
 

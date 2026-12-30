@@ -5,10 +5,10 @@
 //! keeps its player.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::Project;
 use renandaw_session::{MAX_OPEN_PROJECTS, Player, ProjectId, Projects, Session, commands};
+use serde_json::json;
 
 use crate::support::run;
 

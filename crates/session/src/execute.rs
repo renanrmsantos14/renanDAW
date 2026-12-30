@@ -6,8 +6,8 @@
 //! [`Session::apply`] gives what it added ids and checks the project; [`Session::commit`] is the
 //! only step that records undo and tells the player.
 
-use serde_json::Value;
 use renandaw_model::Project;
+use serde_json::Value;
 
 use crate::commands::Args;
 use crate::commands::{self, CommandKind, CommandSpec, Policy, commands};
@@ -283,8 +283,9 @@ impl Session {
     fn commit(&mut self, prepared: &Prepared, before: Project) -> Result<(), CommandError> {
         let changed = self.project != before;
         if changed || !self.pending_disk_changes.is_empty() {
-            let shift =
-                changed.then(|| renandaw_engine::SceneShift::between(&before.launcher, &self.project.launcher)).flatten();
+            let shift = changed
+                .then(|| renandaw_engine::SceneShift::between(&before.launcher, &self.project.launcher))
+                .flatten();
             self.record(prepared, Some(before), shift)?;
         } else {
             self.pending_disk_changes.clear();

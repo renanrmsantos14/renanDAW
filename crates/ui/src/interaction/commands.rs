@@ -5,8 +5,8 @@
 //! it, and the volume and send of a track, which the mixer strip and the Arrangement's header both
 //! set.
 
-use serde_json::{Value, json};
 use renandaw_engine::model::TrackId;
+use serde_json::{Value, json};
 
 use crate::kit::widgets::{Action, VOLUME_RANGE};
 

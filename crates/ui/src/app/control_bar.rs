@@ -16,12 +16,20 @@ const VIEW_WIDTH: f32 = 30.0;
 const VIEW_GAP: f32 = 8.0;
 
 /// A grid of slots and three lanes of clips. Both take the toolbar's ink.
-fn view_icon(painter: &egui::Painter, center: Pos2, view: View, color: egui::Color32) {
+fn view_icon(painter: &egui::Painter, center: Pos2, view: View, mixer: bool, color: egui::Color32) {
     let corner = center - Vec2::splat(8.0);
     let block = |x, y, width| {
         painter.rect_filled(Rect::from_min_size(corner + Vec2::new(x, y), Vec2::new(width, 4.0)), 0.75, color);
     };
     match view {
+        // Three faders, each cap at its own height.
+        View::Session if mixer => {
+            for (x, y) in [(0.0, 9.0), (6.0, 2.0), (12.0, 6.0)] {
+                let line = Rect::from_min_size(corner + Vec2::new(x + 1.5, 0.0), Vec2::new(1.0, 16.0));
+                painter.rect_filled(line, 0.0, color);
+                block(x, y, 4.0);
+            }
+        }
         View::Session => {
             for y in [0.0, 6.0, 12.0] {
                 for x in [0.0, 6.0, 12.0] {
@@ -172,11 +180,15 @@ impl App {
         let control = (theme::CONTROL_BAR - 2.0 * PAD).min(height.max(1.0));
         let font = theme::ui_font(theme::TEXT);
         let views = if self.settings.view.view_icons {
-            2.0 * VIEW_WIDTH + VIEW_GAP
+            4.0 * VIEW_WIDTH + 3.0 * VIEW_GAP
         } else {
             widgets::text_width(ui, "Launcher", font.clone())
                 + 12.0
+                + widgets::text_width(ui, "Mixer", font.clone())
+                + 12.0
                 + widgets::text_width(ui, "Arrangement", font.clone())
+                + 12.0
+                + widgets::text_width(ui, "Playlist", font.clone())
         };
         let mapping = widgets::text_width(ui, "Map", font.clone());
         let scale = scale_width(ui);
@@ -493,8 +505,14 @@ impl App {
                 let mut left = rect.left();
                 let (shown_ink, other_ink) = (scope.color(), caption_ink());
                 let target = crate::kit::element::DROP_TARGET.attribute("kind", "area").look().color();
-                for (view, name) in [(View::Session, "Launcher"), (View::Arrangement, "Arrangement")] {
-                    let color = if self.shown == view { shown_ink } else { other_ink };
+                for (view, name, own) in [
+                    (View::Session, "Launcher", false),
+                    (View::Session, "Mixer", true),
+                    (View::Arrangement, "Arrangement", false),
+                    (View::Arrangement, "Playlist", true),
+                ] {
+                    let current = self.shown == view && own == self.shows_own();
+                    let color = if current { shown_ink } else { other_ink };
                     let label = (!self.settings.view.view_icons)
                         .then(|| widgets::fitted(painter, name, theme::ui_font(theme::TEXT), color, 120.0));
                     let width = label.as_ref().map_or(VIEW_WIDTH, |g| g.size().x);
@@ -502,7 +520,7 @@ impl App {
                     left = at.right() + if label.is_some() { 12.0 } else { VIEW_GAP };
                     let response = widgets::button_area(ui, at, Id::unique(("view", name)), format!("{name} view"));
                     if response.clicked() {
-                        self.shown = view;
+                        self.show_view(view, own);
                     }
                     // Only where the button shows: a button cut by its group or the bar is not a target.
                     let shown_at = ui.clip_rect();
@@ -521,10 +539,10 @@ impl App {
                         (pos.x, pos.y + size.y + 1.0, size.x, shown_ink)
                     } else {
                         response.on_hover_text(format!("{name} view"));
-                        view_icon(painter, at.center(), view, color);
+                        view_icon(painter, at.center(), view, own, color);
                         (at.center().x - 9.0, at.center().y + 10.0, 18.0, shown_ink)
                     };
-                    if self.shown == view {
+                    if current {
                         *underline = Some(line);
                     }
                 }

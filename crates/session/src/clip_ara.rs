@@ -5,8 +5,8 @@
 //! channel's clip hosts, one for each ARA plug-in its clips name, leading its chain, which the
 //! device lists do not show, and the clips that play through each (`Clip::ara`, by device id).
 
-use serde_json::{Value, json};
 use renandaw_model::{DeviceId, LaneData, Project, TrackId};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::commands::clip_list;

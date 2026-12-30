@@ -190,9 +190,14 @@ pub fn ghosts(project: &Project, edited: ClipRef, source: GhostSource) -> Ghosts
         (GhostSource::None, _) => {}
         (GhostSource::Together, ClipRef::Arrangement(..)) => {
             for lane in &project.arrangement.lanes {
-                let Some(track) = lane.track else { continue };
-                for clip in &lane.clips {
-                    if clip.enabled && overlaps(clip, window) {
+                for clip in lane.clips.iter().filter(|c| c.enabled && overlaps(c, window)) {
+                    // A pattern on a free lane shows its other channels.
+                    let targets = project.content(clip.content).into_iter().flat_map(|c| c.lanes.iter());
+                    let tracks: Vec<TrackId> = match lane.track {
+                        Some(track) => vec![track],
+                        None => targets.filter_map(|l| l.target).collect(),
+                    };
+                    for track in tracks {
                         add(ClipRef::Arrangement(track, clip.id), false);
                     }
                 }
@@ -453,7 +458,8 @@ fn overlaps(clip: &Clip, window: Window) -> bool {
 fn clip_at(project: &Project, at: ClipRef) -> Option<&Clip> {
     match at {
         ClipRef::Arrangement(track, id) => {
-            project.arrangement.lanes.iter().find(|l| l.track == Some(track))?.clips.iter().find(|c| c.id == id)
+            let lanes = project.arrangement.lanes.iter().filter(|l| l.track.is_none_or(|t| t == track));
+            lanes.flat_map(|l| &l.clips).find(|c| c.id == id)
         }
         ClipRef::Slot(track, scene) => {
             project.launcher.columns.iter().find(|c| c.track == track)?.slots.get(scene)?.clip.as_ref()

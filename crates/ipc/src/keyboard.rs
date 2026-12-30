@@ -93,7 +93,9 @@ pub fn editor_window_at(point: (i32, i32), is_host: impl FnOnce(u32) -> bool) ->
             // SAFETY: writable buffer with the stated length. Invalid handles yield zero.
             let count = unsafe { GetClassNameW(window, name.as_mut_ptr(), 128) };
             if count > 0
-                && name.get(..count as usize).is_some_and(|s| s.iter().copied().eq("RenanDawPluginEditor".encode_utf16()))
+                && name
+                    .get(..count as usize)
+                    .is_some_and(|s| s.iter().copied().eq("RenanDawPluginEditor".encode_utf16()))
             {
                 return true;
             }

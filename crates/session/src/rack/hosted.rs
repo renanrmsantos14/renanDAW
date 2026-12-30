@@ -430,7 +430,9 @@ fn push_event_with_ids(out: &mut Vec<Event>, ids: &mut NoteIds, frame: u32, even
         }
     };
     match event {
-        renandaw_device_api::NoteInstanceEvent::On { key, velocity, expression } if key < 128 && velocity.is_finite() => {
+        renandaw_device_api::NoteInstanceEvent::On { key, velocity, expression }
+            if key < 128 && velocity.is_finite() =>
+        {
             let Some(note) = ids.open(id) else {
                 push(-1, EventKind::NoteOn { channel, key, velocity: velocity.clamp(0.0, 1.0) });
                 return;

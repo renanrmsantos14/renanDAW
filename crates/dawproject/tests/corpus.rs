@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Tests against the local, uncommitted DAWproject corpus (`corpus/dawproject`, see
-//! `docs/spec/dawproject-corpus.md`). Run with `cargo test -p renandawproject --features corpus`.
+//! `docs/spec/dawproject-corpus.md`). Run with `cargo test -p renandaw-dawproject --features corpus`.
 #![cfg(feature = "corpus")]
 #![allow(clippy::panic, clippy::unwrap_used)] // test helpers outside #[test] functions
 
@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use renandaw_dawproject::{read_file, write_file};
 
 fn folder() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("renandawproject-corpus-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("renandaw-dawproject-corpus-{}", std::process::id()));
     let _fresh = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

@@ -61,7 +61,9 @@ fn explanation(lines: &[&str]) -> renandaw_device_sdk::ui::DeviceUi {
     }
 }
 
-fn finish(mut g: renandaw_device_sdk::DeviceGraph) -> Result<renandaw_device_sdk::DeviceGraph, Box<dyn std::error::Error>> {
+fn finish(
+    mut g: renandaw_device_sdk::DeviceGraph,
+) -> Result<renandaw_device_sdk::DeviceGraph, Box<dyn std::error::Error>> {
     let mut visible_parameter = 0usize;
     // The examples teach their controls; their implementation graph does not need panel space.
     for node in &mut g.nodes {

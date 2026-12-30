@@ -8,6 +8,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use renandaw_engine::model::{LaneData, Project};
+use renandaw_session::{
+    Agents, AudioSystem, MidiSystem, Player, ProjectId, Projects, Session, all_commands, project_commands,
+};
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::wrapper::Parameters;
@@ -17,12 +21,8 @@ use rmcp::{ErrorData as McpError, RoleServer, ServerHandler, ServiceExt, tool, t
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use renandaw_engine::model::{LaneData, Project};
-use renandaw_session::{
-    Agents, AudioSystem, MidiSystem, Player, ProjectId, Projects, Session, all_commands, project_commands,
-};
 
-use crate::attach::AppHost;
+use crate::attach::{ActionAsk, AgentWork, AppHost};
 use crate::confine::confine;
 use crate::render::{LaunchStep, render_launch_script, render_wav, scene_as_arrangement};
 use crate::workspace::{Workspace, display_path};
@@ -51,7 +51,7 @@ mod listen;
 mod policy;
 
 use audio::{audio_snapshot, play_active, start_audio};
-use policy::{Files, refused, save_source};
+use policy::{Files, needs_approval, question, refused, save_source};
 
 #[derive(Clone)]
 pub struct RenanDawMcp {
@@ -81,7 +81,7 @@ you work on the projects open in its window, they see every change as you make i
 in the undo history of its tab (edit.undo reverts the last step, theirs or yours). Look with project_inspect, discover \
 command ids and parameters with command_list, and change projects with command_run or command_batch; project.list, \
 project.switch and the `project` argument act on the window's tabs. Tool calls wait until the person allows the \
-connection. You cannot open projects from disk or close tabs, and you cannot change the app's settings. You may write \
+connection. project_open, project.close, plug-in scans and commands that change the app's settings ask the person each time: the call waits for their answer, so run them one by one with command_run and say why first. You may write \
 inside folders allowed by the person in Settings > Agents and updates (by default the project's folder), and read the project's folder and the \
 browser's library folders. Before choosing sounds, look at what the person has: library.search finds their samples, \
 presets and installed plug-ins, library.folders lists the folders they added and what each is kept for (samples, presets or all files), library.recent and library.pinned what \
@@ -373,10 +373,8 @@ impl RenanDawMcp {
         description = "Open a renanDAW project (.renandaw) or a Live Set (.als) below the read root and make it the active project. Returns a summary and the warnings from reading it (unsupported content is skipped, not fatal)."
     )]
     async fn project_open(&self, Parameters(p): Parameters<OpenParams>) -> Result<CallToolResult, McpError> {
-        if self.is_attached() {
-            return Ok(fail(
-                "attached to the app, agents work on the projects open in its window; the person opens projects (project.list shows them)",
-            ));
+        if let Host::App(app) = &self.host {
+            return Ok(self.open_in_app(app, &p.path).await.map_or_else(fail, |v| ok_json(&v)));
         }
         let path = match self.workspace.readable(&p.path) {
             Ok(path) => path,
@@ -445,12 +443,81 @@ impl RenanDawMcp {
         Ok(self.run_command(p).await.map_or_else(fail, |v| ok_json(&v)))
     }
 
+    /// Opens a project in the app's window, the person allowing it.
+    async fn open_in_app(&self, app: &AppHost, path: &str) -> Result<Value, String> {
+        let path = PathBuf::from(path);
+        if !path.is_absolute() {
+            return Err("give the project's absolute path".into());
+        }
+        let live_set = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("als"));
+        if !live_set && !renandaw_session::is_project_file(&path) {
+            return Err("only a renanDAW project (.renandaw) or a Live Set (.als) opens".into());
+        }
+        // Whether a file is there is not said before the person allows it.
+        let ask =
+            ActionAsk { title: "Open a project".into(), details: vec![policy::shown(&json!(display_path(&path)))] };
+        app.approve(ask).await?;
+        app.work(AgentWork::Open(path)).await
+    }
+
+    /// Runs a command the person decides about each time: asks, then runs exactly what was asked.
+    async fn run_approved(&self, app: &AppHost, p: RunParams) -> Result<Value, String> {
+        let RunParams { id, params, project } = p;
+        let params = params.unwrap_or_else(|| json!({}));
+        let plugins = id.starts_with("plugin.");
+        let not_scanning = || match plugins && app.scanning() {
+            true => Err("a plug-in scan is running; try again when it ends".to_string()),
+            false => Ok(()),
+        };
+        not_scanning()?;
+        let asked = (id.clone(), params.clone());
+        let (target, ask) = policy::with_edits_read(app, &id, &params, move |projects| {
+            // The tab the person sees named is the one it runs on, whatever they switch to.
+            // A command on the open projects as a whole takes none.
+            let active = projects.active().filter(|_| !renandaw_session::runs_on_projects(&asked.0));
+            let target = project.map(ProjectId).or(active);
+            Ok((target, question(projects, &asked.0, &asked.1)?))
+        })
+        .await?;
+        app.approve(ask.clone()).await?;
+        not_scanning()?;
+        match id.as_str() {
+            "plugin.scan" => {
+                let all = params.get("all").and_then(Value::as_bool).unwrap_or(false);
+                return app.work(AgentWork::Scan { all }).await;
+            }
+            "plugin.scanFile" => {
+                let file = params.get("file").and_then(Value::as_str).ok_or("give file, as plugin.list gives it")?;
+                return app.work(AgentWork::ScanFile(file.to_string())).await;
+            }
+            _ => {}
+        }
+        let output = self.audio_output;
+        let files = self.files();
+        let run = (id.clone(), params.clone());
+        let result = policy::with_edits_read(app, &id, &params, move |projects| {
+            // The answer holds for what was asked: work done since then is not lost unasked.
+            if question(projects, &run.0, &run.1)? != ask {
+                return Err("the project changed while the question waited; nothing was done, ask again".into());
+            }
+            run_step(projects, &files, target, output, &run.0, Some(run.1))
+        })
+        .await;
+        // A failed one too: an output that did not open keeps the choice for a retry.
+        app.ran(id, params, result.is_ok());
+        result
+    }
+
     /// Shared direct/batch dispatch. An attached export prepares across frames, then renders
     /// without holding the window's projects or any session lock.
     async fn run_command(&self, p: RunParams) -> Result<Value, String> {
-        let attached = self.is_attached();
-        if let Some(why) = refused(&p.id, p.params.as_ref(), attached) {
+        if let Some(why) = refused(&p.id) {
             return Err(why);
+        }
+        if let Host::App(app) = &self.host
+            && needs_approval(&p.id, p.params.as_ref())
+        {
+            return self.run_approved(app, p).await;
         }
         if p.id == "audio.analyze"
             && let Host::App(app) = &self.host
@@ -492,7 +559,10 @@ impl RenanDawMcp {
         }
         let stop_on_error = p.stop_on_error.unwrap_or(true);
         if self.is_attached()
-            && p.steps.iter().any(|step| matches!(step.id.as_str(), "project.export" | "audio.analyze"))
+            && p.steps.iter().any(|step| {
+                matches!(step.id.as_str(), "project.export" | "audio.analyze")
+                    || needs_approval(&step.id, step.params.as_ref())
+            })
         {
             let mut results = Vec::new();
             let mut failed = false;
@@ -516,7 +586,6 @@ impl RenanDawMcp {
             return Ok(result);
         }
         let output = self.audio_output;
-        let attached = self.is_attached();
         let files = self.files();
         let target = p.project.map(ProjectId);
         let result = self
@@ -524,7 +593,7 @@ impl RenanDawMcp {
                 let mut results = Vec::new();
                 let mut failed = false;
                 for step in p.steps {
-                    let outcome = match refused(&step.id, step.params.as_ref(), attached) {
+                    let outcome = match refused(&step.id) {
                         Some(why) => Err(why),
                         None => run_step(projects, &files, target, output, &step.id, step.params),
                     };
@@ -684,7 +753,11 @@ impl ExportRequest {
         self.gather(projects, id)
     }
 
-    fn gather(&mut self, projects: &mut Projects, id: ProjectId) -> Result<Option<renandaw_session::ExportData>, String> {
+    fn gather(
+        &mut self,
+        projects: &mut Projects,
+        id: ProjectId,
+    ) -> Result<Option<renandaw_session::ExportData>, String> {
         let env = projects.plugin_env();
         let session = projects.get_mut(id).ok_or("the export's project was closed")?;
         session.rack_mut().set_env(env);
@@ -822,32 +895,36 @@ impl ServerHandler for RenanDawMcp {
                 return Err(McpError::invalid_params(format!("unknown argument `{key}` for {}", request.name), None));
             }
         }
-        self.tool_router.call(ToolCallContext::new(self, request, context)).await
+        // A cancelled call is dropped, which takes back a question it has on the person's screen.
+        let cancelled = context.ct.clone();
+        tokio::select! {
+            biased;
+            () = cancelled.cancelled() => Err(McpError::internal_error("the request was cancelled", None)),
+            answer = self.tool_router.call(ToolCallContext::new(self, request, context)) => answer,
+        }
     }
 }
 
 #[cfg(test)]
 mod refused_tests {
-    use super::refused;
+    use super::{needs_approval, refused};
 
     use serde_json::json;
 
     #[test]
     fn agents_may_scan_but_not_choose_plugin_folders() {
-        for attached in [false, true] {
-            assert!(refused("plugin.addFolder", None, attached).is_some());
-            assert!(refused("plugin.removeFolder", None, attached).is_some());
-            for id in ["plugin.list", "plugin.folders", "plugin.check", "track.setPan"] {
-                assert!(refused(id, None, attached).is_none(), "{id}");
-            }
+        assert!(refused("plugin.addFolder").is_some());
+        assert!(refused("plugin.removeFolder").is_some());
+        for id in ["plugin.list", "plugin.folders", "plugin.check", "track.setPan"] {
+            assert!(refused(id).is_none(), "{id}");
         }
         for id in ["plugin.scan", "plugin.scanFile"] {
-            assert!(refused(id, None, false).is_none(), "{id}");
+            assert!(refused(id).is_none(), "{id}");
         }
     }
 
     #[test]
-    fn attached_agents_never_close_a_tab_nor_change_the_apps_settings() {
+    fn the_person_decides_when_an_attached_agent_closes_a_tab_or_changes_settings() {
         for id in [
             "project.close",
             "audio.setOutput",
@@ -863,25 +940,23 @@ mod refused_tests {
             "plugin.scanFile",
             "library.pin",
         ] {
-            assert!(refused(id, None, true).is_some(), "{id}");
-            assert!(refused(id, None, false).is_none(), "{id} stays open to renandaw-cli mcp");
+            assert!(needs_approval(id, None), "{id}");
+            assert!(refused(id).is_none(), "{id} stays open to renandaw-cli mcp");
         }
         for id in ["project.list", "project.switch", "transport.play", "transport.stop", "edit.undo", "project.save"] {
-            assert!(refused(id, None, true).is_none(), "{id}");
+            assert!(refused(id).is_none() && !needs_approval(id, None), "{id}");
         }
-        assert!(refused("project.autosave", Some(&json!({ "now": true })), true).is_none());
-        assert!(refused("project.autosave", Some(&json!({ "interval": "5m" })), true).is_some());
-        assert!(refused("project.autosave", Some(&json!({ "cleanUp": true })), true).is_some());
+        assert!(!needs_approval("project.autosave", Some(&json!({ "now": true }))));
+        assert!(needs_approval("project.autosave", Some(&json!({ "interval": "5m" }))));
+        assert!(needs_approval("project.autosave", Some(&json!({ "cleanUp": true }))));
     }
 
     #[test]
     fn agents_may_search_the_library_but_not_choose_its_folders() {
-        for attached in [false, true] {
-            assert!(refused("library.addFolder", None, attached).is_some());
-            assert!(refused("library.removeFolder", None, attached).is_some());
-            for id in ["library.search", "library.refresh", "library.folders", "clip.addFiles", "preview.play"] {
-                assert!(refused(id, None, attached).is_none(), "{id}");
-            }
+        assert!(refused("library.addFolder").is_some());
+        assert!(refused("library.removeFolder").is_some());
+        for id in ["library.search", "library.refresh", "library.folders", "clip.addFiles", "preview.play"] {
+            assert!(refused(id).is_none(), "{id}");
         }
     }
 
@@ -893,8 +968,8 @@ mod refused_tests {
     fn every_path_parameter_is_confined_and_every_file_or_folder_parameter_is_a_path() {
         use crate::confine::confine;
         use crate::workspace::Workspace;
-        use serde_json::Value;
         use renandaw_session::{ParamType, PathKind};
+        use serde_json::Value;
 
         // Parameters of these commands name something other than a place on disk to read or write.
         const NOT_A_PLACE: [(&str, &str); 9] = [
@@ -917,7 +992,7 @@ mod refused_tests {
         let (mut unconfined, mut untyped) = (Vec::new(), Vec::new());
         for command in renandaw_session::all_commands().as_array().unwrap() {
             let id = command["id"].as_str().unwrap();
-            if refused(id, None, false).is_some() {
+            if refused(id).is_some() {
                 continue;
             }
             for param in renandaw_session::params_of(id).unwrap() {
@@ -956,13 +1031,9 @@ mod refused_tests {
         for command in renandaw_session::all_commands().as_array().unwrap() {
             let id = command["id"].as_str().unwrap();
             let policy = renandaw_session::policy(id).unwrap();
-            assert_eq!(
-                refused(id, None, false).is_some(),
-                matches!(policy.agents, renandaw_session::Agents::Denied(_)),
-                "{id}"
-            );
-            if matches!(policy.agents, renandaw_session::Agents::NotWhenAttached(_)) {
-                assert!(refused(id, None, true).is_some(), "{id}");
+            assert_eq!(refused(id).is_some(), matches!(policy.agents, renandaw_session::Agents::Denied(_)), "{id}");
+            if matches!(policy.agents, renandaw_session::Agents::AsksWhenAttached) {
+                assert!(needs_approval(id, None), "{id}");
             }
         }
     }

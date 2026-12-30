@@ -8,11 +8,11 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_library::{FileKind, Item};
 use renandaw_soundmap::cache::Analysis;
 use renandaw_soundmap::kinds::Kind;
 use renandaw_soundmap::{DEFAULT_MAX_SECONDS, MAX_SECONDS_RANGE, MAX_SIMILAR, Map, SoundMap, SourceFile};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, CommandKind, CommandSpec, ParamType, optional, param};
 use crate::{Agents, CommandError, PathKind, Policy, Projects};
@@ -84,7 +84,7 @@ static SOUND_MAP_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: set_kind,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
 ];
 

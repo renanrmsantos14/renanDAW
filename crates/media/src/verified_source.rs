@@ -5,8 +5,8 @@
 
 use std::path::Path;
 
-use sha2::{Digest, Sha256};
 use renandaw_model::InstrumentSourceIdentity;
+use sha2::{Digest, Sha256};
 
 use crate::{AudioData, MediaError};
 

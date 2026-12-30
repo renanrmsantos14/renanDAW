@@ -134,9 +134,13 @@ fn adding_a_mapping_while_playing_drives_the_target() {
         max: 1.0,
         bipolar: true,
     });
-    let mut renderer =
-        Renderer::build(&base, crate::RenderInputs::new(renandaw_device_registry::factory()), SR, RenderOptions::PLAYING)
-            .unwrap();
+    let mut renderer = Renderer::build(
+        &base,
+        crate::RenderInputs::new(renandaw_device_registry::factory()),
+        SR,
+        RenderOptions::PLAYING,
+    )
+    .unwrap();
     let mut controller = renderer.controller();
     let monitor = renderer.meter_monitor().clone();
     let mut block = vec![0.0f32; 480 * 2];
@@ -451,14 +455,22 @@ fn adding_a_subtractive_shape_mapping_while_playing_is_heard_and_published() {
         max: 1.0,
         bipolar: true,
     });
-    let mut renderer =
-        Renderer::build(&base, crate::RenderInputs::new(renandaw_device_registry::factory()), SR, RenderOptions::PLAYING)
-            .unwrap();
+    let mut renderer = Renderer::build(
+        &base,
+        crate::RenderInputs::new(renandaw_device_registry::factory()),
+        SR,
+        RenderOptions::PLAYING,
+    )
+    .unwrap();
     let mut controller = renderer.controller();
     let monitor = renderer.meter_monitor().clone();
-    let mut plain =
-        Renderer::build(&base, crate::RenderInputs::new(renandaw_device_registry::factory()), SR, RenderOptions::PLAYING)
-            .unwrap();
+    let mut plain = Renderer::build(
+        &base,
+        crate::RenderInputs::new(renandaw_device_registry::factory()),
+        SR,
+        RenderOptions::PLAYING,
+    )
+    .unwrap();
     let mut block = vec![0.0f32; 480 * 2];
     let mut control = vec![0.0f32; 480 * 2];
     let mut before = Vec::new();
@@ -687,9 +699,13 @@ fn scope_history_survives_shaping_changes_and_old_samples_stay_fixed() {
         vec![lfo(&[("wave", 0.0), ("rate", 1.0), ("sync", 0.0), ("depth", 1.0), ("offset", 0.0)])],
     );
     base.assign_ids().unwrap();
-    let mut renderer =
-        Renderer::build(&base, crate::RenderInputs::new(renandaw_device_registry::factory()), SR, RenderOptions::PLAYING)
-            .unwrap();
+    let mut renderer = Renderer::build(
+        &base,
+        crate::RenderInputs::new(renandaw_device_registry::factory()),
+        SR,
+        RenderOptions::PLAYING,
+    )
+    .unwrap();
     let mut controller = renderer.controller();
     let monitor = renderer.meter_monitor();
     let scope = monitor.scope();
@@ -729,9 +745,13 @@ fn hold_flatlines_the_scope_and_retrigger_steps_it() {
         vec![lfo(&[("wave", 0.0), ("rate", 2.0), ("sync", 0.0), ("phase", 0.25), ("depth", 1.0)])],
     );
     base.assign_ids().unwrap();
-    let mut renderer =
-        Renderer::build(&base, crate::RenderInputs::new(renandaw_device_registry::factory()), SR, RenderOptions::PLAYING)
-            .unwrap();
+    let mut renderer = Renderer::build(
+        &base,
+        crate::RenderInputs::new(renandaw_device_registry::factory()),
+        SR,
+        RenderOptions::PLAYING,
+    )
+    .unwrap();
     let mut controller = renderer.controller();
     let monitor = renderer.meter_monitor();
     let scope = monitor.scope();
@@ -2059,9 +2079,13 @@ fn adding_the_first_mapping_to_a_running_free_lfo_keeps_its_phase() {
     let source = base.channels[0].devices[0].id;
     let target = base.channels[0].devices[1].id;
     let index = renandaw_device_registry::info("subtractive").unwrap().param_index("osc1_shape").unwrap();
-    let mut renderer =
-        Renderer::build(&base, crate::RenderInputs::new(renandaw_device_registry::factory()), SR, RenderOptions::PLAYING)
-            .unwrap();
+    let mut renderer = Renderer::build(
+        &base,
+        crate::RenderInputs::new(renandaw_device_registry::factory()),
+        SR,
+        RenderOptions::PLAYING,
+    )
+    .unwrap();
     let mut controller = renderer.controller();
     let monitor = renderer.meter_monitor().clone();
     let mut block = vec![0.0f32; 480 * 2];

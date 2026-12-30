@@ -5,11 +5,11 @@
 #![allow(clippy::unwrap_used)] // deterministic test helpers
 
 use super::temp_dir::TempDir;
-use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{Player, Session};
+use serde_json::{Value, json};
+use std::path::{Path, PathBuf};
 
 fn session() -> Session {
     Session::new(Project {

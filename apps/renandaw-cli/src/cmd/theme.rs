@@ -72,7 +72,9 @@ fn render(args: &[String]) -> Result<(), String> {
         .map(|exe| exe.canonicalize().unwrap_or(exe))
         .and_then(|exe| exe.parent().map(|dir| dir.join(&name)))
         .filter(|path| path.is_file())
-        .ok_or_else(|| format!("{name} is not beside renandaw-cli; build it with cargo build -p renandaw-theme-render"))?;
+        .ok_or_else(|| {
+            format!("{name} is not beside renandaw-cli; build it with cargo build -p renandaw-theme-render")
+        })?;
     let status =
         std::process::Command::new(&program).args(args).status().map_err(|e| format!("{}: {e}", program.display()))?;
     if status.success() {

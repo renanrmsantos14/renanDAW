@@ -14,10 +14,10 @@ use std::sync::Arc;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use serde_json::json;
 use renandaw_device_api::Role;
 use renandaw_device_registry::DEVICES;
 use renandaw_ui::App;
+use serde_json::json;
 
 type Window = Harness<'static, App>;
 /// What is done in a scene: `Err` names a control it could not find.

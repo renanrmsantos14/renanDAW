@@ -27,9 +27,9 @@ use std::sync::{
 };
 use std::time::Instant;
 
-use rtrb::{Consumer, Producer, RingBuffer};
 use renandaw_device_api::{NoteEvent, NoteInstanceEvent, NoteInstanceId};
 use renandaw_model::TrackId;
+use rtrb::{Consumer, Producer, RingBuffer};
 
 use crate::chain::Chain;
 use crate::record::Recorder;

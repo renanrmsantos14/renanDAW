@@ -73,7 +73,8 @@ pub fn templates(folder: &Path) -> Vec<PathBuf> {
         .map(|e| e.path())
         .filter(|p| {
             p.is_file()
-                && (renandaw_session::is_project_file(p) || p.extension().is_some_and(|e| e.eq_ignore_ascii_case("als")))
+                && (renandaw_session::is_project_file(p)
+                    || p.extension().is_some_and(|e| e.eq_ignore_ascii_case("als")))
         })
         .take(1000)
         .collect();

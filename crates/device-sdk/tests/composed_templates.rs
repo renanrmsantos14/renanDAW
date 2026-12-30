@@ -3,10 +3,10 @@
 
 #![allow(clippy::unwrap_used)]
 
-use std::sync::Arc;
 use renandaw_device_api::NoteEvent as E;
 use renandaw_device_sdk::sample_resource::{PreparedSamples, SampleAsset, SliceMode};
 use renandaw_device_sdk::{DeviceGraph, ProcessContext, granular_template, sampler_template};
+use std::sync::Arc;
 fn samples() -> PreparedSamples {
     let pcm = (0..12000).map(|i| (i as f32 * 0.07).sin() * 0.25).collect::<Vec<_>>();
     let mut s = PreparedSamples::default();

@@ -105,7 +105,7 @@ pub fn nightly(json: &[u8], file: &str) -> Result<Nightly, String> {
         .as_array()
         .into_iter()
         .flatten()
-        // By its exact name: scripts/updater_source.py checks that this line stays.
+        // By its exact name, so no other file of the release is ever taken.
         .find(|a| a["name"].as_str() == Some(file))
     else {
         return Ok(Nightly::NoPackage { version: version.to_string() });

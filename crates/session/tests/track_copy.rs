@@ -4,9 +4,9 @@
 //! Whole tracks cut, copied, pasted and duplicated (#919).
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::json;
 
 use crate::support::run;
 use renandaw_test_support::ProjectBuilder;

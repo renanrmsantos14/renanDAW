@@ -152,12 +152,12 @@ impl App {
             // asks about unsaved changes; it is run again after the answer.
             "view.session" if has_project => {
                 if self.close_settings() {
-                    self.shown = View::Session;
+                    self.show_view(View::Session, false);
                 }
             }
             "view.arrangement" if has_project => {
                 if self.close_settings() {
-                    self.shown = View::Arrangement;
+                    self.show_view(View::Arrangement, false);
                 }
             }
             "view.sampleMapWindow" => self.toggle_map_window(),

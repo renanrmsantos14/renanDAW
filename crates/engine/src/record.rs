@@ -27,8 +27,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use rtrb::{Consumer, Producer, RingBuffer};
 use renandaw_model::TrackId;
+use rtrb::{Consumer, Producer, RingBuffer};
 
 /// Notes the ring holds until the session takes them: far more than are played between two
 /// looks.

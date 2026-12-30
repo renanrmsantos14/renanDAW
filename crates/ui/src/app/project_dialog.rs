@@ -199,17 +199,17 @@ fn draw(
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SaveFormat {
     #[default]
-    renanDAW,
+    RenanDaw,
     Dawproject,
 }
 
 impl SaveFormat {
-    pub const ALL: [Self; 2] = [Self::renanDAW, Self::Dawproject];
+    pub const ALL: [Self; 2] = [Self::RenanDaw, Self::Dawproject];
 
     /// The extension, without the dot.
     pub fn extension(self) -> &'static str {
         match self {
-            Self::renanDAW => renandaw_session::PROJECT_EXTENSION,
+            Self::RenanDaw => renandaw_session::PROJECT_EXTENSION,
             Self::Dawproject => "dawproject",
         }
     }
@@ -217,7 +217,7 @@ impl SaveFormat {
     /// The words in the type field.
     pub fn label(self) -> &'static str {
         match self {
-            Self::renanDAW => "renanDAW project (.renandaw)",
+            Self::RenanDaw => "renanDAW project (.renandaw)",
             Self::Dawproject => "DAWproject (.dawproject)",
         }
     }
@@ -826,7 +826,7 @@ fn draw_agent(
     let painter = ui.painter_at(area);
     let lines = [
         format!("{client} wants to work on your open projects."),
-        "You see every change it makes and can undo it; it cannot close tabs or change settings.".to_string(),
+        "You see every change it makes and can undo it; it asks before opening or closing projects.".to_string(),
         "The name is what the agent says it is.".to_string(),
     ];
     let (first, rest) = (name_ink(), hint_ink());
@@ -843,20 +843,89 @@ fn draw_agent(
         *remember = !*remember;
     }
     let (deny, allow) = (format!("Deny {client}"), format!("Allow {client}"));
-    let clicked = dialog::actions(
-        ui,
-        &painter,
-        panel,
-        &[dialog::Action::new("Deny", &deny), dialog::Action::new("Allow", &allow)],
+    agent_answer(ui, &painter, panel, &deny, &allow).or(closed)
+}
+
+/// The Deny and Allow buttons of an agent's question, by what they are called to a screen reader.
+/// Escape denies. Enter does not allow: letting an agent in takes a click.
+fn agent_answer(ui: &Ui, painter: &egui::Painter, panel: Rect, deny: &str, allow: &str) -> Option<AgentChoice> {
+    let buttons = [dialog::Action::new("Deny", deny), dialog::Action::new("Allow", allow)];
+    match dialog::actions(ui, painter, panel, &buttons) {
+        Some(1) => Some(AgentChoice::Allow),
+        Some(_) => Some(AgentChoice::Deny),
+        None => ui.input(|i| i.key_pressed(Key::Escape)).then_some(AgentChoice::Deny),
+    }
+}
+
+/// The tallest the details of an agent's action get; longer ones scroll.
+const ACTION_DETAILS: f32 = 180.0;
+
+/// Seconds a question must have been on screen before a click allows it.
+const ACTION_READ: f64 = 0.5;
+
+/// Asks whether to let an agent do one `action`, over `area`.
+pub fn show_agent_action(ui: &Ui, area: Rect, action: &super::AgentAction) -> Option<AgentChoice> {
+    let style_class = dialog::enter("agent");
+    crate::kit::floating::area(
+        ui.ctx(),
+        Id::unique("agent-action").with(action.request),
+        crate::kit::floating::Kind::Own,
+    )
+    .order(egui::Order::Foreground)
+    .fixed_pos(area.min)
+    .show(ui.ctx(), |ui| {
+        let mut styled_ui = style_class.ui(ui);
+        let ui = &mut *styled_ui;
+        ui.set_min_size(area.size());
+        draw_agent_action(ui, &style_class, area, action)
+    })
+    .inner
+}
+
+fn draw_agent_action(
+    ui: &mut Ui,
+    dialog: &crate::kit::element::Entered,
+    area: Rect,
+    action: &super::AgentAction,
+) -> Option<AgentChoice> {
+    let mut closed: Option<AgentChoice> = None;
+    // Every detail is read whole: it wraps, and scrolls when there is too much of it.
+    let font = theme::ui_font(theme::TEXT);
+    let width = RECOVERY_WIDTH - 4.0 * PAD;
+    let details = ui.painter().layout(action.details.join("\n"), font.clone(), hint_ink(), width);
+    let shown = details.size().y.min(ACTION_DETAILS);
+    let size = Vec2::new(RECOVERY_WIDTH, 2.0 * LINE + shown + 2.0 * PAD + dialog::BUTTON_HEIGHT);
+    let panel = panel(ui, dialog, area, size, "Allow this action?", &mut closed);
+    let painter = ui.painter_at(area);
+    for (n, (line, color)) in
+        [(format!("{} asks to:", action.client), hint_ink()), (action.title.clone(), name_ink())].iter().enumerate()
+    {
+        let text =
+            Rect::from_min_size(Pos2::new(panel.left(), panel.top() + n as f32 * LINE), Vec2::new(panel.width(), LINE));
+        widgets::text_in(&painter, text, Align2::LEFT_CENTER, line, font.clone(), *color);
+    }
+    let body = Rect::from_min_size(
+        Pos2::new(panel.left(), panel.top() + 2.0 * LINE + PAD * 0.5),
+        Vec2::new(panel.width(), shown),
     );
-    if clicked == Some(1) {
-        return Some(AgentChoice::Allow);
-    }
-    // Enter does not allow: letting an agent in takes a click.
-    if clicked == Some(0) || ui.input(|i| i.key_pressed(Key::Escape)) {
-        return Some(AgentChoice::Deny);
-    }
-    closed
+    let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(body));
+    egui::ScrollArea::vertical()
+        .id_salt(("agent-action", action.request))
+        .auto_shrink([false, false])
+        .show(&mut inner, |ui| ui.label(details));
+    // The next question stands where the last one was: the second half of a double click there
+    // must not allow what nobody has read.
+    let now = ui.input(|i| i.time);
+    let (_, since) = ui.data_mut(|d| {
+        let seen = d.get_temp_mut_or(Id::unique("agent-action-seen"), (action.request, now));
+        if seen.0 != action.request {
+            *seen = (action.request, now);
+        }
+        *seen
+    });
+    agent_answer(ui, &painter, panel, "Deny this action", "Allow this action")
+        .filter(|choice| *choice != AgentChoice::Allow || now - since >= ACTION_READ)
+        .or(closed)
 }
 
 /// Asks whether to move renanDAW's `what` to the folder `to`, a backup made first. `Some(true)` to

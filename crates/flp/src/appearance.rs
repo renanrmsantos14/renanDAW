@@ -6,8 +6,8 @@ use crate::{
     Flp, FlpError, Import,
     records::{data, dword, error, number},
 };
-use std::collections::{BTreeMap, BTreeSet};
 use renandaw_model::{Rgb, Track, TrackId};
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(crate) struct Row {

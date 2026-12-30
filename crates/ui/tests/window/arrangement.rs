@@ -2661,7 +2661,11 @@ pub(super) fn window_with_drums_takes(length: f64) -> Harness<'static, App> {
         project.arrangement.takes.push(renandaw_engine::model::TakeLane {
             track: drums,
             name: format!("Take {n}"),
-            clips: vec![renandaw_engine::model::Clip { id: renandaw_engine::model::ClipId::NONE, length, ..clip.clone() }],
+            clips: vec![renandaw_engine::model::Clip {
+                id: renandaw_engine::model::ClipId::NONE,
+                length,
+                ..clip.clone()
+            }],
             color: None,
         });
     }

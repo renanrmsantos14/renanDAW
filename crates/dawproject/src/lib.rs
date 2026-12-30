@@ -185,7 +185,7 @@ fn entry_bytes(archive: &mut zip::ZipArchive<std::fs::File>, name: &str, max: u6
 
 /// The folder under the system's temporary directory that holds extracted media.
 pub(crate) fn cache_root() -> PathBuf {
-    std::env::temp_dir().join("renandawproject")
+    std::env::temp_dir().join("renandaw-dawproject")
 }
 
 /// Whether `path` is inside the extraction cache, whose entry names carry a `N-` prefix.
@@ -434,7 +434,7 @@ mod tests {
 
     #[test]
     fn an_external_reference_is_named_without_looking_at_the_disk() {
-        let dir = std::env::temp_dir().join(format!("renandawproject-external-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("renandaw-dawproject-external-{}", std::process::id()));
         let _fresh = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let package = dir.join("Song.dawproject");
@@ -452,12 +452,12 @@ mod tests {
     #[test]
     fn a_cache_target_below_a_link_is_refused() {
         use std::os::unix::fs::symlink;
-        let dir = std::env::temp_dir().join(format!("renandawproject-links-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("renandaw-dawproject-links-{}", std::process::id()));
         let _fresh = std::fs::remove_dir_all(&dir);
         let elsewhere = dir.join("elsewhere");
         std::fs::create_dir_all(&elsewhere).unwrap();
         // The folder renanDAW creates in the temporary directory, and one entry's cache folder.
-        let root = dir.join("renandawproject");
+        let root = dir.join("renandaw-dawproject");
         let cache = root.join("0f0f0f0f0f0f0f0f");
         let target = cache.join("audio.wav");
         std::fs::create_dir_all(&cache).unwrap();
@@ -483,7 +483,7 @@ mod tests {
 
     #[test]
     fn a_name_that_leaves_the_cache_folder_has_no_target() {
-        let root = Path::new("/tmp/renandawproject");
+        let root = Path::new("/tmp/renandaw-dawproject");
         assert!(inside(root, "../escape.wav").is_none());
         assert!(inside(root, "/etc/passwd").is_none());
         assert!(inside(root, "audio/../../escape.wav").is_none());
@@ -510,7 +510,7 @@ mod tests {
 
     #[test]
     fn an_index_over_the_entry_cap_is_refused_before_it_is_opened() {
-        let dir = std::env::temp_dir().join(format!("renandawproject-index-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("renandaw-dawproject-index-{}", std::process::id()));
         let _fresh = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("many.dawproject");
@@ -525,7 +525,7 @@ mod tests {
 
     #[test]
     fn a_failed_extraction_leaves_an_earlier_cache_file_intact() {
-        let dir = std::env::temp_dir().join(format!("renandawproject-staged-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("renandaw-dawproject-staged-{}", std::process::id()));
         let _fresh = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("song.dawproject");

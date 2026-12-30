@@ -329,7 +329,10 @@ pub fn finish_backdrops(ctx: &Context) {
     let (mut surfaces, floating_layers) = floating(ctx, &order);
     let host = ctx.data(|data| data.get_temp::<Host>(Id::unique(HOST))).filter(|_| effects_allowed(ctx));
     if renandaw_plugins::trace::on() {
-        renandaw_plugins::trace::state("menu backdrop", format!("{} floating, {} dialogs", surfaces.len(), marked.len()));
+        renandaw_plugins::trace::state(
+            "menu backdrop",
+            format!("{} floating, {} dialogs", surfaces.len(), marked.len()),
+        );
     }
     let see_through = super::surface::available(ctx);
     // In a see-through window the pixels are cleared first, so the sharp content under them does

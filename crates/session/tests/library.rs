@@ -7,9 +7,9 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_library::{Group, Library};
 use renandaw_session::{Projects, Session, blank_project};
+use serde_json::{Value, json};
 
 use crate::support::run;
 use renandaw_test_support::{WavFormat, write_wav};
@@ -455,7 +455,8 @@ fn library_info_reads_a_drum_kit_preset() {
     let pads = (0..renandaw_model::MAX_DRUM_PADS)
         .map(|i| renandaw_model::Branch::pad(format!("Pad {}", i + 1), i as u8))
         .collect();
-    let bytes = renandaw_project_file::group_preset_json(&renandaw_model::Device::drum_kit("Kit", pads), "Kit A").unwrap();
+    let bytes =
+        renandaw_project_file::group_preset_json(&renandaw_model::Device::drum_kit("Kit", pads), "Kit A").unwrap();
     let path = dir.join("Kit A.drum-kit.preset.renandaw");
     std::fs::write(&path, bytes).unwrap();
     let mut p = projects(&settings);

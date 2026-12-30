@@ -22,6 +22,7 @@ mod large_project;
 mod launch_keys;
 mod meters;
 mod mixer_strip;
+mod mixer_view;
 mod open_recent;
 mod piano_roll;
 mod piano_roll_elements;

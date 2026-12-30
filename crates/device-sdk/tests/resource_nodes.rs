@@ -3,9 +3,9 @@
 
 #![allow(clippy::unwrap_used)]
 
-use std::sync::Arc;
 use renandaw_device_sdk::sample_resource::{PreparedSamples, SampleAsset};
 use renandaw_device_sdk::{Connection as C, DeviceGraph, DeviceRole, Node as N, NodeKind as K, SampleInfoField};
+use std::sync::Arc;
 fn bindings(value: Option<f32>) -> PreparedSamples {
     let mut samples = PreparedSamples::default();
     let pcm = value.map_or_else(|| vec![0., 1., 0., -1.], |v| vec![v; 4]);

@@ -1336,7 +1336,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn audio_over_the_readers_per_file_limit_stays_external() {
-        let dir = std::env::temp_dir().join(format!("renandawproject-large-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("renandaw-dawproject-large-{}", std::process::id()));
         let _fresh = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("huge.wav");
@@ -1404,7 +1404,7 @@ mod tests {
 
     #[test]
     fn a_package_over_the_entry_limit_is_refused_before_it_is_written() {
-        let dir = std::env::temp_dir().join(format!("renandawproject-entries-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("renandaw-dawproject-entries-{}", std::process::id()));
         let _fresh = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let project = Project::default();

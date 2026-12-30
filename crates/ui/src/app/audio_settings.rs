@@ -268,7 +268,10 @@ impl App {
                 // chooses a theme does not, or the window behind would flash for one frame.
                 let previewing = self.settings_contents(ui, panel);
                 if renandaw_plugins::trace::on() {
-                    renandaw_plugins::trace::state("settings overlay", format!("previewing={previewing} rect={panel:?}"));
+                    renandaw_plugins::trace::state(
+                        "settings overlay",
+                        format!("previewing={previewing} rect={panel:?}"),
+                    );
                 }
                 if !previewing {
                     // The status bar stays undimmed: an error or a confirmation from the page is
@@ -342,7 +345,8 @@ impl App {
             None => "None written for this project yet".into(),
         };
         let tag_limit = self.projects.file_library_mut().tag_limit();
-        self.about.audio_live = self.session().and_then(Session::player).and_then(renandaw_session::Player::output_info);
+        self.about.audio_live =
+            self.session().and_then(Session::player).and_then(renandaw_session::Player::output_info);
         self.about.audio_late_track = self
             .about
             .audio_live

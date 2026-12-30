@@ -5,9 +5,9 @@
 //! added, copied or pasted, and when an older project whose columns were out of track order opens.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::{Session, blank_project};
+use serde_json::json;
 
 use crate::support::run;
 use renandaw_test_support::ProjectBuilder;

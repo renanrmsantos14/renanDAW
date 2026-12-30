@@ -65,7 +65,10 @@ impl AudioSnapshot {
             .contents
             .iter()
             .flat_map(|c| &c.lanes)
-            .any(|lane| matches!(&lane.data, LaneData::Audio(region) if !have.files.contains_key(&region.file)));
+            .any(|lane| matches!(&lane.data, LaneData::Audio(region) if !have.files.contains_key(&region.file)))
+            || renandaw_media::sampler_devices(project)
+                .iter()
+                .any(|d| d.sample_file().is_some_and(|file| !have.files.contains_key(file)));
         let mut warnings = Vec::new();
         if missing {
             // Trusted as the session trusts it, so a render reads what the project plays.

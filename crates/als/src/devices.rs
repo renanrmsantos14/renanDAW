@@ -9,8 +9,8 @@
 use std::cell::Cell;
 use std::collections::HashSet;
 
-use roxmltree::{Node, NodeId};
 use renandaw_model::{DeviceParam, StretchMode};
+use roxmltree::{Node, NodeId};
 
 use crate::{boolean, number, path, value};
 

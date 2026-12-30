@@ -4,8 +4,8 @@
 //! Attached exports release the window while a render worker is unavailable.
 
 use super::*;
-use std::time::{Duration, Instant};
 use renandaw_engine::model::*;
+use std::time::{Duration, Instant};
 
 fn project() -> Project {
     Project {

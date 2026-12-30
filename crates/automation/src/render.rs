@@ -3,13 +3,13 @@
 
 //! Offline rendering to WAV files, shared by the CLI and the MCP server.
 
-use std::path::Path;
 use renandaw_engine::{RenderInputs, RenderOptions, render_offline_from};
+use std::path::Path;
 
-use serde_json::{Value, json};
 use renandaw_engine::model::{Arrangement, ArrangementLane, Clip, ClipId, Project};
 use renandaw_engine::{AudioPool, Plugins, Renderer, render_offline_with_cue};
 use renandaw_session::{CommandKind, FrozenFiles, OfflinePlugins, Player, PluginEnv, Session, commands, start_offline};
+use serde_json::{Value, json};
 
 use crate::workspace::Workspace;
 

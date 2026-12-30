@@ -8,11 +8,11 @@
 
 use std::path::PathBuf;
 
-use serde_json::{Value, json};
 use renandaw_model::Project;
 use renandaw_plugins::library::Library;
 use renandaw_plugins::scan::{Catalog, PluginInfo};
 use renandaw_session::{ProjectId, Projects, Session, plugin_commands};
+use serde_json::{Value, json};
 
 use crate::support::run;
 

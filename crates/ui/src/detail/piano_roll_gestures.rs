@@ -10,8 +10,8 @@
 use std::time::Duration;
 
 use egui::{Align2, CursorIcon, Id, Pos2, Rect, Sense, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::Note;
+use serde_json::json;
 
 use super::{
     EDGE, EPSILON, Effect, LEAST_KEY_ROWS, Layout, MAX_NOTES_PER_COMMAND, MIN_LENGTH, PianoClip, PianoRollState,

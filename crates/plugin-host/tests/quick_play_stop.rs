@@ -7,10 +7,10 @@
 //! not cost the blocks after it, nor the notes they bring.
 #![allow(clippy::panic, clippy::unwrap_used)] // test helpers outside #[test] functions
 
+use renandaw_engine::{RenderInputs, RenderOptions};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use renandaw_engine::{RenderInputs, RenderOptions};
 
 use renandaw_engine::{AudioPool, LaunchCommand, PluginSlotInfo, Plugins, Renderer, plugin_devices};
 use renandaw_model::*;

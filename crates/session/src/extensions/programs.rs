@@ -18,8 +18,8 @@ use std::time::{Duration, Instant};
 use interprocess::TryClone;
 use interprocess::local_socket::traits::{Listener as _, Stream as _};
 use interprocess::local_socket::{GenericNamespaced, ListenerNonblockingMode, ListenerOptions, Name, NameType, Stream};
-use serde_json::Value;
 use renandaw_plugins::surface::{self, Message};
+use serde_json::Value;
 
 use crate::CommandError;
 
@@ -986,8 +986,11 @@ fn report(events: &Shared, event: Event) {
 /// A fresh name for a control socket, the plug-in host's scheme.
 fn control_name() -> Result<(String, Name<'static>), String> {
     static COUNTER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let id =
-        format!("renandaw-surface-{}-{}", std::process::id(), COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+    let id = format!(
+        "renandaw-surface-{}-{}",
+        std::process::id(),
+        COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    );
     let address = if GenericNamespaced::is_supported() {
         format!("ns:{id}")
     } else {

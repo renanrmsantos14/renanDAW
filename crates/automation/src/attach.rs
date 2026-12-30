@@ -12,15 +12,15 @@
 use std::collections::HashMap;
 use std::io;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::Duration;
 
+use renandaw_session::Projects;
 use rmcp::ServiceExt;
 use serde_json::{Value, json};
-use renandaw_session::Projects;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-use tokio::sync::{Notify, watch};
+use tokio::sync::{Notify, oneshot, watch};
 
 use crate::endpoint::{self, Endpoint, Listener, Stream};
 use crate::server::RenanDawMcp;
@@ -44,6 +44,45 @@ pub enum AppEvent {
     Ask { connection: u64, client: String },
     /// A connection ended (the client left, the person disconnected or denied it).
     Gone { connection: u64 },
+    /// An allowed client wants to do `what`, which the person decides each time: ask, then call
+    /// [`AppEndpoints::answer_action`].
+    AskAction { request: u64, connection: u64, client: String, what: ActionAsk },
+    /// The request of an [`AppEvent::AskAction`] ended before it was answered.
+    ActionGone { request: u64 },
+    /// An allowed action of [`AppEvent::AskAction`] ran, `done` or with an error: the window keeps
+    /// the settings it changed.
+    ActionRan { command: String, params: Value, done: bool },
+}
+
+/// One action the person decides about: what it does in a sentence, and the exact details
+/// (the project, the file, the parameters), one line each.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionAsk {
+    pub title: String,
+    pub details: Vec<String>,
+}
+
+/// What the window itself does for an agent, the person having allowed it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AgentWork {
+    /// Opens a project file in a tab, as the person's own Open does.
+    Open(PathBuf),
+    /// Looks for plug-ins in the background, as Settings does: the window stays usable.
+    Scan { all: bool },
+    /// Reads one plug-in file again, in the background.
+    ScanFile(String),
+}
+
+/// Work for the window, and where its result goes.
+pub struct AgentTask {
+    pub work: AgentWork,
+    answer: oneshot::Sender<Result<Value, String>>,
+}
+
+impl AgentTask {
+    pub fn answer(self, result: Result<Value, String>) {
+        let _ = self.answer.send(result);
+    }
 }
 
 /// The person's answer to a connection.
@@ -71,6 +110,12 @@ impl Connection {
 /// What the runtime's tasks and the window share.
 struct Shared {
     connections: Mutex<HashMap<u64, Connection>>,
+    /// Actions waiting for the person's answer, by request.
+    actions: Mutex<HashMap<u64, oneshot::Sender<bool>>>,
+    next_action: AtomicU64,
+    tasks: mpsc::Sender<AgentTask>,
+    /// A plug-in scan runs in the window: its result replaces the plug-in list.
+    scanning: AtomicBool,
     events: mpsc::Sender<AppEvent>,
     wake: Wake,
 }
@@ -84,6 +129,24 @@ impl Shared {
     fn connections(&self) -> std::sync::MutexGuard<'_, HashMap<u64, Connection>> {
         self.connections.lock().unwrap_or_else(PoisonError::into_inner)
     }
+
+    fn actions(&self) -> std::sync::MutexGuard<'_, HashMap<u64, oneshot::Sender<bool>>> {
+        self.actions.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Takes back an action nobody answered when its request ends.
+struct PendingAction {
+    shared: Arc<Shared>,
+    request: u64,
+}
+
+impl Drop for PendingAction {
+    fn drop(&mut self) {
+        if self.shared.actions().remove(&self.request).is_some() {
+            self.shared.tell(AppEvent::ActionGone { request: self.request });
+        }
+    }
 }
 
 /// How an attached [`RenanDawMcp`] reaches the window: its jobs queue, and the person's answer for
@@ -93,9 +156,68 @@ pub struct AppHost {
     jobs: mpsc::Sender<Job>,
     wake: Wake,
     consent: watch::Receiver<Consent>,
+    shared: Arc<Shared>,
+    connection: u64,
+}
+
+/// Waits for the person's answer to the connection itself.
+async fn allowed(consent: &mut watch::Receiver<Consent>) -> Result<(), String> {
+    loop {
+        let now = *consent.borrow_and_update();
+        match now {
+            Consent::Allowed => return Ok(()),
+            Consent::Denied => return Err("the person did not allow this connection".into()),
+            Consent::Waiting => {
+                if consent.changed().await.is_err() {
+                    return Err("the connection was closed".into());
+                }
+            }
+        }
+    }
 }
 
 impl AppHost {
+    /// Asks the person about one action and waits for the answer: `Err` when they deny it or
+    /// the connection is no longer allowed. An answer is good for this one action.
+    pub(crate) async fn approve(&self, what: ActionAsk) -> Result<(), String> {
+        let mut consent = self.consent.clone();
+        allowed(&mut consent).await?;
+        let request = self.shared.next_action.fetch_add(1, Ordering::Relaxed);
+        let (send, answer) = oneshot::channel();
+        self.shared.actions().insert(request, send);
+        let _pending = PendingAction { shared: Arc::clone(&self.shared), request };
+        let client = self.shared.connections().get(&self.connection).map(|c| c.client.clone()).unwrap_or_default();
+        self.shared.tell(AppEvent::AskAction { request, connection: self.connection, client, what });
+        tokio::select! {
+            biased;
+            Ok(()) = consent.changed() => Err("the connection is no longer allowed; the action was not run".into()),
+            answer = answer => match answer {
+                Ok(true) => Ok(()),
+                _ => Err("the person did not allow this action; nothing was changed".into()),
+            },
+        }
+    }
+
+    /// Whether a plug-in scan is running in the window.
+    pub(crate) fn scanning(&self) -> bool {
+        self.shared.scanning.load(Ordering::Relaxed)
+    }
+
+    /// Tells the window that an allowed action ran.
+    pub(crate) fn ran(&self, command: String, params: Value, done: bool) {
+        self.shared.tell(AppEvent::ActionRan { command, params, done });
+    }
+
+    /// Has the window do `work` and waits for its result.
+    pub(crate) async fn work(&self, work: AgentWork) -> Result<Value, String> {
+        // The person may have disconnected the agent since they allowed the action.
+        allowed(&mut self.consent.clone()).await?;
+        let (answer, result) = oneshot::channel();
+        self.shared.tasks.send(AgentTask { work, answer }).map_err(|_| "renanDAW has closed".to_string())?;
+        (self.wake)();
+        result.await.map_err(|_| "renanDAW has closed".to_string())?
+    }
+
     /// Runs `f` on the window's projects once the person has allowed the connection; waits for
     /// their answer first.
     pub(crate) async fn run<T: Send + 'static>(
@@ -119,19 +241,8 @@ impl AppHost {
         mut f: impl FnMut(&mut Projects, bool) -> Option<Result<T, String>> + Send + 'static,
     ) -> Result<T, String> {
         let mut consent = self.consent.clone();
-        loop {
-            let now = *consent.borrow_and_update();
-            match now {
-                Consent::Allowed => break,
-                Consent::Denied => return Err("the person did not allow this connection".into()),
-                Consent::Waiting => {
-                    if consent.changed().await.is_err() {
-                        return Err("the connection was closed".into());
-                    }
-                }
-            }
-        }
-        let (send, receive) = tokio::sync::oneshot::channel();
+        allowed(&mut consent).await?;
+        let (send, receive) = oneshot::channel();
         let mut send = Some(send);
         let job: Job = Box::new(move |projects| {
             // Disconnect can precede the response channel closing by several frames.
@@ -233,6 +344,7 @@ pub struct AppEndpoints {
     pending: std::cell::RefCell<Vec<Job>>,
     events: mpsc::Receiver<AppEvent>,
     opens: mpsc::Receiver<Vec<PathBuf>>,
+    tasks: mpsc::Receiver<AgentTask>,
     enabled: watch::Sender<bool>,
 }
 
@@ -258,12 +370,21 @@ impl AppEndpoints {
         };
         let (events_tx, events) = mpsc::channel();
         let (opens_tx, opens) = mpsc::channel();
+        let (tasks_tx, tasks) = mpsc::channel();
         let (job_sender, jobs) = mpsc::channel();
         let (enabled, enabled_rx) = watch::channel(false);
-        let shared = Arc::new(Shared { connections: Mutex::new(HashMap::new()), events: events_tx, wake });
+        let shared = Arc::new(Shared {
+            connections: Mutex::new(HashMap::new()),
+            actions: Mutex::new(HashMap::new()),
+            next_action: AtomicU64::new(1),
+            tasks: tasks_tx,
+            scanning: AtomicBool::new(false),
+            events: events_tx,
+            wake,
+        });
         runtime.spawn(serve_app(lock, opens_tx, Arc::clone(&shared)));
         runtime.spawn(serve_agents(key, enabled_rx, job_sender.clone(), Arc::clone(&shared)));
-        Ok(Self { runtime, shared, jobs, job_sender, pending: Default::default(), events, opens, enabled })
+        Ok(Self { runtime, shared, jobs, job_sender, pending: Default::default(), events, opens, tasks, enabled })
     }
 
     /// Lets agents connect, or stops listening and ends every connection.
@@ -306,6 +427,23 @@ impl AppEndpoints {
     pub fn take_opens(&self) -> Option<Vec<PathBuf>> {
         let asked: Vec<Vec<PathBuf>> = self.opens.try_iter().collect();
         (!asked.is_empty()).then(|| asked.into_iter().flatten().collect())
+    }
+
+    /// What the window is to do for agents, each allowed by the person.
+    pub fn take_agent_tasks(&self) -> Vec<AgentTask> {
+        self.tasks.try_iter().collect()
+    }
+
+    /// Whether a plug-in scan runs in the window; agents do not change the plug-in list then.
+    pub fn set_scanning(&self, scanning: bool) {
+        self.shared.scanning.store(scanning, Ordering::Relaxed);
+    }
+
+    /// The person's answer to [`AppEvent::AskAction`]. Deny leaves the connection as it is.
+    pub fn answer_action(&self, request: u64, allow: bool) {
+        if let Some(action) = self.shared.actions().remove(&request) {
+            let _ = action.send(allow);
+        }
     }
 
     /// The person's answer to [`AppEvent::Ask`]. Deny ends the connection.
@@ -370,7 +508,13 @@ impl AppEndpoints {
     #[doc(hidden)]
     pub fn local_host(&self) -> AppHost {
         let (_, consent) = watch::channel(Consent::Allowed);
-        AppHost { jobs: self.job_sender.clone(), wake: Arc::clone(&self.shared.wake), consent }
+        AppHost {
+            jobs: self.job_sender.clone(),
+            wake: Arc::clone(&self.shared.wake),
+            consent,
+            shared: Arc::clone(&self.shared),
+            connection: 0,
+        }
     }
 
     /// The runtime the endpoints run on (tests drive a client on it).
@@ -476,7 +620,7 @@ async fn serve_agent(
 ) {
     let (consent_tx, consent) = watch::channel(Consent::Waiting);
     let end = Arc::new(Notify::new());
-    let host = AppHost { jobs, wake: Arc::clone(&shared.wake), consent };
+    let host = AppHost { jobs, wake: Arc::clone(&shared.wake), consent, shared: Arc::clone(&shared), connection: id };
     let server = RenanDawMcp::attached(host);
     let running = tokio::select! {
         running = server.serve(tokio::io::split(stream)) => match running {

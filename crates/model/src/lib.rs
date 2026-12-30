@@ -1281,6 +1281,13 @@ pub struct ClipContent {
     pub linked: bool,
 }
 
+impl ClipContent {
+    /// Whether this is a pattern: it has lanes, and each names the track it plays.
+    pub fn is_pattern(&self) -> bool {
+        !self.lanes.is_empty() && self.lanes.iter().all(|l| l.target.is_some())
+    }
+}
+
 /// One lane of a clip content. `target` is `None` when the lane plays on whichever track the
 /// clip is placed on (a clip that belongs to one track); it names a track when one content drives
 /// several tracks (a shared pattern).

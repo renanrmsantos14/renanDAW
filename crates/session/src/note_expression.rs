@@ -6,11 +6,11 @@
 //! [spec](../../docs/spec/mpe.md#note-curves-and-editing)). One command, one undo step, like the
 //! other `note.*` commands; the curve is checked by the model's rules before anything changes.
 
-use serde_json::{Value, json};
 use renandaw_model::expression::validate_curve;
 use renandaw_model::{
     ExpressionKind, ExpressionPoint, LaneData, MAX_CONTENT_EXPRESSION_POINTS, MAX_CURVE_POINTS, NoteId, Project,
 };
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::named::find_one;

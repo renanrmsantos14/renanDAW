@@ -3,8 +3,8 @@
 
 //! Put imported placements on the tracks that own their sources and mixer controls.
 use crate::{FlpError, Import, records::error};
-use std::collections::{BTreeMap, BTreeSet};
 use renandaw_model::{ArrangementLane, ChannelId, ClipContent, ClipId, ContentId, Extension, TrackId};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn apply(import: &mut Import) -> Result<(), FlpError> {
     let p = &mut import.project;

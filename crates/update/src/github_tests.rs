@@ -112,7 +112,12 @@ fn list(artifacts: &[String]) -> String {
 /// The marker test-build-links.yml uploads for pull request `pr`'s build in run `linked`, from its
 /// own run `id` (of this repository unless `fork`).
 fn marker(id: u64, pr: u32, linked: u64, fork: bool) -> String {
-    artifact(id, &format!("renandaw-linked-pr{pr}-run{linked}"), "2026-10-18T19:00:00Z", &run(900 + id, "0000000", fork))
+    artifact(
+        id,
+        &format!("renandaw-linked-pr{pr}-run{linked}"),
+        "2026-10-18T19:00:00Z",
+        &run(900 + id, "0000000", fork),
+    )
 }
 
 #[test]
@@ -152,7 +157,7 @@ fn test_builds_are_the_newest_of_each_pull_request_for_this_platform() {
     assert_eq!(builds[1].url, "https://api.example.invalid/2/zip");
     assert_eq!(builds[1].sha256.as_deref(), Some("35f795367fe9dc06fbbfaf6f44b607099ae5d2dcd8d659ca67d7ebee6efea047"));
     assert!(builds[1].needs_sign_in);
-    assert_eq!(builds[1].page, "https://github.com/suhina-daw/suhina-daw/pull/663");
+    assert_eq!(builds[1].page, "https://github.com/renanrmsantos14/renanDAW/pull/663");
 }
 
 #[test]

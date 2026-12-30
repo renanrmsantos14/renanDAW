@@ -5,10 +5,10 @@
 //! the worker's channel barrier; correctness never depends on how quickly the worker runs.
 #![allow(clippy::unwrap_used)]
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{AnalysisPhase, OpenOptions, Player, Projects, Session};
+use serde_json::{Value, json};
 
 fn project() -> Project {
     Project {

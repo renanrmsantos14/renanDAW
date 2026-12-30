@@ -6,8 +6,8 @@
 //! clips: a clip that crosses an edge is split there first, as is usual with
 //! a time selection (`docs/spec/arrangement-editing.md` › Time selection). Each is one undo step.
 
-use serde_json::{Value, json};
 use renandaw_model::{ArrangementLane, Clip, ClipContent, Project, TrackId};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, clip_list, make_room, new_content_id, track_at, track_list};
 use crate::editing::{content_rate, split_with};

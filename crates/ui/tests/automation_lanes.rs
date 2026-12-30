@@ -1038,7 +1038,11 @@ fn render_the_lanes() {
     if let Some(channel) = project.channels.iter_mut().find(|c| Some(c.id) == channel) {
         let mut volume = renandaw_engine::model::AutomationLane::new("volume");
         for (beat, value, curve) in [(0.0, 0.3, 0.0), (16.0, 1.0, 0.6), (48.0, 0.5, -0.5), (64.0, 0.9, 0.0)] {
-            volume.insert(AutomationPoint { beat, value, curve: renandaw_engine::model::automation::Curve::bend(curve) });
+            volume.insert(AutomationPoint {
+                beat,
+                value,
+                curve: renandaw_engine::model::automation::Curve::bend(curve),
+            });
         }
         let mut pan = renandaw_engine::model::AutomationLane::new("pan");
         pan.insert(AutomationPoint::new(8.0, -0.6));
@@ -1355,9 +1359,13 @@ fn ctrl_l_loops_a_painted_range() {
 #[test]
 fn a_painted_range_moves_the_play_start_marker_to_its_start() {
     let project = demo_project();
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     let monitor = renderer.monitor();
     let mut session = Session::new(project);
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));
@@ -1400,8 +1408,10 @@ fn a_pan_moved_by_hand_shows_in_the_open_lanes() {
     // Closed lanes stay closed.
     harness.get_by_label("Hide automation of Drums").click();
     harness.run();
-    let mute =
-        renandaw_ui::kit::widgets::Action::new("track.setMute", serde_json::json!({ "tracks": [drums.0], "mute": true }));
+    let mute = renandaw_ui::kit::widgets::Action::new(
+        "track.setMute",
+        serde_json::json!({ "tracks": [drums.0], "mute": true }),
+    );
     harness.state_mut().run(&mute);
     harness.run();
     assert!(harness.query_by_label("Mute automation on Drums").is_none());

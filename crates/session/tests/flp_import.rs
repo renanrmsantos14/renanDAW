@@ -4,11 +4,11 @@
 //! Authored import fixtures exercised through the session boundary and offline playback.
 #![allow(clippy::unwrap_used)] // fixture helpers outside test functions
 
-use std::sync::Arc;
 use renandaw_engine::{AudioData, AudioPool, RenderInputs, RenderOptions, Renderer};
 use renandaw_model::*;
 use renandaw_session::{OpenOptions, Projects};
 use renandaw_test_support::{WavFormat, write_wav};
+use std::sync::Arc;
 
 use crate::temp_dir::TempDir;
 

@@ -21,11 +21,16 @@ fn a_project_blocked_by_a_native_panel_is_not_remembered() {
     let mut renderer =
         renandaw_engine::Renderer::stopped(session.project(), &Default::default(), 48_000, renandaw_session::devices())
             .unwrap();
-    session.attach_player(renandaw_session::Player::with_output(renderer.controller(), None, std::sync::Arc::new(Panel)));
+    session.attach_player(renandaw_session::Player::with_output(
+        renderer.controller(),
+        None,
+        std::sync::Arc::new(Panel),
+    ));
     let active = app.projects_mut().add(session, None).unwrap();
     let mut window = Window {
         app,
         agents: None,
+        agent_scan: None,
         splash: None,
         start_up: None,
         graphics_now: Graphics::default(),

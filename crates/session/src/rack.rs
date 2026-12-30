@@ -2350,8 +2350,10 @@ impl Rack {
             // A busy engine is sent it again with the next sync. Any other failure would come again
             // every frame, so it is said once, and the next edit builds a graph with the change.
             let sent = player.update_with_scenes(project, None);
-            self.graph_due =
-                matches!(sent, Err(renandaw_engine::ControlError::Full(_) | renandaw_engine::ControlError::StretchBusy));
+            self.graph_due = matches!(
+                sent,
+                Err(renandaw_engine::ControlError::Full(_) | renandaw_engine::ControlError::StretchBusy)
+            );
             self.graph_stale = sent.is_err();
             if let Err(e) = sent
                 && !self.graph_due
@@ -2498,7 +2500,12 @@ impl Rack {
     /// removed): once the clips have stayed put a moment, each is stopped and, when its state
     /// with its edits is back, loaded again with the new clips; the edits of clips that are
     /// still there come back with it (ADR 0033). Returns whether one was stopped.
-    fn follow_clips(&mut self, project: &Project, audio: &AudioPool, devices: &[renandaw_engine::PluginDevice]) -> bool {
+    fn follow_clips(
+        &mut self,
+        project: &Project,
+        audio: &AudioPool,
+        devices: &[renandaw_engine::PluginDevice],
+    ) -> bool {
         let mut rebind = Vec::new();
         let mut updates = Vec::new();
         for found in devices {

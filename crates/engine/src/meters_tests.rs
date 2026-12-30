@@ -223,8 +223,8 @@ fn meters_follow_their_tracks_through_an_edit_while_playing() {
 #[test]
 fn a_launched_clip_moves_its_track_meter() {
     let project = crate::chain_tests::project(vec![crate::chain_tests::note(0.0, 4.0, 69)], 4.0, vec![]);
-    let mut renderer =
-        Renderer::stopped(&project, &crate::AudioPool::new(), SR, renandaw_device_registry::factory()).expect("renderer");
+    let mut renderer = Renderer::stopped(&project, &crate::AudioPool::new(), SR, renandaw_device_registry::factory())
+        .expect("renderer");
     let mut controller = renderer.controller();
     blocks(&mut renderer, 20, 256);
     assert_eq!(controller.meter_monitor().track(TrackId(1)), Some(Level::default()));

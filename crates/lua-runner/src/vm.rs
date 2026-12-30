@@ -10,8 +10,8 @@
 //! the runner's convenience — the boundary that is enforced is the process (ADR 0015 › Trust) —
 //! but every removal is tested.
 
-use serde_json::Value;
 use renandaw_plugins::surface::MAX_DEPTH;
+use serde_json::Value;
 
 use mlua::{Function, LightUserData, Lua, MultiValue as LuaMultiValue, Table, Value as LuaValue};
 

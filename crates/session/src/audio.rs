@@ -9,9 +9,9 @@
 
 use std::sync::Arc;
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, DeviceAssets};
 use renandaw_model::Project;
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::commands::{CommandKind, CommandSpec, ParamType, optional, param};
@@ -582,7 +582,7 @@ static AUDIO_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Audio, crate::commands::Effect::Change),
         run: set_output,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "audio.setTrackInput",
@@ -594,7 +594,7 @@ static AUDIO_COMMANDS: &[CommandSpec<Projects>] = &[
         )],
         kind: CommandKind::on(crate::commands::Target::Audio, crate::commands::Effect::Change),
         run: set_track_input,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "output.setCuePair",
@@ -602,7 +602,7 @@ static AUDIO_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[param("pair", ParamType::Integer, "1 for channels 3/4, 2 for 5/6 … up to 31; 0 for the main output")],
         kind: CommandKind::on(crate::commands::Target::Audio, crate::commands::Effect::Change),
         run: set_cue_pair,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "output.setCueVolume",
@@ -610,7 +610,7 @@ static AUDIO_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[param("db", ParamType::Decibels, "dB, -inf (or below -150) for silence, at most +12; 0 is unity")],
         kind: CommandKind::on(crate::commands::Target::Audio, crate::commands::Effect::Change),
         run: set_cue_volume,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "audio.setRenderThreads",
@@ -618,7 +618,7 @@ static AUDIO_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[param("threads", ParamType::Integer, "0 for automatic, 1 for the render thread alone, 2 to 9")],
         kind: CommandKind::on(crate::commands::Target::Audio, crate::commands::Effect::Change),
         run: set_render_threads,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "audio.info",

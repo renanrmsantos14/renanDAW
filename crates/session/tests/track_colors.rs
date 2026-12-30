@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::support::run;
-use serde_json::json;
 use renandaw_model::{Rgb, TrackId};
 use renandaw_session::{Session, blank_project};
+use serde_json::json;
 
 #[test]
 fn several_tracks_change_atomically_and_round_trip_with_one_undo() {

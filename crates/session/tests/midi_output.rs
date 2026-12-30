@@ -6,8 +6,8 @@
 //! send notes back round refused. The routing and timing themselves are tested in the engine.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_session::{Projects, Session};
+use serde_json::json;
 
 use crate::support::run;
 

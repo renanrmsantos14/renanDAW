@@ -4,9 +4,9 @@
 //! The crossfader commands (`docs/spec/crossfader.md`): the value, the per-track assign, the
 //! gesture and undo, and the malformed inputs.
 
-use serde_json::json;
 use renandaw_model::CrossfadeAssign;
 use renandaw_session::{Session, blank_project};
+use serde_json::json;
 
 use crate::support::run;
 

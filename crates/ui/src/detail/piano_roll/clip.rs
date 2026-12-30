@@ -105,7 +105,12 @@ impl Placement {
 /// The piano roll for the arrangement clip `id` on `track`; `None` when the clip is missing or
 /// plays audio.
 pub fn arrangement_clip(project: &Project, track: TrackId, id: ClipId) -> Option<PianoClip> {
-    let lane = project.arrangement.lanes.iter().find(|l| l.track == Some(track))?;
+    // A free lane's clip is a pattern, shown for the one of its tracks asked for.
+    let lane = project
+        .arrangement
+        .lanes
+        .iter()
+        .find(|l| l.track.is_none_or(|t| t == track) && l.clips.iter().any(|c| c.id == id))?;
     let clip = lane.clips.iter().find(|c| c.id == id)?;
     let mut piano = piano_clip_from(project, track, clip)?;
     // The note commands name the clip by its id; the track is there for what reads it.
@@ -166,8 +171,11 @@ pub(super) fn piano_clip_from(project: &Project, track: TrackId, clip: &Clip) ->
         })
         .reduce(f64::min);
     let position = project.tracks.iter().position(|t| t.id == track)?;
-    let color =
-        project.tracks.get(position).map(|track| track_color(track, position)).unwrap_or(renandaw_session::colors::MIDI);
+    let color = project
+        .tracks
+        .get(position)
+        .map(|track| track_color(track, position))
+        .unwrap_or(renandaw_session::colors::MIDI);
     let ts = project.transport.time_signature;
     let bar_beats =
         if ts.denominator == 0 { 4.0 } else { f64::from(ts.numerator.max(1)) * 4.0 / f64::from(ts.denominator) };

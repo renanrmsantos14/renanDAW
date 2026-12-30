@@ -5,11 +5,11 @@
 //! the `project.*` (on the open projects) ones too, and a `project opened` line for each project opened (#821). The
 //! trace file is one per process, so this test has a test binary of its own.
 
-use serde_json::json;
 use renandaw_session::Session;
 use renandaw_ui::demo::demo_project;
 use renandaw_ui::kit::widgets::Action;
 use renandaw_ui::{App, OpenAs};
+use serde_json::json;
 
 #[test]
 fn projects_commands_are_written_to_the_trace() {

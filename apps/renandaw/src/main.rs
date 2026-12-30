@@ -143,7 +143,9 @@ fn endpoints(
             match running.hand_over(&files) {
                 Ok(()) => Err(()),
                 Err(e) => {
-                    eprintln!("warning: renanDAW is running but did not take the project ({e}); starting another window");
+                    eprintln!(
+                        "warning: renanDAW is running but did not take the project ({e}); starting another window"
+                    );
                     Ok(None)
                 }
             }
@@ -191,8 +193,10 @@ fn main() -> ExitCode {
         (renandaw_plugins::library::old_settings_folder(), renandaw_plugins::library::new_settings_folder()),
         (eframe::storage_dir(OLD_APP_ID), eframe::storage_dir(APP_ID)),
     ];
-    let copied: Vec<String> =
-        old_folders.into_iter().filter_map(|(old, new)| renandaw_plugins::library::adopt_old_folder(old, new)).collect();
+    let copied: Vec<String> = old_folders
+        .into_iter()
+        .filter_map(|(old, new)| renandaw_plugins::library::adopt_old_folder(old, new))
+        .collect();
     let (mut settings, mut settings_warnings) = load_settings();
     // The settings folder is named outside the settings (`data_folder`).
     settings.data_folder =
@@ -234,6 +238,7 @@ fn main() -> ExitCode {
     let mut window = Window {
         app: App::new(),
         agents,
+        agent_scan: None,
         graphics_now,
         editors_embeddable: false,
         see_through: if see_through_asked { None } else { Some(false) },
@@ -456,6 +461,8 @@ struct Window {
     /// The build's endpoints: later starts' projects, and agents working on the open projects
     /// (ADR 0028); `None` with `--new-instance`.
     agents: Option<renandaw_automation::AppEndpoints>,
+    /// The plug-in scan an agent waits for.
+    agent_scan: Option<renandaw_automation::AgentTask>,
     /// Shown over the first frames while renanDAW starts; gone once it has faded out.
     splash: Option<Splash>,
     /// What starting does once the splash is on screen.
@@ -732,12 +739,40 @@ impl Window {
             match event {
                 renandaw_automation::AppEvent::Ask { connection, client } => self.app.ask_agent(connection, client),
                 renandaw_automation::AppEvent::Gone { connection } => self.app.agent_gone(connection),
+                renandaw_automation::AppEvent::AskAction { request, connection, client, what } => {
+                    self.app.ask_agent_action(renandaw_ui::app::AgentAction {
+                        request,
+                        connection,
+                        client,
+                        title: what.title,
+                        details: what.details,
+                    });
+                }
+                renandaw_automation::AppEvent::ActionGone { request } => self.app.agent_action_gone(request),
+                renandaw_automation::AppEvent::ActionRan { command, params, done } => {
+                    self.app.keep_agent_setting(&command, &params, done);
+                }
             }
         }
         if agents.run_jobs(self.app.projects_mut()) > 0 {
             self.app.note_outside_change();
         }
         self.app.set_agents(agents.connected());
+        let tasks = agents.take_agent_tasks();
+        for task in tasks {
+            self.agent_task(task);
+        }
+        let scanning = self.app.scanning();
+        if !scanning && let Some(task) = self.agent_scan.take() {
+            task.answer(match self.app.take_scan_result() {
+                Some(Ok((read, failed))) => Ok(serde_json::json!({ "read": read, "failed": failed })),
+                Some(Err(e)) => Err(e),
+                None => Err("the plug-in scan stopped without a result".into()),
+            });
+        }
+        if let Some(agents) = self.agents.as_ref() {
+            agents.set_scanning(scanning);
+        }
         // A later start comes forward here, with its project if it had one.
         if let Some(files) = opens {
             ctx.send_viewport_cmd(eframe::egui::ViewportCommand::Minimized(false));
@@ -746,6 +781,35 @@ impl Window {
                 self.open(&path, OpenAs::NewTab);
             }
         }
+    }
+
+    /// Does what an agent asked of the window, the person having allowed it. A scan answers when
+    /// it ends.
+    fn agent_task(&mut self, task: renandaw_automation::AgentTask) {
+        use renandaw_automation::AgentWork;
+        let started = match &task.work {
+            AgentWork::Open(path) => {
+                let path = path.clone();
+                return task.answer(self.open_for_agent(&path));
+            }
+            AgentWork::Scan { all } => self.app.scan_for_agent(None, *all),
+            AgentWork::ScanFile(file) => self.app.scan_for_agent(Some(file.clone()), false),
+        };
+        match started {
+            Ok(()) => self.agent_scan = Some(task),
+            Err(e) => task.answer(Err(e)),
+        }
+    }
+
+    /// Opens a project file in a new tab for an agent, and says how it went.
+    fn open_for_agent(&mut self, path: &Path) -> Result<serde_json::Value, String> {
+        let warnings = self
+            .open_project_file(path, OpenAs::NewTab)?
+            .ok_or("the project did not open; the app's status bar says why")?;
+        let id = self.app.projects().active().ok_or("the project did not open")?;
+        let session = self.app.projects_mut().session_mut(Some(id)).map_err(|e| e.message().to_owned())?;
+        let info = session.execute("project.info", &serde_json::json!({})).map_err(|e| e.message().to_owned())?;
+        Ok(serde_json::json!({ "project": id.0, "info": info, "warnings": warnings }))
     }
 
     /// The projects Finder asked renanDAW to open while it runs (macOS; ADR 0042 › 4): the window
@@ -781,6 +845,9 @@ impl Window {
         let Some(agents) = self.agents.as_ref() else { return };
         for (connection, allow) in self.app.take_agent_answers() {
             agents.answer(connection, allow);
+        }
+        for (request, allow) in self.app.take_agent_action_answers() {
+            agents.answer_action(request, allow);
         }
         for connection in self.app.take_agent_disconnects() {
             agents.disconnect(connection);
@@ -848,14 +915,22 @@ impl Window {
             self.app.request_open(path.to_path_buf());
             return;
         }
-        match self.app.projects_mut().open_path(path, renandaw_session::OpenOptions { audio: false }) {
-            Ok((session, warnings)) => {
-                if self.show_session(session, warnings, how) {
-                    self.remember(path);
-                }
-            }
-            Err(e) => self.app.set_status(Status::Error(e.message().to_owned())),
+        if let Err(e) = self.open_project_file(path, how) {
+            self.app.set_status(Status::Error(e));
         }
+    }
+
+    /// Opens a project file and remembers it as recent. Gives its warnings, or `None` when its
+    /// audio kept it from opening, which the status bar says.
+    fn open_project_file(&mut self, path: &Path, how: OpenAs) -> Result<Option<Vec<String>>, String> {
+        let options = renandaw_session::OpenOptions { audio: false };
+        let (session, warnings) =
+            self.app.projects_mut().open_path(path, options).map_err(|e| e.message().to_owned())?;
+        if !self.show_session(session, warnings.clone(), how) {
+            return Ok(None);
+        }
+        self.remember(path);
+        Ok(Some(warnings))
     }
 
     /// Makes a new project, blank or from a template, and opens it in a new tab.
@@ -921,7 +996,8 @@ impl Window {
         let previous = std::mem::replace(&mut self.data_folder, chosen.to_owned());
         let Some(default) = default_data_dir() else { return };
         if data_override().is_some() {
-            self.app.set_status(Status::Hint("--data-dir or RENANDAW_DATA chooses the settings folder this time".into()));
+            self.app
+                .set_status(Status::Hint("--data-dir or RENANDAW_DATA chooses the settings folder this time".into()));
             return;
         }
         let to = if chosen.is_empty() { default.clone() } else { PathBuf::from(chosen) };

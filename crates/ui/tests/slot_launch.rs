@@ -7,13 +7,13 @@
 use egui::{Event, Modifiers, PointerButton, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use serde_json::json;
 use renandaw_engine::model::LaunchMode;
 use renandaw_ui::demo::demo_project;
 use renandaw_ui::interaction::grid::TrackGrid;
 use renandaw_ui::kit::theme;
 use renandaw_ui::kit::widgets::Action;
 use renandaw_ui::session::session_view::{self, SessionViewState};
+use serde_json::json;
 
 struct View {
     grid: TrackGrid,

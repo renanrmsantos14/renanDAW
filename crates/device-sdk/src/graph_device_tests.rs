@@ -30,7 +30,9 @@ fn expression_graph(output: &str) -> DeviceGraph {
 
 #[test]
 fn mpe_voice_groups_receive_independent_pitch_pressure_and_timbre_signals() {
-    use renandaw_device_api::{NoteExpressionKind as Kind, NoteExpressionState, NoteInstanceEvent as E, NoteInstanceId};
+    use renandaw_device_api::{
+        NoteExpressionKind as Kind, NoteExpressionState, NoteInstanceEvent as E, NoteInstanceId,
+    };
     for (output, kind, a, b) in
         [("pitch", Kind::Pitch, 12., -4.), ("pressure", Kind::Pressure, 0.2, 0.7), ("timbre", Kind::Timbre, 0.3, 0.8)]
     {

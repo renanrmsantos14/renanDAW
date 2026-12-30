@@ -9,8 +9,8 @@
 //! drop-down whose list opens under it when tapped.
 
 use egui::{Align2, Id, Pos2, Rect, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::{InputChannels, MidiPort, MidiTarget, Monitor, TrackId};
+use serde_json::json;
 
 use crate::interaction::grid::Column;
 use crate::interaction::menus;

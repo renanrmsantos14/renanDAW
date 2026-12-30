@@ -5,13 +5,13 @@
 //! (`commands/clip.rs` holds `clip.*`), next to the functions that run it; a new namespace's
 //! module is added to [`NAMESPACES`]. Tests are in `crates/session/tests/`.
 
-use serde_json::{Value, json};
 use renandaw_engine::{ColumnStatus, LaunchCommand, MAX_START_BEAT, Quantization, Queued};
 use renandaw_model::{
     ArrangementLane, Channel, ChannelId, ChannelRole, Clip, ClipContent, ClipId, ClipPlace, FadeCurve, FadeShape,
     LaneData, LoopRange, MAX_GROUP_DEPTH, Marker, MidiPort, Project, Scene, SceneId, Slot, TimeSignature, Track,
     TrackId,
 };
+use serde_json::{Value, json};
 
 use crate::{
     CommandError, Session, device_groups, devices, editing, files, follow, launch, meters, note_expression, note_tools,
@@ -35,6 +35,7 @@ mod marker;
 mod mixer;
 mod note;
 mod pad;
+pub(crate) mod pattern;
 mod preview;
 mod project;
 mod range;
@@ -383,8 +384,11 @@ const CLIP: Param = optional(
     "the clip: its id, from project.clips or project.launcher, or a name only one clip has; instead of track with index or scene",
 );
 /// The clip's track, for the positional forms `index` and `scene`; not needed with `clip`.
-const CLIP_TRACK: Param =
-    optional("track", ParamType::Track, "with index or scene: the clip's track, id or name (not needed with clip)");
+const CLIP_TRACK: Param = optional(
+    "track",
+    ParamType::Track,
+    "with index or scene: the clip's track, id or name; with clip only for a placed pattern: which of its channels",
+);
 /// A note command's clip: an arrangement clip by index, or a launcher clip by scene.
 const CLIP_INDEX: Param = optional(
     "index",
@@ -558,15 +562,9 @@ pub enum Agents {
     Allowed,
     /// Never: what it changes is the person's choice, said in the reason.
     Denied(&'static str),
-    /// Not by an agent attached to the app's open tabs, which works on projects; the reason
-    /// says why, usually [`Agents::SETTINGS`].
-    NotWhenAttached(&'static str),
-}
-
-impl Agents {
-    /// Why most commands an attached agent may not run are closed to it.
-    pub const SETTINGS: &'static str =
-        "changes the app's settings or the person's library; agents attached to the app work on projects";
+    /// The person decides each time an agent attached to the app runs it: it closes a tab or
+    /// changes the app's settings or the person's library.
+    AsksWhenAttached,
 }
 
 // By hand: a derive would ask `T: Copy` of the session the command runs on.
@@ -750,6 +748,7 @@ static NAMESPACES: &[&[CommandSpec]] = &[
     branch::COMMANDS,
     macros::COMMANDS,
     pad::COMMANDS,
+    pattern::COMMANDS,
     automation::COMMANDS,
     returns::COMMANDS,
     effect_returns::COMMANDS,
@@ -1673,7 +1672,15 @@ pub(crate) fn named_clip(p: &Project, params: &Value) -> Result<Option<NamedClip
         }
     }
     let id = clip_param(p, value)?;
-    let (track, place) = clip_track(p, id)?;
+    let free = pattern::free_clip_tracks(p, id);
+    let (track, place) = match (free.first(), p.clip_place(id)) {
+        // A pattern on a free lane: the channel `track` names, else its first.
+        (Some(&first), Some(place)) => {
+            let asked = if args.has("track") { track_id(p, params)? } else { first };
+            (if free.contains(&asked) { asked } else { first }, place)
+        }
+        _ => clip_track(p, id)?,
+    };
     if args.has("track") && track_id(p, params)? != track {
         return Err(format!("clip {id} is not on that track").into());
     }

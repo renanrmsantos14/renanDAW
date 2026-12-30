@@ -8,11 +8,11 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use serde_json::json;
 use renandaw_session::{Projects, Session, blank_project};
 use renandaw_ui::browser::BrowserState;
 use renandaw_ui::browser::browser_view;
 use renandaw_ui::settings::Settings;
+use serde_json::json;
 
 struct State {
     projects: Projects,

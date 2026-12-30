@@ -22,10 +22,10 @@
 use std::collections::VecDeque;
 
 use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use serde_json::json;
 use renandaw_device_compressor::{READOUT_FLOOR_DB, gain_change, readout};
 use renandaw_device_sdk::ui::READOUT_IDS;
 use renandaw_engine::model::TrackId;
+use serde_json::json;
 
 use crate::detail::detail_view::{DeviceAt, GraphParameter};
 use crate::kit::widgets::{Action, fixed};

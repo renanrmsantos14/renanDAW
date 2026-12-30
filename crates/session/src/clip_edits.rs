@@ -9,8 +9,8 @@
 //! copy of it first (ADR 0001), and each call is one undo step. A clip that holds audio refuses
 //! them: it has no notes.
 
-use serde_json::{Value, json};
 use renandaw_model::{LaneData, LoopRange, Note, NoteExpression, Notes, Shared, on_eighth};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::notes::{

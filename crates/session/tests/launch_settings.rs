@@ -6,10 +6,10 @@
 //! offline (`docs/spec/clip-launching.md` › Launch settings).
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{Player, Session};
+use serde_json::{Value, json};
 
 use crate::support::run;
 

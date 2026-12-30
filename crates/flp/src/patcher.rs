@@ -6,8 +6,8 @@
 //! 011a03f23d9db7f10f07cd7d165cc978a9dda263, <https://github.com/ItsAlphaNeon/Lemon-Studio>.
 //! Changes: bounded borrowed parsing and conversion into existing device groups.
 //! MIDI port classes confirmed from the user's authored project; see the mapping spec.
-use std::collections::{BTreeMap, BTreeSet};
 use renandaw_model::{Branch, Device, DeviceGroup, DeviceKind, Extension};
+use std::collections::{BTreeMap, BTreeSet};
 
 fn word(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(at..at.checked_add(4)?)?.try_into().ok()?))

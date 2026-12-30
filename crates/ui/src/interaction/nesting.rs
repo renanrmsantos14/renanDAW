@@ -9,8 +9,8 @@
 use std::collections::BTreeSet;
 
 use egui::{Color32, Id, Painter, Rect, Shape, Stroke, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::{Project, TrackId};
+use serde_json::json;
 
 use crate::kit::widgets::{self, Action};
 

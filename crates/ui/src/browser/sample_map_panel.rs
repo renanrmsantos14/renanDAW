@@ -10,11 +10,11 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 
 use egui::{Rect, Ui};
-use serde_json::json;
 use renandaw_session::Projects;
 use renandaw_soundmap::Map;
 use renandaw_soundmap::grid::Grid;
 use renandaw_soundmap::layout::Progress;
+use serde_json::json;
 
 use crate::browser::sample_map::{self, Busy, Layout, MapEvent, MapPoint, MapView, StatusPart};
 use crate::browser::{BrowserState, Place, ResultsMode};

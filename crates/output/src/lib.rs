@@ -53,10 +53,10 @@ pub mod devices;
 mod exclusive;
 mod input;
 
+use renandaw_engine::{RenderInputs, RenderOptions};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
-use renandaw_engine::{RenderInputs, RenderOptions};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SizedSample};
@@ -1584,7 +1584,9 @@ pub fn open_chosen(
             };
             let mut renderer = Renderer::build(
                 &project,
-                RenderInputs::from_audio(&audio, renandaw_session::devices()).with_assets(&assets).with_plugins(plugins),
+                RenderInputs::from_audio(&audio, renandaw_session::devices())
+                    .with_assets(&assets)
+                    .with_plugins(plugins),
                 output.sample_rate,
                 RenderOptions::STOPPED,
             )

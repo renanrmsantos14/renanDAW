@@ -134,7 +134,9 @@ fn project_exchange_fades_main_and_cue_across_render_blocks() {
 #[test]
 fn renderer_exchange_returns_the_same_project_and_retains_device_input() {
     fn stopped() -> Box<Renderer> {
-        Box::new(Renderer::stopped(&Project::default(), &AudioPool::new(), 48_000, renandaw_session::devices()).unwrap())
+        Box::new(
+            Renderer::stopped(&Project::default(), &AudioPool::new(), 48_000, renandaw_session::devices()).unwrap(),
+        )
     }
     let (mut owner, mut render) = renderer_exchange();
     let mut first = stopped();
@@ -530,9 +532,13 @@ fn the_priority_notice_is_told_once() {
 #[test]
 fn the_render_thread_says_its_priority_first() {
     let said = std::thread::spawn(|| {
-        let renderer =
-            Renderer::stopped(&renandaw_model::Project::default(), &AudioPool::new(), 48_000, renandaw_session::devices())
-                .unwrap();
+        let renderer = Renderer::stopped(
+            &renandaw_model::Project::default(),
+            &AudioPool::new(),
+            48_000,
+            renandaw_session::devices(),
+        )
+        .unwrap();
         let (producer, _consumer) = ring(256);
         let (stop, progress) = (AtomicBool::new(true), Progress::default());
         let (joined, said) = mpsc::sync_channel(1);
@@ -932,8 +938,9 @@ fn project_switch_new_close_and_preview_retain_one_owner() {
             previous: Option<Player>,
         ) -> Result<Opened, String> {
             drop(previous);
-            let mut renderer = Renderer::new(project, choice.sample_rate.unwrap_or(48_000), renandaw_session::devices())
-                .map_err(|e| e.to_string())?;
+            let mut renderer =
+                Renderer::new(project, choice.sample_rate.unwrap_or(48_000), renandaw_session::devices())
+                    .map_err(|e| e.to_string())?;
             let controller = renderer.controller();
             self.1.fetch_add(1, Ordering::Relaxed);
             let mut owner = Owner::start(Arc::clone(&self.0), move |_, requests| {
@@ -1029,8 +1036,9 @@ fn rejected_renderer_exchange_closes_the_owner_before_retry() {
     })
     .unwrap();
     owner.wait_without_timeout = true;
-    let renderer =
-        Box::new(Renderer::stopped(&Project::default(), &AudioPool::new(), 48_000, renandaw_session::devices()).unwrap());
+    let renderer = Box::new(
+        Renderer::stopped(&Project::default(), &AudioPool::new(), 48_000, renandaw_session::devices()).unwrap(),
+    );
     let error = renandaw_session::OutputHandle::exchange_renderer(&mut owner, renderer).err().unwrap();
     assert_eq!(error, "simulated exchange failure");
     drop(owner);

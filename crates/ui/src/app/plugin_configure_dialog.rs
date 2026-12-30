@@ -11,9 +11,9 @@
 use std::collections::{BTreeMap, HashSet};
 
 use egui::{Align2, Color32, Id, Key, Pos2, Rect, Sense, Ui, Vec2};
-use serde_json::json;
 use renandaw_device_sdk::ParameterControl;
 use renandaw_engine::model::TrackId;
+use serde_json::json;
 
 use super::project_dialog::{CloseChoice, LINE};
 use crate::detail::detail_view::{self, DeviceBox, GraphParameter, PluginBox};

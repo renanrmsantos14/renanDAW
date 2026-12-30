@@ -8,8 +8,8 @@
 use std::collections::BTreeSet;
 
 use egui::{Align2, Color32, CursorIcon, Id, PointerButton, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
-use serde_json::{Value, json};
 use renandaw_engine::model::{Clip, ClipId, LaneData, Note, NoteId, Notes, Project, Scale, TrackId};
+use serde_json::{Value, json};
 
 use crate::detail::detail_view::ClipRef;
 use crate::detail::midi_tools::{ToolSettings, ToolsTab, Transform};

@@ -331,8 +331,8 @@ fn flaky(file: &str) -> Result<Vec<renandaw_plugins::scan::PluginInfo>, String> 
 /// scanner keeps a few of these running so a scan does not start a process per file; one that
 /// crashes or hangs on a file is ended and replaced.
 fn scan_worker() -> ! {
-    use std::io::BufRead;
     use renandaw_plugins::scan::{SCAN_MARKER, scan_answer};
+    use std::io::BufRead;
     let stdin = std::io::stdin();
     for line in stdin.lock().lines() {
         let Ok(file) = line else { break };

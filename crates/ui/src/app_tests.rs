@@ -542,7 +542,8 @@ fn failed_sampler_decode_leaves_the_empty_track_unchanged() {
     let before = app.session().unwrap().project().clone();
     for short in [false, true] {
         let (send, decoded) = std::sync::mpsc::channel();
-        let data = std::sync::Arc::new(renandaw_engine::AudioData { sample_rate: 48000, channels: 1, samples: vec![0.] });
+        let data =
+            std::sync::Arc::new(renandaw_engine::AudioData { sample_rate: 48000, channels: 1, samples: vec![0.] });
         let result = if short {
             vec![(PathBuf::from("/invalid.wav"), None, data.clone(), crate::kit::waveform::peaks(&data))]
         } else {
@@ -579,7 +580,11 @@ fn failed_pad_sample_decode_leaves_the_kit_unchanged() {
         vec![(
             PathBuf::from("/samples/kick.wav"),
             None,
-            std::sync::Arc::new(renandaw_engine::AudioData { sample_rate: 48000, channels: 1, samples: vec![0.25; 480] }),
+            std::sync::Arc::new(renandaw_engine::AudioData {
+                sample_rate: 48000,
+                channels: 1,
+                samples: vec![0.25; 480],
+            }),
             crate::kit::waveform::peaks(&std::sync::Arc::new(renandaw_engine::AudioData {
                 sample_rate: 48000,
                 channels: 1,
@@ -677,17 +682,15 @@ fn sampler_source_uses_the_shown_track_when_two_tracks_share_a_channel() {
     harness.step();
     harness.ctx.data(|data| {
         assert!(
-            data.get_temp::<std::sync::Arc<renandaw_engine::AudioData>>(crate::detail::device_canvas::sample_source_id(
-                TrackId(2),
-                0
-            ))
+            data.get_temp::<std::sync::Arc<renandaw_engine::AudioData>>(
+                crate::detail::device_canvas::sample_source_id(TrackId(2), 0)
+            )
             .is_some()
         );
         assert!(
-            data.get_temp::<std::sync::Arc<renandaw_engine::AudioData>>(crate::detail::device_canvas::sample_source_id(
-                TrackId(1),
-                0
-            ))
+            data.get_temp::<std::sync::Arc<renandaw_engine::AudioData>>(
+                crate::detail::device_canvas::sample_source_id(TrackId(1), 0)
+            )
             .is_none()
         );
     });
@@ -3835,7 +3838,8 @@ fn preset_voices_files_and_sdk_instruments_drop_on_pad_targets() {
     std::fs::write(&fm_path, renandaw_device_registry::write_preset_file("fm-synth", "Bass", None, &[]).unwrap())
         .unwrap();
     let fx_path = dir.join("Half.utility.preset.renandaw");
-    std::fs::write(&fx_path, renandaw_device_registry::write_preset_file("utility", "Half", None, &[]).unwrap()).unwrap();
+    std::fs::write(&fx_path, renandaw_device_registry::write_preset_file("utility", "Half", None, &[]).unwrap())
+        .unwrap();
     let sd_path = dir.join("inst.sd");
     let mut graph =
         renandaw_device_sdk::DeviceGraph::new("test.pad-inst", "Pad Inst", renandaw_device_sdk::DeviceRole::Instrument);

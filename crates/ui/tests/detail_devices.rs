@@ -1232,9 +1232,13 @@ fn multibands_strip_keeps_its_display_readable() {
 fn the_lfo_graph_moves_in_the_window_while_the_engine_plays() {
     let mut project = demo_project();
     project.channels[0].devices = vec![device("Subtractive"), device("LFO")];
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     let monitor = renderer.meter_monitor().clone();
     let mut session = Session::new(project);
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));

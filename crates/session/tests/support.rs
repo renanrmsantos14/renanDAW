@@ -3,8 +3,8 @@
 
 //! What the session's test files share: running a command on a session or on the open projects.
 
-use serde_json::Value;
 use renandaw_session::{CommandError, Projects, Session};
+use serde_json::Value;
 
 /// Something commands run on: one session, or the projects open in the app.
 pub trait Execute {

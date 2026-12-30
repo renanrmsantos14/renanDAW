@@ -12,13 +12,13 @@ use std::time::{Duration, Instant};
 use egui::{Key, Modifiers, Pos2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use serde_json::json;
 use renandaw_engine::model::ChannelId;
 use renandaw_library::{Library, SectionKind};
 use renandaw_session::Session;
 use renandaw_ui::browser::Place;
 use renandaw_ui::demo::demo_project;
 use renandaw_ui::{App, Status, kit::theme};
+use serde_json::json;
 
 const SIZE: (f32, f32) = (1280.0, 800.0);
 
@@ -3075,8 +3075,11 @@ fn a_tags_menu_adds_a_folder_at_the_tags_own_level() {
     // A right-click on the filed Red's menu makes a folder beside it: inside Drums, a
     // second level ([#1254] review › New folder on any tag). Then the menu needs the
     // section rendered around Red's row: Drums must be open for its row to show.
-    let open_now =
-        harness.state_mut().projects_mut().file_library_mut().set_section_open(renandaw_library::SectionKind::Tags, true);
+    let open_now = harness
+        .state_mut()
+        .projects_mut()
+        .file_library_mut()
+        .set_section_open(renandaw_library::SectionKind::Tags, true);
     let _ = open_now;
     harness.get_by_label("Place Tag Red").click_secondary();
     harness.run();
@@ -3318,7 +3321,8 @@ fn adding_a_subfolder_opens_the_targets_branch() {
     let tree = harness.state_mut().projects_mut().file_library_mut().tags();
     assert!(
         renandaw_library::store::folders_iter(&tree).any(|f| f.name == "Cowboy" && f.open)
-            && renandaw_library::store::folders_iter(&tree).any(|f| renandaw_library::store::entry_depth(&tree, f.id) == 2),
+            && renandaw_library::store::folders_iter(&tree)
+                .any(|f| renandaw_library::store::entry_depth(&tree, f.id) == 2),
         "the new subfolder sits under Cowboy with the branch open"
     );
     assert!(
@@ -3479,7 +3483,8 @@ fn a_drag_of_an_unpicked_tag_files_only_the_carried() {
     assert!(inside, "only Gray filed in");
     // Red and Purple stayed where they were, and the pick with them.
     assert!(
-        renandaw_library::store::tag_by_id(&tree, 1).is_some() && renandaw_library::store::tag_by_id(&tree, 6).is_some()
+        renandaw_library::store::tag_by_id(&tree, 1).is_some()
+            && renandaw_library::store::tag_by_id(&tree, 6).is_some()
     );
     assert_eq!(
         harness.state().browser.tag_selection,

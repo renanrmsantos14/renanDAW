@@ -56,10 +56,13 @@ impl Entry for ExportEntry {
                 };
                 (
                     *info,
-                    PluginDescriptor::new(&format!("org.renandaw.device.{}", info.id), &format!("renanDAW {}", info.name))
-                        .with_vendor("renanDAW")
-                        .with_version(env!("CARGO_PKG_VERSION"))
-                        .with_features(features),
+                    PluginDescriptor::new(
+                        &format!("org.renandaw.device.{}", info.id),
+                        &format!("renanDAW {}", info.name),
+                    )
+                    .with_vendor("renanDAW")
+                    .with_version(env!("CARGO_PKG_VERSION"))
+                    .with_features(features),
                 )
             })
             .collect();

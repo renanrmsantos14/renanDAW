@@ -169,11 +169,11 @@ pub use preview::{PreviewMonitor, PreviewNote, PreviewNotes, preview_notes};
 pub use record::{
     RECORD_CHUNK, RECORD_CHUNKS, RECORD_NOTES, RecordReceiver, RecordedAudio, RecordedJump, RecordedNote,
 };
-use stretch::StretchVoice;
 pub use renandaw_device_api::NoteEvent as DeviceEvent;
 use renandaw_device_api::{MusicalScale, ProcessContext};
 pub use renandaw_model as model;
 use renandaw_model::{ChannelId, ChannelRole, Clip, ContentLane, LaneData, Project, TempoMap, TrackId};
+use stretch::StretchVoice;
 pub use tempo::frame_of_beat;
 pub use track_render::render_track;
 

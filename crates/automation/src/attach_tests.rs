@@ -6,7 +6,15 @@ use super::*;
 #[tokio::test]
 async fn disabling_access_cancels_an_unfinished_handshake_even_after_reenable() {
     let (events, received) = mpsc::channel();
-    let shared = Arc::new(Shared { connections: Mutex::new(HashMap::new()), events, wake: Arc::new(|| {}) });
+    let shared = Arc::new(Shared {
+        connections: Mutex::new(HashMap::new()),
+        actions: Mutex::new(HashMap::new()),
+        next_action: AtomicU64::new(1),
+        tasks: mpsc::channel().0,
+        scanning: AtomicBool::new(false),
+        events,
+        wake: Arc::new(|| {}),
+    });
     let (enabled, access) = watch::channel(true);
     let (_client, stream) = tokio::io::duplex(4096);
     let handshake = serve_agent(1, Box::new(stream), mpsc::channel().0, shared.clone(), access);
@@ -37,6 +45,7 @@ async fn reenable_discards_an_already_waiting_connection() {
 }
 
 fn test_endpoints() -> (AppEndpoints, watch::Receiver<bool>, Arc<Notify>) {
+    let (tasks_tx, tasks) = mpsc::channel();
     let (job_sender, jobs) = mpsc::channel();
     let (events_tx, events) = mpsc::channel();
     let (enabled, access) = watch::channel(true);
@@ -46,6 +55,10 @@ fn test_endpoints() -> (AppEndpoints, watch::Receiver<bool>, Arc<Notify>) {
         runtime: tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap(),
         shared: Arc::new(Shared {
             connections: Mutex::new(HashMap::new()),
+            actions: Mutex::new(HashMap::new()),
+            next_action: AtomicU64::new(1),
+            tasks: tasks_tx,
+            scanning: AtomicBool::new(false),
             events: events_tx,
             wake: Arc::new(move || signal.notify_one()),
         }),
@@ -54,6 +67,7 @@ fn test_endpoints() -> (AppEndpoints, watch::Receiver<bool>, Arc<Notify>) {
         pending: Default::default(),
         events,
         opens: mpsc::channel().1,
+        tasks,
         enabled,
     };
     (app, access, wake)
@@ -73,7 +87,13 @@ fn revocation_blocks_queued_edits_and_cleans_up_pending_work_once() {
             app.shared
                 .connections()
                 .insert(id, Connection { client: "test".into(), consent: sender, end: Arc::new(Notify::new()) });
-            AppHost { jobs: app.job_sender.clone(), wake: app.shared.wake.clone(), consent }
+            AppHost {
+                jobs: app.job_sender.clone(),
+                wake: app.shared.wake.clone(),
+                consent,
+                shared: app.shared.clone(),
+                connection: id,
+            }
         };
         let host = connect(1);
         let other = connect(2);

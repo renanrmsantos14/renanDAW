@@ -8,8 +8,8 @@
 
 use std::collections::BTreeSet;
 
-use serde_json::{Value, json};
 use renandaw_engine::model::Note;
+use serde_json::{Value, json};
 
 /// The tools part's width in a row, beside the Clip part.
 pub const TOOLS_WIDTH: f32 = 128.0;

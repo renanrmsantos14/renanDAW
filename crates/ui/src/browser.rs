@@ -1144,8 +1144,10 @@ impl BrowserState {
             Some(listing) => Arc::clone(listing),
             None => {
                 let listing = Arc::new(
-                    renandaw_plugins::trace::timed("library folder listing", || projects.file_library_mut().list(folder))
-                        .unwrap_or_default(),
+                    renandaw_plugins::trace::timed("library folder listing", || {
+                        projects.file_library_mut().list(folder)
+                    })
+                    .unwrap_or_default(),
                 );
                 self.listings.insert(folder.to_path_buf(), Arc::clone(&listing));
                 listing

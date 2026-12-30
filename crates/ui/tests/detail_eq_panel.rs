@@ -178,7 +178,10 @@ fn grouped_eq_project() -> Project {
         clip_host: false,
         enabled: true,
         state: None,
-        params: renandaw_engine::GROUP_PARAMS.iter().map(|&(id, _, _, default)| DeviceParam::new(id, default)).collect(),
+        params: renandaw_engine::GROUP_PARAMS
+            .iter()
+            .map(|&(id, _, _, default)| DeviceParam::new(id, default))
+            .collect(),
         hidden_params: Vec::new(),
         knob_params: Vec::new(),
         automation: Vec::new(),
@@ -984,9 +987,13 @@ fn window_with_a_player() -> (Harness<'static, App>, renandaw_engine::Renderer) 
 
 /// [`window_with_a_player`] for `project`, whose first channel's first device is an EQ.
 fn window_with_a_player_for(project: Project) -> (Harness<'static, App>, renandaw_engine::Renderer) {
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .expect("a renderer");
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .expect("a renderer");
     let mut session = Session::new(project);
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));
     let mut app = App::new();

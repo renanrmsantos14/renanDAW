@@ -8,10 +8,10 @@
 //! the engine's own tests check it on a manual clock (`crates/engine/src/chain_wait_tests.rs`).
 #![allow(clippy::panic, clippy::unwrap_used)] // test helpers outside #[test] functions
 
+use renandaw_engine::{RenderInputs, RenderOptions};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use renandaw_engine::{RenderInputs, RenderOptions};
 
 use renandaw_engine::{AudioPool, PluginSlotInfo, Plugins, Renderer, plugin_devices};
 use renandaw_model::*;

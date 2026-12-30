@@ -10,10 +10,10 @@
 use std::path::PathBuf;
 
 use egui::{Align2, Color32, CursorIcon, Id, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::TrackId;
 use renandaw_library::{FolderContent, FolderState, Group, Item, SectionKind};
 use renandaw_session::{Category, Projects};
+use serde_json::json;
 
 use crate::browser::{BrowserState, Place, Row, duration_text};
 use crate::interaction::drop::{BrowserItem, ItemKind};
@@ -93,7 +93,9 @@ fn tag_row_color(entry: &renandaw_library::TagEntry) -> &str {
 /// Whether the flattened row with `id` is a folder's ([#1254]: a carried entry dropped on a
 /// folder goes inside it).
 fn folder_row_is_folder(rows: &[TagRow], id: u32) -> bool {
-    rows.iter().find(|r| r.entry.id() == id).is_some_and(|r| matches!(r.entry, renandaw_library::TagEntry::Folder { .. }))
+    rows.iter()
+        .find(|r| r.entry.id() == id)
+        .is_some_and(|r| matches!(r.entry, renandaw_library::TagEntry::Folder { .. }))
 }
 
 fn chevron_zone(left: f32, depth: usize) -> f32 {
@@ -2128,7 +2130,8 @@ fn tags_section(
                 // folder too, at the tag's own level ([#1254] review › New folder on any tag).
                 if crate::kit::menu::entry(ui, "New folder", None, true).clicked() {
                     let store = projects.file_library_mut().tags();
-                    let parent = renandaw_library::store::find_entry_parent(&store, row.entry.id()).and_then(|(p, _)| p);
+                    let parent =
+                        renandaw_library::store::find_entry_parent(&store, row.entry.id()).and_then(|(p, _)| p);
                     let params = match parent {
                         Some(folder) => json!({ "parent": format!("#{folder}") }),
                         None => json!({}),

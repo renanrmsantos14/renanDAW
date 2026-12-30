@@ -18,7 +18,9 @@ pub(super) fn find<'a>(catalog: &'a Catalog, device: &Device) -> Option<(renanda
 pub(super) fn missing_name(device: &Device) -> String {
     match device.kind {
         DeviceKind::Vst2 { inputs: Some(renandaw_model::Vst2Inputs::Mono), .. } => format!("{} (Mono)", device.name),
-        DeviceKind::Vst2 { inputs: Some(renandaw_model::Vst2Inputs::Stereo), .. } => format!("{} (Stereo)", device.name),
+        DeviceKind::Vst2 { inputs: Some(renandaw_model::Vst2Inputs::Stereo), .. } => {
+            format!("{} (Stereo)", device.name)
+        }
         _ => device.name.clone(),
     }
 }

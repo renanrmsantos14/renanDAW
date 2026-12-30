@@ -8,8 +8,8 @@
 use std::collections::BTreeSet;
 
 use egui::{Align2, Color32, Id, Pos2, Rect, Response, Sense, StrokeKind, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::{MappingTarget, TrackId};
+use serde_json::json;
 
 use crate::interaction::color_picker;
 use crate::interaction::drop::{DropProbe, DropTarget};
@@ -58,6 +58,8 @@ pub enum DeviceEvent {
 /// What the view keeps between frames: scrolling, the selection, and a value being dragged.
 #[derive(Debug, Default)]
 pub struct SessionViewState {
+    /// The Mixer view: the strips take the whole height under the headers, and no slots show.
+    pub mixer_only: bool,
     pub scroll: Vec2,
     /// The selected track (its header was clicked, or a clip on it selected); the detail area
     /// shows its devices.
@@ -425,8 +427,10 @@ pub fn show(
     let mixer_height = mixer_height(state, area.height(), grid.scenes.len(), rows_top + rows_bottom);
     let mixer =
         Rect::from_min_max(Pos2::new(area.left(), (area.bottom() - mixer_height).max(header.bottom())), area.max);
-    let body =
-        Rect::from_min_max(Pos2::new(area.left(), header.bottom() + 1.0), Pos2::new(area.right(), mixer.top() - 1.0));
+    let body = Rect::from_min_max(
+        Pos2::new(area.left(), header.bottom() + 1.0),
+        Pos2::new(area.right(), (mixer.top() - 1.0).max(header.bottom() + 1.0)),
+    );
     let scenes_x = (area.right()
         - crate::kit::skin::current().session.scene_width.map_or(theme::SCENE_COLUMN, f32::from))
     .max(area.left());
@@ -459,7 +463,7 @@ pub fn show(
             || pointer.is_some_and(|pointer| lists.iter().any(|rect| rect.contains(pointer)));
         if !over_field {
             let delta = ui.input(|i| i.smooth_scroll_delta());
-            state.scroll -= delta;
+            state.scroll -= if state.mixer_only { Vec2::new(delta.x, 0.0) } else { delta };
         }
     }
     // Free movement with the middle button held over the view: it follows the pointer both
@@ -883,8 +887,10 @@ pub fn show(
     if let Some(click) = parts.metronome {
         main_metronome(ui, &painter.with_clip_rect(main_mixer), click, (&grid.metronome, grid.click_route), actions);
     }
-    let bounds = mixer_bounds(area.height(), grid.scenes.len(), rows_top + rows_bottom, state.show_io);
-    mixer_edge(ui, &painter, (area, mixer), mixer_height, bounds, state);
+    if !state.mixer_only {
+        let bounds = mixer_bounds(area.height(), grid.scenes.len(), rows_top + rows_bottom, state.show_io);
+        mixer_edge(ui, &painter, (area, mixer), mixer_height, bounds, state);
+    }
 }
 
 /// The I/O button over Main's strip, at its right end: lit while the strips show their I/O
@@ -925,6 +931,10 @@ pub const IO_MIXER_HEIGHT: f32 = 320.0;
 pub fn toggle_io(state: &mut SessionViewState, shown: f32) {
     state.show_io = !state.show_io;
     state.io_scroll = 0.0;
+    // The Mixer view is as tall as it gets: the height kept for the Launcher stays.
+    if state.mixer_only {
+        return;
+    }
     if state.show_io {
         if shown < IO_MIXER_HEIGHT {
             let default = crate::settings::view_settings::MIXER_HEIGHTS.1 as f32;
@@ -981,6 +991,9 @@ fn main_metronome(
 /// least height and the most this view allows (`docs/design/components.md` › Mixer strip). The
 /// slots' rows are `rows_insets` taller than their pitch (a track column's border and padding).
 fn mixer_height(state: &SessionViewState, view_height: f32, scenes: usize, rows_insets: f32) -> f32 {
+    if state.mixer_only {
+        return (view_height - header_height() - 1.0).max(0.0);
+    }
     let default = crate::settings::view_settings::MIXER_HEIGHTS.1 as f32;
     let saved = if state.mixer_height > 0.0 { state.mixer_height } else { default };
     let (least, most) = mixer_bounds(view_height, scenes, rows_insets, state.show_io);

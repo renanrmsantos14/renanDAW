@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Map mixer ownership to source tracks, shared groups and send destinations.
-use std::collections::{BTreeMap, BTreeSet};
 use renandaw_model::{ChannelId, ChannelRole, DeviceKind, Extension, Project, TrackId};
+use std::collections::{BTreeMap, BTreeSet};
 
 const MIXER: u32 = 131_072;
 
@@ -107,7 +107,8 @@ pub(crate) fn apply(import: &mut crate::Import) {
         })
         .collect();
     for (channel, path) in looped {
-        if let Some(device) = p.channel_mut(channel).and_then(|c| renandaw_model::device_at_mut(&mut c.devices, &path)) {
+        if let Some(device) = p.channel_mut(channel).and_then(|c| renandaw_model::device_at_mut(&mut c.devices, &path))
+        {
             device.inputs.clear();
         }
     }

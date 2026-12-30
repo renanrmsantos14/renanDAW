@@ -1008,7 +1008,8 @@ impl Chain {
     pub(crate) fn keep_post(&mut self, frames: usize) {
         let end = frames.min(MAX_BLOCK) * 2;
         let Some(buffer) = self.buffer.get(..end) else { return };
-        if let Some(tap) = self.taps.get_mut(tap_index(renandaw_model::TapPoint::PostFx)).and_then(|t| t.get_mut(..end)) {
+        if let Some(tap) = self.taps.get_mut(tap_index(renandaw_model::TapPoint::PostFx)).and_then(|t| t.get_mut(..end))
+        {
             tap.copy_from_slice(buffer);
         }
         let (gain_left, gain_right) = self.key_post;
@@ -3085,8 +3086,8 @@ mod sd_tests {
 #[cfg(test)]
 mod span_tests {
     use super::*;
-    use std::sync::{Arc, Mutex};
     use renandaw_device_api::{DeviceError, DeviceInfo, Role};
+    use std::sync::{Arc, Mutex};
 
     const SR: f64 = 48_000.0;
     /// Two beats per second: one beat is 24 000 frames.

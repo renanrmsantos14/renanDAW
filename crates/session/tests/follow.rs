@@ -5,10 +5,10 @@
 //! playback through an offline renderer (`docs/spec/clip-launching.md` › Follow actions).
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{Player, Session};
+use serde_json::json;
 
 use crate::support::run;
 

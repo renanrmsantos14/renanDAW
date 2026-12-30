@@ -10,9 +10,9 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use serde_json::{Value, json};
 use renandaw_device_api::Role;
 use renandaw_library::{FileKind, FileSearch, FolderContent, Group, Item, Library, Query};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, CommandKind, CommandSpec, Param, ParamType, optional, param};
 use crate::devices::role_name;
@@ -119,7 +119,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[ITEM],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: pin,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.unpin",
@@ -127,7 +127,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[ITEM],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: unpin,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.recent",
@@ -166,7 +166,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: set_tag,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.removeTag",
@@ -177,7 +177,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: remove_tag,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.tag",
@@ -189,7 +189,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: tag,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.addTagFolder",
@@ -204,7 +204,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: add_tag_folder,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.renameTagFolder",
@@ -215,7 +215,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: rename_tag_folder,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.removeTagFolder",
@@ -223,7 +223,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[param("folder", ParamType::Text, "the folder, by id (#<id>) or name")],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: remove_tag_folder,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.setFolderOpen",
@@ -234,7 +234,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: set_folder_open,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.moveTag",
@@ -246,7 +246,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: move_tag,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.setSections",
@@ -254,7 +254,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[optional("order", ParamType::Texts, "pinned, tags, library, in the order their titles show")],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: set_sections,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.setSectionOpen",
@@ -265,7 +265,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: set_section_open,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.findFiles",
@@ -297,7 +297,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         run: move_to,
         // Moves files on disk: kept from agents, as removing a file from where it was is not
         // something `confine` can undo.
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "library.copyTo",
@@ -337,7 +337,7 @@ static LIBRARY_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[param("view", ParamType::Text, "instruments (default) or effects")],
         kind: CommandKind::on(crate::commands::Target::Library, crate::commands::Effect::Change),
         run: set_plugins_view,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
 ];
 
@@ -1086,7 +1086,7 @@ fn remove_trash_source(path: &Path) -> Result<(), String> {
 /// Moves `paths` to the system's Trash (Recycle Bin on Windows, the freedesktop trash on Linux),
 /// putting back what moved if a later path fails, and returning a handle that can put them back
 /// if metadata cleanup fails later.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "android")))]
 pub(crate) fn system_trash(paths: &[PathBuf]) -> Result<Trashed, String> {
     let context = trash::TrashContext::default();
     #[cfg(any(
@@ -1120,6 +1120,12 @@ pub(crate) fn system_trash(paths: &[PathBuf]) -> Result<Trashed, String> {
         context.delete_all(paths.iter()).map_err(|error| error.to_string())?;
         Ok(Trashed::none())
     }
+}
+
+/// Android has no Trash an app can move files to, so nothing is deleted.
+#[cfg(target_os = "android")]
+pub(crate) fn system_trash(_paths: &[PathBuf]) -> Result<Trashed, String> {
+    Err("Android has no Trash; delete the file in the system's file manager".into())
 }
 
 /// `device.deletePreset`: a user preset the library carries goes to the system's Trash, with
@@ -1390,7 +1396,8 @@ fn info(projects: &mut Projects, params: &Value) -> Result<Value, CommandError> 
             })
         }
         Item::Stock(key) => {
-            let stock = renandaw_device_registry::stock_preset(key).ok_or_else(|| format!("no stock preset {key:?}"))?;
+            let stock =
+                renandaw_device_registry::stock_preset(key).ok_or_else(|| format!("no stock preset {key:?}"))?;
             json!({ "kind": "preset", "name": stock.preset.name, "device": stock.preset.device, "preset_tags": stock.tags })
         }
         Item::File(path) | Item::Voice(path, _) => file_info(path, &item)?,
@@ -1415,8 +1422,10 @@ pub fn file_info(path: &Path, item: &Item) -> Result<Value, CommandError> {
             let mut tempo = info.tempo;
             if tempo.is_none() && info.duration_seconds.is_some_and(|d| d <= DETECT_SECONDS) {
                 tempo = renandaw_media::decode_file(path).ok().and_then(|data| {
-                    renandaw_media::tempo::detect(&data)
-                        .map(|bpm| renandaw_media::info::Tempo { bpm, source: renandaw_media::info::TempoSource::Detected })
+                    renandaw_media::tempo::detect(&data).map(|bpm| renandaw_media::info::Tempo {
+                        bpm,
+                        source: renandaw_media::info::TempoSource::Detected,
+                    })
                 });
             }
             out["seconds"] = json!(info.duration_seconds);

@@ -5,9 +5,9 @@
 //! mapping, applying, the refusal on mapped parameters, nested groups, the file and undo.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::{Value, json};
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::{Value, json};
 
 use crate::support::run;
 

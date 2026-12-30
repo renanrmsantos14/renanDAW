@@ -6,9 +6,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)] // test helpers outside #[test] functions
 
-use serde_json::{Value, json};
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::{Value, json};
 
 fn note(time: f64, duration: f64) -> Note {
     Note::new(time, duration, 60, 100.0 / 127.0)

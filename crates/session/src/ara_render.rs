@@ -4,15 +4,15 @@
 //! Feed one editor's rendered region to the next without printing the track mix.
 
 use crate::{CommandError, PluginEnv, ProjectId, Projects, Session};
-use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc;
 use renandaw_engine::{AudioData, AudioPool};
 use renandaw_model::{
     AudioRegion, Clip, ClipId, ContentId, ContentLane, DeviceId, GainPoint, LaneData, Project, TrackId, envelope_db_at,
 };
 use renandaw_plugins::{Event, offline};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
 
 /// An ARA editor's edit as it gave it ([`Session::read_ara_editor`]): its state and its
 /// parameters, read off the window thread.
@@ -656,7 +656,11 @@ fn envelope_slice(points: &[GainPoint], from: f64, to: f64) -> Vec<GainPoint> {
     for point in points.iter().filter(|p| p.beat > from && p.beat < to) {
         out.push(*point);
     }
-    out.push(GainPoint { beat: to, db: envelope_db_at(points, to), curve: renandaw_model::automation::Curve::STRAIGHT });
+    out.push(GainPoint {
+        beat: to,
+        db: envelope_db_at(points, to),
+        curve: renandaw_model::automation::Curve::STRAIGHT,
+    });
     for index in 0..out.len().saturating_sub(1) {
         let Some(&a) = out.get(index) else { continue };
         let Some(&b) = out.get(index + 1) else { continue };

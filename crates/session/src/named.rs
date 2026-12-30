@@ -7,8 +7,8 @@
 
 use std::collections::HashMap;
 
-use serde_json::Value;
 use renandaw_model::{IdList, ListId};
+use serde_json::Value;
 
 /// Why an item did not name an entry.
 pub(crate) enum Miss {

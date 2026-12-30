@@ -3,10 +3,10 @@
 
 //! The bounded native Instrument payload in the existing preset codec.
 
-use serde_json::{Value, json};
 use renandaw_device_instrument::{MODEL_REVISION as DEFAULT_MODEL_REVISION, ORIGINAL_MODEL_REVISION};
 use renandaw_dsp::modal::model::MODEL_REVISION as SET_MODEL_REVISION;
 use renandaw_dsp::modal::profile::{ModalProfile, PROFILE_BYTES, PROFILE_MODEL_REVISION};
+use serde_json::{Value, json};
 
 /// Encoded source limit, independent of the audio decoder's decoded-frame bound.
 pub const MAX_PRESET_SAMPLE_BYTES: u64 = 128 * 1024 * 1024;

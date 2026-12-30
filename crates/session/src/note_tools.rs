@@ -13,8 +13,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use serde_json::{Value, json};
 use renandaw_model::{Note, Notes, Scale, ScaleMode};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::notes::{

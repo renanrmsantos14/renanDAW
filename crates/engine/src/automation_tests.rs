@@ -75,7 +75,8 @@ fn a_device_lane_moves_evenly_along_its_parameters_knob() {
 #[test]
 fn a_whole_number_lane_cuts_its_fraction_toward_zero() {
     // Eight frames a beat: one frame is the measurement's 0.125-beat step.
-    let transpose = renandaw_device_api::ParamInfo::integer("t", "T", (-48, 48), 0, renandaw_device_api::Unit::Semitones);
+    let transpose =
+        renandaw_device_api::ParamInfo::integer("t", "T", (-48, 48), 0, renandaw_device_api::Unit::Semitones);
     let read = |points: &[(f64, f64)], beat: f64| {
         let envelope = Envelope::new(&lane("t", points), 8.0, false, Position::Param(transpose.shape())).unwrap();
         envelope.value_at((beat * 8.0) as u64)
@@ -332,7 +333,8 @@ fn a_split_s_curve_plays_as_the_whole_did() {
 fn a_mode_lane_that_reaches_spectral_builds_the_eqs_delay() {
     let latency = |lanes: Vec<AutomationLane>| {
         let mut eq = renandaw_model::Device::new("EQ", renandaw_model::DeviceKind::Builtin("eq".into()));
-        eq.params = vec![renandaw_model::DeviceParam::new("a3InUse", 1.0), renandaw_model::DeviceParam::new("a3Mode", 0.0)];
+        eq.params =
+            vec![renandaw_model::DeviceParam::new("a3InUse", 1.0), renandaw_model::DeviceParam::new("a3Mode", 0.0)];
         eq.automation = lanes;
         let project = crate::chain_tests::project(Vec::new(), 4.0, vec![eq]);
         crate::Renderer::new(&project, 48_000, renandaw_device_registry::factory())

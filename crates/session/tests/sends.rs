@@ -4,9 +4,9 @@
 //! Sends and returns: `track.setSend`, `track.setSendMode`, `return.add`, `return.remove`,
 //! `return.rename`.
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::json;
 
 use crate::support::run;
 use renandaw_test_support::ProjectBuilder;
@@ -254,9 +254,13 @@ fn several_tracks_take_their_own_values_in_one_undo_step() {
 #[test]
 fn a_send_turned_up_from_silence_takes_one_graph_then_messages() {
     let project = project();
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     let mut session = crate::support::toned(project);
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));
     // No gesture: a move that needed a new graph would fail here, not catch up later.

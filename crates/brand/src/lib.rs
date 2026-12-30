@@ -8,7 +8,7 @@
 //! Only what the file uses is read: its `viewBox`, one `matrix(...)` transform for every path,
 //! and paths of absolute `M`, `L`, `C` and `Z` commands, filled even-odd with tiny-skia. A white
 //! path is the name, drawn in the color asked for (a theme's text color); any other fill (the
-//! wave) keeps its own color.
+//! notes) keeps its own color.
 
 use tiny_skia::{Color, FillRule, Paint, Path, PathBuilder, Pixmap, Transform};
 

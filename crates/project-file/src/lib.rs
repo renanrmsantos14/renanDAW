@@ -20,7 +20,6 @@ use std::path::{Component, Path, PathBuf};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use serde_json::{Map, Value, json};
 use renandaw_model::{
     Arrangement, ArrangementLane, AudioInput, AudioRegion, AutomationLane, AutomationPoint, Branch, CLIP_GAIN_MAX_DB,
     Channel, ChannelId, ChannelRole, Clip, ClipAudio, ClipContent, ClipId, ClipSwing, ContentId, ContentKinds,
@@ -40,6 +39,7 @@ use renandaw_model::{
 };
 use renandaw_model::{LaneGroup, LaneLayout, LaneRef, MAX_LAYOUT_GROUPS, MAX_LAYOUT_LANES};
 use renandaw_model::{MAX_PANEL_PAGE, MAX_PANEL_PAGES, PanelPage};
+use serde_json::{Map, Value, json};
 
 /// The file extension, without the dot.
 pub const EXTENSION: &str = renandaw_model::PROJECT_EXTENSION;
@@ -2565,7 +2565,9 @@ fn read_group(k: &Obj, at: &str) -> Result<DeviceGroup, ProjectFileError> {
         let m = object(v, &at)?;
         let entries = list(m, "mappings", &at)?;
         if entries.len() > renandaw_model::MAX_MACRO_MAPPINGS {
-            return Err(format!("{at}.mappings: at most {} mappings a macro", renandaw_model::MAX_MACRO_MAPPINGS).into());
+            return Err(
+                format!("{at}.mappings: at most {} mappings a macro", renandaw_model::MAX_MACRO_MAPPINGS).into()
+            );
         }
         let mut mappings = Vec::new();
         for (j, v) in entries.iter().enumerate() {

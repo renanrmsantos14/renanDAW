@@ -4,12 +4,12 @@
 //! Exercise the real tool router, desktop job queue and JSON-RPC transport in memory.
 #![allow(clippy::unwrap_used)]
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use rmcp::ServiceExt;
-use serde_json::{Value, json};
-use std::sync::{Arc, mpsc};
 use renandaw_automation::{AppEndpoints, RenanDawMcp};
 use renandaw_engine::model::*;
 use renandaw_session::{Projects, Session};
+use rmcp::ServiceExt;
+use serde_json::{Value, json};
+use std::sync::{Arc, mpsc};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::oneshot;
 
@@ -195,7 +195,8 @@ fn approved_client_needs_a_separate_grant_and_gets_a_playable_excerpt() {
     projects.set_implicit_tones(true);
     let id = projects.add(song(), None).unwrap();
     let mut engine =
-        renandaw_engine::Renderer::new(projects.get(id).unwrap().project(), 48000, renandaw_session::devices()).unwrap();
+        renandaw_engine::Renderer::new(projects.get(id).unwrap().project(), 48000, renandaw_session::devices())
+            .unwrap();
     engine.set_implicit_tones(true);
     let server = RenanDawMcp::attached(endpoints.local_host());
     let task = endpoints.runtime().spawn(client(server, events.clone()));

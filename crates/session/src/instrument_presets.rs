@@ -6,11 +6,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use serde_json::{Value, json};
 use renandaw_device_registry::{InstrumentPreset, PresetModel, PresetSample, PresetSourceScope};
 use renandaw_dsp::modal::model::{MODEL_MAGIC, ModelSet};
 use renandaw_media::verified_source::{decode_source_bytes, read_source, source_identity};
 use renandaw_model::{Device, InstrumentSourceIdentity};
+use serde_json::{Value, json};
 
 use crate::{CommandError, Session};
 
@@ -244,7 +244,8 @@ pub(crate) fn save(
         .map_err(CommandError::new)?;
     let SavedSource { sample, copy } = save_source(session, device, &folder, name, collect)?;
     let payload = InstrumentPreset { profile, sample, model: reference };
-    let encoded = renandaw_device_registry::write_instrument_preset(name, values, &payload).map_err(CommandError::new)?;
+    let encoded =
+        renandaw_device_registry::write_instrument_preset(name, values, &payload).map_err(CommandError::new)?;
     if let Some((target, bytes)) = copy {
         // A collected source keeps its owner's name. Hash directories make reuse explicit.
         publish_asset(base, &target, &bytes, "the collected source")?;
@@ -270,7 +271,8 @@ fn model_state(device: &Device, name: &str) -> Result<ModelState, CommandError> 
     ModelSet::decode(bytes).map_err(|e| format!("the Instrument's fitted model: {e}"))?;
     let identity = source_identity(bytes);
     let digest = identity.sha256.iter().map(|b| format!("{b:02x}")).collect::<String>();
-    let relative = PathBuf::from(format!("{name}.assets")).join(digest).join(renandaw_device_registry::PRESET_MODEL_FILE);
+    let relative =
+        PathBuf::from(format!("{name}.assets")).join(digest).join(renandaw_device_registry::PRESET_MODEL_FILE);
     let reference = PresetModel { path: portable_path(&relative)?, sha256: identity.sha256, bytes: identity.bytes };
     Ok(ModelState { profile: None, model: Some((reference, bytes.to_vec())) })
 }

@@ -5,11 +5,11 @@
 #![cfg(feature = "device-exports")]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test setup helpers
 
-use std::path::PathBuf;
-use std::time::Duration;
 use renandaw_device_api::{NoteEvent, ProcessContext, Role};
 use renandaw_device_exports::exports::{Parameters, exportable, state};
 use renandaw_plugins::{Event, Launch, Plugin, offline, scan};
+use std::path::PathBuf;
+use std::time::Duration;
 
 fn artifact(format: &str) -> PathBuf {
     let variable = if format == "clap" { "RENANDAW_TEST_EXPORT_CLAP" } else { "RENANDAW_TEST_EXPORT_VST3" };

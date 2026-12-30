@@ -13,8 +13,8 @@
 //! parameter is mapped by at most one macro, and `device.setParam` on a mapped parameter is
 //! refused, so every value has one source.
 
-use serde_json::{Value, json};
 use renandaw_model::{Device, DeviceKind, MACROS, MAX_MACRO_MAPPINGS, MacroMapping, MappedDevice, device_at};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, device_channel_read, track_or_main_id};
 use crate::device_groups::{edit_group, group_path, path_value};
@@ -65,7 +65,8 @@ pub(crate) fn touched_paths(devices: &[Device], group: &[usize], numbers: &[usiz
 /// parameters `"7"` and `"07"`, so its ids compare as text.
 fn same_param(a: &str, b: &str, plugin: bool) -> bool {
     a == b
-        || (plugin && matches!((renandaw_engine::param_id(a), renandaw_engine::param_id(b)), (Some(x), Some(y)) if x == y))
+        || (plugin
+            && matches!((renandaw_engine::param_id(a), renandaw_engine::param_id(b)), (Some(x), Some(y)) if x == y))
 }
 
 /// Every parameter of the device at `path` among a channel's `devices` that a macro maps: its id
@@ -320,8 +321,8 @@ fn mappable_param(
 ) -> Result<String, CommandError> {
     match &device.kind {
         DeviceKind::Builtin(id) => {
-            let info =
-                renandaw_device_registry::info(id).ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
+            let info = renandaw_device_registry::info(id)
+                .ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
             info.param_index(param)
                 .ok_or_else(|| format!("{} has no parameter {param:?}; device.list lists them", info.name))?;
             // The EQ's audition is passing state that `device.setParam` refuses: no macro sets it.

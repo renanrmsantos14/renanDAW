@@ -23,8 +23,6 @@
 //! a device inside a group as on one of the track's own.
 
 use egui::{Align2, Color32, Pos2, Rect, Response, Sense, Stroke, Vec2};
-use serde_json::json;
-use std::sync::Arc;
 use renandaw_device_api::DEFAULT_SAMPLE_RATE;
 use renandaw_device_eq::{
     BANDS, DEFAULT_SLOPE, HIGH_CUT, LOW_CUT, MAX_SECTIONS, MODE_NAMES, PLACE_LETTERS, PLACE_NAMES, RESOLUTION_NAMES,
@@ -34,6 +32,8 @@ use renandaw_dsp::{AttackRelease, SvfCoefficients};
 use renandaw_engine::MeterMonitor;
 use renandaw_engine::model::TrackId;
 use renandaw_engine::spectrum::{self, RING};
+use serde_json::json;
+use std::sync::Arc;
 
 use crate::detail::detail_view::{DeviceAt, GraphParameter};
 use crate::kit::theme;

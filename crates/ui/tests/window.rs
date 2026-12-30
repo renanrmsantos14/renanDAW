@@ -9,7 +9,6 @@
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use serde_json::json;
 use renandaw_engine::model::TrackId;
 use renandaw_session::Session;
 use renandaw_ui::arrangement::arrangement_view::{self, ArrangementViewState};
@@ -20,6 +19,7 @@ use renandaw_ui::kit::widgets::Action;
 use renandaw_ui::session::session_view::{self, SessionViewState};
 use renandaw_ui::settings::themes::FileAction;
 use renandaw_ui::{App, OpenAs, Status, View, kit::theme};
+use serde_json::json;
 
 /// The color variable `variable` (a name without `--`) as the window's root resolved it in the
 /// last frame: the theme in use's color.
@@ -41,6 +41,7 @@ mod detail_height;
 mod elements;
 mod export;
 mod mixer;
+mod playlist;
 mod session;
 mod settings;
 mod snapshots;

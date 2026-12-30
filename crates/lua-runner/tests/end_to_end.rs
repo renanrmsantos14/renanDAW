@@ -13,9 +13,9 @@ use std::process::{Child, Command, Stdio};
 
 use interprocess::TryClone;
 use interprocess::local_socket::{GenericNamespaced, ListenerOptions, Stream, prelude::*};
-use serde_json::{Value, json};
 use renandaw_plugins::parse_address;
 use renandaw_plugins::surface::VERSION;
+use serde_json::{Value, json};
 
 static COUNTER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 

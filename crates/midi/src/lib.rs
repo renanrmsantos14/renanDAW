@@ -251,7 +251,9 @@ impl MidiSystem for Midi {
                         sink.send_at(LiveSource { port: id, channel }, event, time)
                     });
                     if tracing && !emitted {
-                        renandaw_plugins::trace!("midi in {port_name}: {message:02x?} read as None (no outgoing event)");
+                        renandaw_plugins::trace!(
+                            "midi in {port_name}: {message:02x?} read as None (no outgoing event)"
+                        );
                     }
                 },
                 PortState { clock: StampClock::default(), expression },

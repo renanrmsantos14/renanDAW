@@ -7,10 +7,10 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_device_api::{DeviceInfo, ParamKind, Role, Unit};
 use renandaw_engine::param_id;
 use renandaw_model::{AutomationLane, AutomationPoint, Device, DeviceKind, DeviceParam, Project};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, device_channel, device_channel_read, track_or_main_id, with_override};
 use crate::device_groups::{device_path, path_value};
@@ -190,7 +190,8 @@ pub(crate) fn load_sample(session: &mut Session, params: &Value) -> Result<Value
         if graph.role != renandaw_device_sdk::DeviceRole::MidiEffect {
             let mut samples = renandaw_device_sdk::sample_resource::PreparedSamples::default();
             samples.insert("sample", std::sync::Arc::new(asset)).map_err(|e| e.to_string())?;
-            renandaw_device_registry::compile_graph_with_samples(&graph, 48000., &samples).map_err(|e| e.to_string())?;
+            renandaw_device_registry::compile_graph_with_samples(&graph, 48000., &samples)
+                .map_err(|e| e.to_string())?;
         }
         let channel = device_channel(session, params)?;
         device_at_mut(&mut channel.devices, &target)
@@ -417,7 +418,8 @@ pub(crate) fn follow_preset(session: &mut Session, params: &Value, result: &Valu
         info.name.to_string()
     };
     let Ok(track) = crate::commands::track_id(&session.project, params) else { return };
-    let (from, to) = (renandaw_model::names::new_track_name(&device_name), renandaw_model::names::new_track_name(preset));
+    let (from, to) =
+        (renandaw_model::names::new_track_name(&device_name), renandaw_model::names::new_track_name(preset));
     if preset.trim().is_empty() || !session.project.track(track).is_some_and(|t| t.name == from) {
         return;
     }
@@ -1301,8 +1303,8 @@ pub(crate) fn add_sd(session: &mut Session, params: &Value) -> Result<Value, Com
         samples.insert("sample", std::sync::Arc::new(asset)).map_err(|e| e.to_string())?;
     }
     if graph.role != renandaw_device_sdk::DeviceRole::MidiEffect {
-        let _prepared =
-            renandaw_device_registry::compile_graph_with_samples(&graph, 48000., &samples).map_err(|e| e.to_string())?;
+        let _prepared = renandaw_device_registry::compile_graph_with_samples(&graph, 48000., &samples)
+            .map_err(|e| e.to_string())?;
     }
     let values: Vec<DeviceParam> =
         graph.parameters.iter().map(|parameter| DeviceParam::new(parameter.id.clone(), parameter.default)).collect();
@@ -1354,7 +1356,9 @@ pub(crate) fn add_sd(session: &mut Session, params: &Value) -> Result<Value, Com
             )
             .into());
         }
-        renandaw_device_sdk::DeviceRole::Effect => check_effect_position(first_effect, channel.devices.len(), position)?,
+        renandaw_device_sdk::DeviceRole::Effect => {
+            check_effect_position(first_effect, channel.devices.len(), position)?
+        }
         _ => {}
     }
     let position = take_out(&mut channel.devices, replaced.as_ref(), position);
@@ -2502,8 +2506,8 @@ pub(crate) fn save_preset(session: &mut Session, params: &Value) -> Result<Value
     let snapshot = device.clone();
     let (info, state, values) = match &device.kind {
         DeviceKind::Builtin(id) => {
-            let info =
-                renandaw_device_registry::info(id).ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
+            let info = renandaw_device_registry::info(id)
+                .ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
             let state = if renandaw_device_registry::is_file_device(id) {
                 device.state.as_deref().and_then(|state| std::str::from_utf8(state).ok()).map(str::to_owned)
             } else {
@@ -2611,8 +2615,8 @@ pub(crate) fn set_param_free(
     let mut edits = Vec::new();
     let (param_index, value) = match &device.kind {
         DeviceKind::Builtin(id) => {
-            let info =
-                renandaw_device_registry::info(id).ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
+            let info = renandaw_device_registry::info(id)
+                .ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
             let index = info
                 .param_index(param)
                 .ok_or_else(|| format!("{} has no parameter {param:?}; device.list lists them", info.name))?;
@@ -3253,7 +3257,8 @@ pub(crate) fn audition(session: &mut Session, params: &Value) -> Result<Value, C
         Ok(match path.as_slice() {
             [index] => ParamEdit { track, device: *index, param, value, key: 0 },
             [group @ .., branch, index] => {
-                let number = renandaw_engine::group_number(&channel.devices, group).ok_or("the EQ's group is missing")?;
+                let number =
+                    renandaw_engine::group_number(&channel.devices, group).ok_or("the EQ's group is missing")?;
                 ParamEdit {
                     track,
                     device: renandaw_engine::MIXER_NESTED,
@@ -3370,7 +3375,8 @@ pub(crate) fn randomize(session: &mut Session, params: &Value) -> Result<Value, 
     let device = device_at(&channel.devices, &path).ok_or("the device is missing")?;
     let DeviceKind::Builtin(id) = &device.kind else { return Err("this device has no randomizer".into()) };
     let id = id.clone();
-    let info = renandaw_device_registry::info(&id).ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
+    let info =
+        renandaw_device_registry::info(&id).ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
     let held: Vec<bool> = info.params.iter().map(|p| !free(&p.id)).collect();
     let device = device_at_mut(&mut channel.devices, &path).ok_or("the device is missing")?;
     let values: Vec<f64> = info
@@ -4231,8 +4237,8 @@ pub(crate) fn set_automation(session: &mut Session, params: &Value) -> Result<Va
     let (builtin, sd_graph) = match &device.kind {
         kind if is_plugin(kind) => (None, None),
         DeviceKind::Builtin(id) => {
-            let info =
-                renandaw_device_registry::info(id).ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
+            let info = renandaw_device_registry::info(id)
+                .ok_or_else(|| format!("{id:?} is not a device this version knows"))?;
             // The EQ's audition, its level and what it plays are passing state: they have no lane,
             // as they have no stored value.
             if id == "eq" && matches!(param, "audition" | "auditionLevel" | "auditionKind") {
@@ -4425,7 +4431,9 @@ pub(crate) fn add_plugin(session: &mut Session, params: &Value) -> Result<Value,
 }
 
 /// Identify a plug-in-specific file. The chosen plug-in determines how it is loaded.
-fn own_preset(path: &std::path::Path) -> Result<Option<&'static renandaw_plugins::preset_file::OwnPreset>, CommandError> {
+fn own_preset(
+    path: &std::path::Path,
+) -> Result<Option<&'static renandaw_plugins::preset_file::OwnPreset>, CommandError> {
     use renandaw_plugins::preset_file;
     let Some(own) = preset_file::own(path) else { return Ok(None) };
     if !path.is_file() {

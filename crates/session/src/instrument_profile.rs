@@ -3,9 +3,9 @@
 
 //! One atomic mutation shared by explicit modal adoption and future fit acceptance.
 
-use serde_json::{Value, json};
 use renandaw_dsp::modal::profile::{MAX_PROFILE_MODES, ModalProfile, PROFILE_MODEL_REVISION, ProfileMode};
 use renandaw_model::{Device, DeviceKind, DeviceParam, device_at_mut};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, device_channel, with_override};
 use crate::device_groups::{device_path, path_value};

@@ -240,7 +240,8 @@ impl Graph {
                             // Warped clips are time-stretched as they play; the rest, and clips
                             // the stretcher cannot handle, are re-pitched.
                             let voice_began = std::time::Instant::now();
-                            let voice = (clip.audio.warped && clip.audio.stretch != renandaw_model::StretchMode::Repitch)
+                            let voice = (clip.audio.warped
+                                && clip.audio.stretch != renandaw_model::StretchMode::Repitch)
                                 .then(|| StretchVoice::on_map(clip, data.clone(), &tempo, sample_rate))
                                 .flatten();
                             voices_took += voice_began.elapsed();

@@ -2117,7 +2117,9 @@ fn an_opacity_change_reaches_the_window_panel_and_border_colors() {
             let base = studio(&name[2..]);
             let faded = base.gamma_multiply(opacity);
             let sheet = match window.variable(name).map(|v| renandaw_style::value::Color::parse(v.trim())) {
-                Some(Ok(renandaw_style::value::Color::Rgba([r, g, b, a]))) => Color32::from_rgba_unmultiplied(r, g, b, a),
+                Some(Ok(renandaw_style::value::Color::Rgba([r, g, b, a]))) => {
+                    Color32::from_rgba_unmultiplied(r, g, b, a)
+                }
                 other => panic!("{name}: {other:?}"),
             };
             assert_eq!(sheet, faded, "the sheet's {name} at {percent} %");
@@ -2145,7 +2147,9 @@ fn a_translucent_color_fades_on_window_as_gamma_multiply_does() {
         let window = window_frame(&ctx);
         for name in ["--window-background", "--panel-background"] {
             let sheet = match window.variable(name).map(|v| renandaw_style::value::Color::parse(v.trim())) {
-                Some(Ok(renandaw_style::value::Color::Rgba([r, g, b, a]))) => Color32::from_rgba_unmultiplied(r, g, b, a),
+                Some(Ok(renandaw_style::value::Color::Rgba([r, g, b, a]))) => {
+                    Color32::from_rgba_unmultiplied(r, g, b, a)
+                }
                 other => panic!("{name}: {other:?}"),
             };
             let faded = root_color(name).map(|base| base.gamma_multiply(opacity));

@@ -8,11 +8,11 @@
 
 use std::path::Path;
 
-use serde_json::{Value, json};
 use renandaw_engine::RenderInputs;
 use renandaw_model::*;
 use renandaw_session::{Session, blank_project};
 use renandaw_test_support::{WavFormat, write_wav};
+use serde_json::{Value, json};
 
 use crate::support::run;
 use crate::temp_dir::TempDir;
@@ -709,7 +709,8 @@ fn a_drum_loop_can_be_measured_sliced_and_auditioned_without_moving_the_hits() {
     let (mut session, id) = warped(&wav(&dir, "drums.wav", &samples));
     let before = session.project().clone();
     let params = json!({"clip":id});
-    let preview = |s: &mut Session| renandaw_session::excerpt::listen(s.export_data(), &params, || true).unwrap().samples;
+    let preview =
+        |s: &mut Session| renandaw_session::excerpt::listen(s.export_data(), &params, || true).unwrap().samples;
     let original = preview(&mut session);
     let metrics = run(&mut session, "audio.analyze", params.clone()).unwrap();
     assert!(metrics["channels"][0]["peak_dbfs"].is_number());

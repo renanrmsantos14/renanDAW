@@ -10,10 +10,10 @@
 use std::collections::{HashMap, HashSet};
 
 use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2};
-use serde_json::{Value, json};
 use renandaw_device_api::{ParamInfo, ParamKind, Unit};
 use renandaw_engine::model::automation::{self, Curve, MUTE, PAN, Taper, VOLUME};
 use renandaw_engine::model::{AutomationLane, AutomationPoint, ClipId, DeviceKind, Project, Rgb, TrackId};
+use serde_json::{Value, json};
 
 use crate::arrangement::gesture::{Gesture, GestureSlot};
 use crate::interaction::timeline_grid::TimelineGrid;

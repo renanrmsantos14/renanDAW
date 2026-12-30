@@ -315,15 +315,16 @@ fn sending_through_main(level: f64, pre_fader: bool) -> Project {
 
 #[test]
 fn a_send_to_an_empty_return_playing_into_main_makes_the_track_louder_on_main() {
-    let plain = render_offline(&sending_through_main(0.0, false), SR, 512, renandaw_device_registry::factory()).unwrap();
+    let plain =
+        render_offline(&sending_through_main(0.0, false), SR, 512, renandaw_device_registry::factory()).unwrap();
     assert!(peak(&plain) > 0.1);
     for pre_fader in [false, true] {
-        let out =
-            render_offline(&sending_through_main(1.0, pre_fader), SR, 512, renandaw_device_registry::factory()).unwrap();
+        let out = render_offline(&sending_through_main(1.0, pre_fader), SR, 512, renandaw_device_registry::factory())
+            .unwrap();
         let expected: Vec<f32> = plain.iter().map(|s| s * 2.0).collect();
         assert_sounds_like(&out, &expected);
-        let half =
-            render_offline(&sending_through_main(0.5, pre_fader), SR, 512, renandaw_device_registry::factory()).unwrap();
+        let half = render_offline(&sending_through_main(0.5, pre_fader), SR, 512, renandaw_device_registry::factory())
+            .unwrap();
         let expected: Vec<f32> = plain.iter().map(|s| s * 1.5).collect();
         assert_sounds_like(&half, &expected);
     }

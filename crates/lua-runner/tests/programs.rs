@@ -10,9 +10,9 @@
 
 use std::sync::{Arc, Condvar, Mutex};
 
-use serde_json::{Value, json};
 use renandaw_session::extensions::programs;
 use renandaw_session::{LiveInput, MidiOut, MidiSystem, Projects, RawSink, Session, blank_project};
+use serde_json::{Value, json};
 
 static COUNTER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 

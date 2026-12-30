@@ -53,7 +53,7 @@ impl Selection {
     /// when nothing is selected, the clip is gone, or it moved to another track.
     pub fn clip(&self, project: &Project) -> Option<(TrackId, ClipId)> {
         let id = self.clip?;
-        let track = place_track(project, project.clip_place(id)?)?;
+        let track = place_track(project, project.clip_place(id)?, self.track)?;
         (self.track == Some(track)).then_some((track, id))
     }
 
@@ -112,7 +112,7 @@ impl Selection {
     /// its device. `false` when no clip has that id.
     pub fn select_clip(&mut self, project: &Project, id: ClipId) -> bool {
         let Some(place) = project.clip_place(id) else { return false };
-        let Some(track) = place_track(project, place) else { return false };
+        let Some(track) = place_track(project, place, self.track) else { return false };
         match place {
             ClipPlace::Slot { slot, .. } => self.select_slot(project, track, slot),
             ClipPlace::Lane { .. } => {
@@ -291,9 +291,18 @@ impl Selection {
 }
 
 /// The track a clip place belongs to: a launcher column's, or an arrangement lane's.
-fn place_track(project: &Project, place: ClipPlace) -> Option<TrackId> {
+/// The track a place is on. A free lane's clip is a pattern that plays several: `prefer`, when it
+/// is one of them, else the first.
+fn place_track(project: &Project, place: ClipPlace, prefer: Option<TrackId>) -> Option<TrackId> {
     match place {
-        ClipPlace::Lane { lane, .. } => project.arrangement.lanes.get(lane)?.track,
+        ClipPlace::Lane { lane, index } => {
+            let lane = project.arrangement.lanes.get(lane)?;
+            lane.track.or_else(|| {
+                let content = project.content(lane.clips.get(index)?.content)?;
+                let plays = |track: &TrackId| content.lanes.iter().any(|l| l.target == Some(*track));
+                prefer.filter(plays).or_else(|| content.lanes.iter().find_map(|l| l.target))
+            })
+        }
         ClipPlace::Slot { column, .. } => project.launcher.columns.get(column).map(|column| column.track),
     }
 }

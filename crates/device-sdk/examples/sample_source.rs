@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Render a resource-bound polyphonic source through an ordinary SDK gain node.
-use std::sync::Arc;
 use renandaw_device_api::{NoteEvent, SampleSource as _};
 use renandaw_device_sdk::{DeviceRole, NodeKind, Parameter, ProcessContext, author::GraphBuilder};
+use std::sync::Arc;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut builder = GraphBuilder::new("org.example.sample-source", "Sample source", DeviceRole::Instrument);

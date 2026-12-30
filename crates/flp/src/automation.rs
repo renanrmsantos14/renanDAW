@@ -12,8 +12,8 @@ use crate::{
     Flp, FlpError,
     records::{Placement, data, dword, error, number, word},
 };
-use std::collections::{BTreeMap, BTreeSet};
 use renandaw_model::{AutomationLane, AutomationPoint, ChannelId, DeviceKind, GainPoint, LaneData, Project};
+use std::collections::{BTreeMap, BTreeSet};
 
 struct Point {
     beat: f64,

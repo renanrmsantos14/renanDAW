@@ -4,10 +4,10 @@
 //! Automation commands (#395): points on mixer and device lanes, undo, turning a lane off by a
 //! manual change and on again, and malformed parameters.
 
-use serde_json::json;
 use renandaw_model::automation::Curve;
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::json;
 
 use crate::support::run;
 use renandaw_test_support::ProjectBuilder;
@@ -1180,9 +1180,13 @@ fn a_preview_reaches_a_hosted_plug_in_in_the_engine_only() {
     project.channels[0].devices.push(Device::new("Synth", DeviceKind::Clap { id: "x".into() }));
     let mut session = Session::new(project.clone());
     assert!(!session.preview_plugin_param(TrackId(1), 0, 3, 0.5), "no player");
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));
     run(&mut session, "device.add", json!({ "track": 1, "id": "utility" })).unwrap();
     let before = session.project().clone();

@@ -5,10 +5,10 @@
 //! offline here instead of on an audio device.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, Quantization, Renderer};
 use renandaw_model::*;
 use renandaw_session::{CommandKind, ParamType, Player, Session, commands, parse_quantization};
+use serde_json::{Value, json};
 
 use crate::support::run;
 

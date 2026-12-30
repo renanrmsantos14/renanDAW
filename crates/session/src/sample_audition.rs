@@ -9,8 +9,8 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use serde_json::{Value, json};
 use renandaw_model::{Branch, Device, DeviceId, DeviceKind, DeviceParam, TrackId};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, track_or_main_id};
 use crate::{CommandError, Session};

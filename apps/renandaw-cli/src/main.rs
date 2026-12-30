@@ -366,8 +366,9 @@ fn parse_args(args: &[String], command: Command) -> Result<Args, String> {
         return Err(format!("--launcher works with play, without --scene\n\n{USAGE}"));
     }
     Ok(Args {
-        source: source
-            .ok_or(format!("missing project: give a .renandaw, .als, .flp or .dawproject file, or --demo\n\n{USAGE}"))?,
+        source: source.ok_or(format!(
+            "missing project: give a .renandaw, .als, .flp or .dawproject file, or --demo\n\n{USAGE}"
+        ))?,
         output,
         cue,
         node,
@@ -427,8 +428,9 @@ fn open_session(args: &Args, audio: bool) -> Result<renandaw_session::Session, S
             // A renanDAW project (.renandaw) or a Live Set to import, its audio read as the window
             // reads it (`person_projects`).
             let mut projects = person_projects(renandaw_plugins::library::data_folder());
-            let (session, warnings) =
-                projects.open_path(path, renandaw_session::OpenOptions { audio }).map_err(|e| e.message().to_owned())?;
+            let (session, warnings) = projects
+                .open_path(path, renandaw_session::OpenOptions { audio })
+                .map_err(|e| e.message().to_owned())?;
             for warning in &warnings {
                 eprintln!("warning: {warning}");
             }

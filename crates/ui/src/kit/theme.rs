@@ -12,8 +12,8 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 use egui::{Color32, FontFamily, FontId, Stroke, TextStyle};
-use serde_json::{Map, Value};
 pub use renandaw_theme_package::meta::{FILE as META, THUMBNAIL, ThemeMeta};
+use serde_json::{Map, Value};
 
 /// Every color token of a theme: its name in a theme file and what it is used for. Its custom
 /// property is [`variable_name`] of the name, and renanDAW Studio's value the one the core sheet
@@ -238,8 +238,7 @@ pub(crate) fn studio(variable: &str) -> Color32 {
     default_color(variable).unwrap_or_else(|| panic!("no core color {variable}"))
 }
 
-/// The opaque color `0xRRGGBB`, for the tests.
-#[cfg(test)]
+/// The opaque color `0xRRGGBB`.
 pub(crate) const fn rgb(hex: u32) -> Color32 {
     Color32::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
 }

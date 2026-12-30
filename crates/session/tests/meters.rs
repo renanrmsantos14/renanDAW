@@ -5,10 +5,10 @@
 //! offline here instead of on an audio device.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{Player, Session};
+use serde_json::json;
 
 use crate::support::run;
 
@@ -174,8 +174,10 @@ fn raw_sample_and_reference_measure_only_selected_frames() {
         assert!(last.description["next_start"].is_null());
         if rate == 96000 {
             let chunk =
-                renandaw_session::excerpt::listen(session.export_data(), &json!({"sample":path,"seconds":3.0}), || true)
-                    .unwrap();
+                renandaw_session::excerpt::listen(session.export_data(), &json!({"sample":path,"seconds":3.0}), || {
+                    true
+                })
+                .unwrap();
             assert!(chunk.description["missing_tail"].is_null());
             assert_eq!(chunk.samples.len(), 384000);
             assert_eq!(chunk.description["next_start"], 2.0);

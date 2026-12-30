@@ -7,9 +7,9 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_library::Library;
 use renandaw_session::{Projects, Session, blank_project};
+use serde_json::{Value, json};
 
 use crate::support::run;
 use renandaw_test_support::{WavFormat, write_wav};

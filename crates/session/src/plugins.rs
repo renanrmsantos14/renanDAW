@@ -7,11 +7,11 @@
 
 use std::path::Path;
 
-use serde_json::{Value, json};
 use renandaw_model::{Device, DeviceKind};
 use renandaw_plugins::SavedState;
 use renandaw_plugins::matching::Match;
 use renandaw_plugins::scan::{Catalog, FolderFormat, NO_PLUGINS, Report};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, CommandKind, CommandSpec, Param, ParamType, optional, param};
 use crate::projects::project_param;
@@ -44,7 +44,7 @@ static PLUGIN_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[optional("all", ParamType::Bool, "read every file again, failed ones too (default false)")],
         kind: CommandKind::on(crate::commands::Target::Plugins, crate::commands::Effect::Change),
         run: scan,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "plugin.folders",
@@ -74,7 +74,7 @@ static PLUGIN_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[param("folder", ParamType::Text, "a folder the user added, as plugin.folders lists them"), ENABLED],
         kind: CommandKind::on(crate::commands::Target::Plugins, crate::commands::Effect::Change),
         run: set_folder_enabled,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "plugin.setEnabled",
@@ -82,7 +82,7 @@ static PLUGIN_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[PLUGIN_ONE, PLUGINS, ENABLED],
         kind: CommandKind::on(crate::commands::Target::Plugins, crate::commands::Effect::Change),
         run: set_enabled,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "plugin.setAraEnabled",
@@ -90,7 +90,7 @@ static PLUGIN_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[param("plugin", ParamType::Text, "plug-in spec, id or name"), ENABLED],
         kind: CommandKind::on(crate::commands::Target::Plugins, crate::commands::Effect::Change),
         run: set_ara_enabled,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "plugin.setOwned",
@@ -102,7 +102,7 @@ static PLUGIN_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Plugins, crate::commands::Effect::Change),
         run: set_owned,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "plugin.scanFile",
@@ -110,7 +110,7 @@ static PLUGIN_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[param("file", ParamType::Text, "the plug-in file, as plugin.list gives it")],
         kind: CommandKind::on(crate::commands::Target::Plugins, crate::commands::Effect::Change),
         run: scan_file,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "plugin.removeFolder",
@@ -132,7 +132,7 @@ static PLUGIN_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Plugins, crate::commands::Effect::Change),
         run: set_hosting,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "plugin.setPresetPlugin",
@@ -147,7 +147,7 @@ static PLUGIN_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Plugins, crate::commands::Effect::Change),
         run: set_preset_plugin,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "plugin.check",

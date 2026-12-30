@@ -133,21 +133,28 @@ fn scale_bar_with(
     second.default_scale = renandaw_engine::model::Scale::new(root, mode);
     let second =
         app.open_project(Session::new(second), &[], crate::app::OpenAs::NewTab).expect("the second project opens");
-    let mut harness = Harness::builder().allow_missing_glyphs().with_size((1920.0, 240.0)).build_ui_state(
-        |ui, (app, actions, _, _): &mut (App, Vec<Action>, renandaw_session::ProjectId, renandaw_session::ProjectId)| {
-            let skin = app.themes.get(&app.settings.theme).map(|t| t.skin.clone()).unwrap_or_default();
-            skin::configure(&skin);
-            let _frame = crate::kit::native_css::frame(ui);
-            let rect = Rect::from_min_size(ui.max_rect().min, Vec2::new(ui.available_width(), 56.0));
-            ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                let bar = crate::kit::element::TOOLBAR.enter();
-                let inside = ui.max_rect();
-                let grid = app.session().map(|s| TrackGrid::build(s.project(), None));
-                app.control_bar(ui, &bar, inside, grid.as_ref(), None, None, actions);
-            });
-        },
-        (app, Vec::new(), first, second),
-    );
+    let mut harness =
+        Harness::builder().allow_missing_glyphs().with_size((1920.0, 240.0)).build_ui_state(
+            |ui,
+             (app, actions, _, _): &mut (
+                App,
+                Vec<Action>,
+                renandaw_session::ProjectId,
+                renandaw_session::ProjectId,
+            )| {
+                let skin = app.themes.get(&app.settings.theme).map(|t| t.skin.clone()).unwrap_or_default();
+                skin::configure(&skin);
+                let _frame = crate::kit::native_css::frame(ui);
+                let rect = Rect::from_min_size(ui.max_rect().min, Vec2::new(ui.available_width(), 56.0));
+                ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                    let bar = crate::kit::element::TOOLBAR.enter();
+                    let inside = ui.max_rect();
+                    let grid = app.session().map(|s| TrackGrid::build(s.project(), None));
+                    app.control_bar(ui, &bar, inside, grid.as_ref(), None, None, actions);
+                });
+            },
+            (app, Vec::new(), first, second),
+        );
     theme::install(&harness.ctx);
     harness.run();
     harness

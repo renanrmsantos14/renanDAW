@@ -8,8 +8,8 @@
 
 use std::path::Path;
 
-use serde_json::{Value, json};
 use renandaw_session::{Projects, extensions};
+use serde_json::{Value, json};
 
 /// An extension folder under a temporary root, its manifest written and its script's SHA-256
 /// in it: the store's happy case.

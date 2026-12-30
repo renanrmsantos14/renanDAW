@@ -8,8 +8,8 @@
 //! play gives that clip its own copy first, as a note edit does ([`crate::notes::copy_on_write`]),
 //! so one undo takes back both.
 
-use serde_json::{Value, json};
 use renandaw_model::{Project, Scale};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::note_tools::{mode_of, root_of};

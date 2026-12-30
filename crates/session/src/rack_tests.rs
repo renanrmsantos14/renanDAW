@@ -870,7 +870,8 @@ fn a_suspended_edit_resumed_at_another_rate_carries_its_renewed_held_mark() {
     instance.imported_from = Some(format!("0\tVolume\t{old_mark:016x}\n").into_bytes());
     session.plugins.instances.insert(key, instance);
     let mut suspended =
-        Player::prepare(session.project(), &AudioPool::new(), &renandaw_engine::DeviceAssets::default(), 44_100).unwrap();
+        Player::prepare(session.project(), &AudioPool::new(), &renandaw_engine::DeviceAssets::default(), 44_100)
+            .unwrap();
     let mut old_held = renandaw_engine::PluginHeld::new();
     old_held.insert(key, Arc::from(vec![(0u32, Some(old_mark))]));
     suspended.set_plugin_held(old_held);
@@ -1080,9 +1081,9 @@ fn a_mapped_plugin_report_uses_the_stable_base_when_the_project_stores_none() {
 /// parameter listing may carry while a lane is playing.
 #[test]
 fn mapping_a_plugin_parameter_uses_the_stable_base_not_a_live_automated_value() {
-    use serde_json::json;
     use renandaw_model::{Device, DeviceKind};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     let mut project = renandaw_test_support::ProjectBuilder::new().midi_track(1, "Keys").build_without_ids();
     project.channels[0].devices.push(Device::new("Verb", DeviceKind::Vst3 { id: "ABC".into() }));
@@ -1138,9 +1139,9 @@ fn mapping_a_plugin_parameter_uses_the_stable_base_not_a_live_automated_value() 
 /// mapping after a preset changed in the plug-in does not bring back the pre-preset value.
 #[test]
 fn mapping_a_plugin_parameter_after_a_preset_uses_the_fresh_listed_value() {
-    use serde_json::json;
     use renandaw_model::{Device, DeviceKind};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     let mut project = renandaw_test_support::ProjectBuilder::new().midi_track(1, "Keys").build_without_ids();
     project.channels[0].devices.push(Device::new("Verb", DeviceKind::Vst3 { id: "ABC".into() }));
@@ -1192,9 +1193,9 @@ fn mapping_a_plugin_parameter_after_a_preset_uses_the_fresh_listed_value() {
 /// value, and a failed refresh cannot make that old listing fresh again.
 #[test]
 fn mapping_waits_for_a_fresh_listing_after_a_silent_change_and_failed_refresh() {
-    use serde_json::json;
     use renandaw_model::{Device, DeviceKind};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     let param = |value: f64| ParamInfo {
         id: 7,
@@ -1256,9 +1257,9 @@ fn mapping_waits_for_a_fresh_listing_after_a_silent_change_and_failed_refresh() 
 /// mapping after a silent preset change; B waits for its own reply.
 #[test]
 fn a_mapping_reply_does_not_answer_another_parameters_mapping() {
-    use serde_json::json;
     use renandaw_model::{Device, DeviceKind};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     let param = |id: u32, name: &str, value: f64| ParamInfo {
         id,
@@ -1338,9 +1339,9 @@ fn a_mapping_reply_does_not_answer_another_parameters_mapping() {
 /// own reply.
 #[test]
 fn a_mapping_reply_does_not_answer_a_different_slot_or_source() {
-    use serde_json::json;
     use renandaw_model::{Device, DeviceKind};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     fn cutoff(value: f64) -> ParamInfo {
         ParamInfo {
@@ -1374,8 +1375,13 @@ fn a_mapping_reply_does_not_answer_a_different_slot_or_source() {
         let mut instance = Instance::new(PluginStatus::Running, None, 1);
         instance.list_tried = Some(fresh_listing());
         instance.listed = Some((Arc::from([cutoff(0.25)]), Instant::now()));
-        instance.param_info =
-            Some(Arc::from([renandaw_engine::PluginParamInfo { id: 7, min: 0.0, max: 1.0, default: 0.5, value: 0.25 }]));
+        instance.param_info = Some(Arc::from([renandaw_engine::PluginParamInfo {
+            id: 7,
+            min: 0.0,
+            max: 1.0,
+            default: 0.5,
+            value: 0.25,
+        }]));
         session.plugins.instances.insert(key, instance);
         (session, key)
     };
@@ -1476,9 +1482,9 @@ fn a_mapping_reply_does_not_answer_a_different_slot_or_source() {
 /// instead of cycling background refreshes until replies keep expiring.
 #[test]
 fn lfo_list_returns_cached_names_for_stale_live_listings() {
-    use serde_json::json;
     use renandaw_model::{Device, DeviceKind, ModulationMapping};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     let mut project = renandaw_test_support::ProjectBuilder::new().midi_track(1, "Keys").build_without_ids();
     project.channels[0].devices.push(Device::new("LFO", DeviceKind::Builtin("lfo".into())));
@@ -1541,9 +1547,9 @@ fn lfo_list_returns_cached_names_for_stale_live_listings() {
 /// waits for the refresh instead of storing the previous preset's value as the base.
 #[test]
 fn mapping_while_a_listing_refreshes_does_not_store_the_old_preset_value() {
-    use serde_json::json;
     use renandaw_model::{Device, DeviceKind};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     let param = |value: f64| ParamInfo {
         id: 7,
@@ -1610,9 +1616,9 @@ fn mapping_while_a_listing_refreshes_does_not_store_the_old_preset_value() {
 /// value adds a parameter to the locked device; the edit makes the freeze stale.
 #[test]
 fn mapping_a_plugin_parameter_on_a_frozen_track_records_its_base() {
-    use serde_json::json;
     use renandaw_model::{Device, DeviceKind};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     let mut project = renandaw_test_support::ProjectBuilder::new().midi_track(1, "Keys").build_without_ids();
     project.channels[0].devices.push(Device::new("Verb", DeviceKind::Vst3 { id: "ABC".into() }));
@@ -1661,7 +1667,8 @@ fn mapping_a_plugin_parameter_on_a_frozen_track_records_its_base() {
     let stored = session.project().channels[0].devices[0].params.iter().find(|p| p.id == "7").map(|p| p.value);
     assert_eq!(stored, Some(0.25), "the stable listed base was recorded");
     assert!(!session.rack().listing_pending(key), "the resting listing needs no background probe");
-    let listed = session.cached_plugin_params_at(renandaw_model::TrackId(1), &[0]).expect("the resting listing answers");
+    let listed =
+        session.cached_plugin_params_at(renandaw_model::TrackId(1), &[0]).expect("the resting listing answers");
     assert_eq!(listed[0].value, 0.25, "the serving listing carries the stable base");
     let list = session
         .execute("lfo.list", &serde_json::json!({ "track": 1, "device": 1 }))
@@ -2225,9 +2232,9 @@ fn modulation_echoes_do_not_make_a_plugin_listing_stale() {
 /// parameter can be mapped; a real editor edit still makes the listing stale.
 #[test]
 fn ordinary_lane_echoes_do_not_block_mapping_another_parameter() {
-    use serde_json::json;
     use renandaw_model::{AutomationLane, AutomationPoint, Device, DeviceKind};
     use renandaw_plugins::ParamInfo;
+    use serde_json::json;
 
     let param = |id: u32, name: &str, value: f64| ParamInfo {
         id,

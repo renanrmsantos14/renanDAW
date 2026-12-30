@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::{AudioData, AudioPool, LaunchCommand, Renderer};
-use std::sync::Arc;
 use renandaw_model::*;
+use std::sync::Arc;
 
 const SR: u32 = 48_000;
 /// 120 bpm at 48 kHz: frames to a beat.

@@ -218,13 +218,7 @@ static PROJECT_COMMANDS: &[CommandSpec<Projects>] = &[
         params: &[PROJECT],
         kind: CommandKind::on(crate::commands::Target::Projects, crate::commands::Effect::Change),
         run: close,
-        policy: Policy {
-            critical: true,
-            agents: Agents::NotWhenAttached(
-                "agents never close a tab: closing loses its unsaved changes and its undo history; the person closes tabs",
-            ),
-            ..Policy::DEFAULT
-        },
+        policy: Policy { critical: true, agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "surface.clearWindow",
@@ -1072,7 +1066,9 @@ impl Projects {
         }
         while going.iter().any(|(_, g)| !g.is_finished()) {
             if deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline) {
-                renandaw_plugins::trace!("quit: projects not let go after {timeout:?}; their plug-ins end with the app");
+                renandaw_plugins::trace!(
+                    "quit: projects not let go after {timeout:?}; their plug-ins end with the app"
+                );
                 return false;
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
@@ -1673,14 +1669,20 @@ pub fn all_commands() -> Value {
     Value::Array(projects.chain(commands().iter().map(CommandSpec::describe)).collect())
 }
 
-/// The commands that run on [`Projects`] rather than on one project's session: the ones
-/// [`Projects::execute_in`] runs, in the order [`all_commands`] and [`commands_markdown`] list them.
 /// The [`Policy`] of command `id`, whichever registry holds it; `None` for an unknown id.
 pub fn policy(id: &str) -> Option<Policy> {
     projects_commands()
         .find(|c| c.id == id)
         .map(|c| c.policy)
         .or_else(|| crate::commands().iter().find(|c| c.id == id).map(|c| c.policy))
+}
+
+/// What command `id` does, whichever registry holds it; `None` for an unknown id.
+pub fn command_label(id: &str) -> Option<&'static str> {
+    projects_commands()
+        .find(|c| c.id == id)
+        .map(|c| c.label)
+        .or_else(|| crate::commands().iter().find(|c| c.id == id).map(|c| c.label))
 }
 
 /// The parameters of command `id`, whichever registry holds it; `None` for an unknown id.
@@ -1691,6 +1693,13 @@ pub fn params_of(id: &str) -> Option<&'static [Param]> {
         .or_else(|| crate::commands().iter().find(|c| c.id == id).map(|c| c.params))
 }
 
+/// Whether command `id` runs on the open projects as a whole, so it takes no target project.
+pub fn runs_on_projects(id: &str) -> bool {
+    projects_commands().any(|c| c.id == id)
+}
+
+/// The commands that run on [`Projects`] rather than on one project's session: the ones
+/// [`Projects::execute_in`] runs, in the order [`all_commands`] and [`commands_markdown`] list them.
 fn projects_commands() -> impl Iterator<Item = &'static CommandSpec<Projects>> {
     PROJECT_COMMANDS
         .iter()

@@ -319,7 +319,8 @@ fn the_main_channels_devices_run_over_the_whole_mix_and_its_volume_comes_after()
     let plain = render_offline(&tree(vec![], vec![], vec![]), SR, 512, renandaw_device_registry::factory())
         .unwrap_or_else(|e| panic!("{e}"));
     let halved = tree(vec![], vec![], vec![device("utility", &[("gain", -6.0206)])]);
-    let halved = render_offline(&halved, SR, 512, renandaw_device_registry::factory()).unwrap_or_else(|e| panic!("{e}"));
+    let halved =
+        render_offline(&halved, SR, 512, renandaw_device_registry::factory()).unwrap_or_else(|e| panic!("{e}"));
     assert!(peak(&plain) > 0.01);
     assert!((peak(&halved) / peak(&plain) - 0.5).abs() < 0.01, "{} {}", peak(&halved), peak(&plain));
     // A quarter of the volume with a Utility at 0 dB on Main sounds as a quarter without it.

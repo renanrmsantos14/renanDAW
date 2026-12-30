@@ -4,8 +4,8 @@
 //! `clip.setFollowAction`: a slot clip's follow action (`docs/spec/clip-launching.md` › Follow
 //! actions).
 
-use serde_json::{Value, json};
 use renandaw_model::{FollowAction, FollowKind};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, column_index, scene_id, scene_index};
 use crate::{CommandError, Session};

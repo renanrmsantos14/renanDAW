@@ -111,7 +111,8 @@ impl DropGuard {
         let branch = group.branches.get(pad)?;
         let slot = pad_instrument_slot(branch);
         let sampler = branch.devices.get(slot).and_then(|first| {
-            matches!(&first.kind, renandaw_engine::model::DeviceKind::Builtin(id) if id == "sampler").then_some(first.id)
+            matches!(&first.kind, renandaw_engine::model::DeviceKind::Builtin(id) if id == "sampler")
+                .then_some(first.id)
         });
         if !branch.devices.is_empty() && sampler.is_none() {
             return None;
@@ -342,7 +343,8 @@ impl App {
                     }
                     Err(e) => self.status = Status::Error(e.message().to_owned()),
                 }
-            } else if is(&path, "zip") && !opened && renandaw_session::zipped_project(&path).is_ok_and(|p| p.is_some()) {
+            } else if is(&path, "zip") && !opened && renandaw_session::zipped_project(&path).is_ok_and(|p| p.is_some())
+            {
                 // A zipped project, not a zip of themes: it asks where to unpack it, then opens.
                 opened = true;
                 self.request_open(path);

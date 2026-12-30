@@ -12,12 +12,12 @@
 
 use std::path::Path;
 
-use serde_json::{Value, json};
 use renandaw_device_api::Role;
 use renandaw_model::{
     Branch, Device, DeviceGroup, DeviceKind, DeviceParam, MAX_BRANCHES, MAX_CHOKE_GROUP, MAX_DRUM_PADS, device_at,
     device_at_mut,
 };
+use serde_json::{Value, json};
 
 use crate::commands::{Args, device_channel, device_channel_read, track_or_main_id};
 use crate::{CommandError, Session};
@@ -145,9 +145,8 @@ impl Session {
 pub(crate) fn device_is_midi_effect(device: &Device) -> bool {
     match &device.kind {
         DeviceKind::Builtin(id) => renandaw_device_registry::info(id).is_some_and(|info| info.role == Role::MidiEffect),
-        DeviceKind::Sd => {
-            crate::devices::sd_graph(device).is_ok_and(|graph| graph.role == renandaw_device_sdk::DeviceRole::MidiEffect)
-        }
+        DeviceKind::Sd => crate::devices::sd_graph(device)
+            .is_ok_and(|graph| graph.role == renandaw_device_sdk::DeviceRole::MidiEffect),
         _ => false,
     }
 }

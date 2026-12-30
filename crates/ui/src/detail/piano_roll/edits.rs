@@ -229,7 +229,8 @@ pub(super) fn effect(
             // From the grabbed note's velocity to the pointer's height: above it a range up,
             // below it one down.
             let target = velocity_at(layout.lane, now.y);
-            let own = clip.notes.get(*grabbed).map_or(target, |n| f64::from(renandaw_session::midi_velocity(n.velocity)));
+            let own =
+                clip.notes.get(*grabbed).map_or(target, |n| f64::from(renandaw_session::midi_velocity(n.velocity)));
             Effect::VelocityRange((target - own).round().clamp(-127.0, 127.0) as i32)
         }
         Gesture::Slice { from, delete, by_shift } => {

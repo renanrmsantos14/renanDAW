@@ -29,8 +29,10 @@ fn run(harness: &mut Harness<'static, App>, id: &'static str, params: serde_json
 
 /// A window on two empty MIDI tracks, "Empty" and "Devices", with the height of the empty one.
 fn two_tracks() -> (Harness<'static, App>, f32) {
-    let project =
-        renandaw_test_support::ProjectBuilder::new().midi_track(1, "Empty").midi_track(2, "Devices").build_without_ids();
+    let project = renandaw_test_support::ProjectBuilder::new()
+        .midi_track(1, "Empty")
+        .midi_track(2, "Devices")
+        .build_without_ids();
     let mut app = App::new();
     app.set_session(Session::new(project), &[]);
     let mut harness = window(app);

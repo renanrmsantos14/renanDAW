@@ -8,9 +8,9 @@
 
 use std::collections::BTreeMap;
 
-use serde_json::{Value, json};
 use renandaw_model::InputChannels;
 use renandaw_session::{DeviceInputs, InputChoice, OutputChoice, Projects, Session};
+use serde_json::{Value, json};
 
 use crate::support::run;
 
@@ -344,9 +344,13 @@ impl renandaw_session::LiveOutput for Inputs {
 /// track input chosen, and the renderer the player drives.
 fn on_inputs(channels: u16) -> (Session, renandaw_engine::Renderer) {
     let project = renandaw_session::blank_project();
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     let mut session = Session::new(project);
     let output: std::sync::Arc<dyn renandaw_session::LiveOutput> = std::sync::Arc::new(Inputs(channels));
     session.attach_player(renandaw_session::Player::with_output(renderer.controller(), None, output));

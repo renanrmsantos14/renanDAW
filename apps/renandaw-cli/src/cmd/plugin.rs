@@ -413,9 +413,9 @@ impl Hosted {
             Some(renandaw_session::PluginStatus::Running) => Look::Running,
             Some(renandaw_session::PluginStatus::Loading) => Look::Starting,
             None if rack.reloading(key) => Look::Starting,
-            Some(renandaw_session::PluginStatus::Missing) | None => {
-                Look::Stopped("no installed plug-in stands for the device; `renandaw-cli plugins check` says why".into())
-            }
+            Some(renandaw_session::PluginStatus::Missing) | None => Look::Stopped(
+                "no installed plug-in stands for the device; `renandaw-cli plugins check` says why".into(),
+            ),
             Some(renandaw_session::PluginStatus::Crashed(why)) => Look::Stopped(format!("the plug-in crashed: {why}")),
             Some(renandaw_session::PluginStatus::Failed(why)) => {
                 Look::Stopped(format!("the plug-in could not start: {why}"))
@@ -538,9 +538,14 @@ fn render_device(
         renandaw_session::start_offline_device(project, device.session.audio(), env, device.key, sample_rate, state)
             .map_err(|e| e.to_string())?
             .ok_or("no installed plug-in stands for the device; `renandaw-cli plugins check` says why")?;
-    let rendered =
-        renandaw_plugins::offline::render_started(&mut started.control, &mut started.audio, stereo, events, tail_frames)
-            .map_err(|e| e.to_string())?;
+    let rendered = renandaw_plugins::offline::render_started(
+        &mut started.control,
+        &mut started.audio,
+        stereo,
+        events,
+        tail_frames,
+    )
+    .map_err(|e| e.to_string())?;
     Ok(renandaw_plugins::offline::Rendered { state_refused: started.refused, ..rendered })
 }
 

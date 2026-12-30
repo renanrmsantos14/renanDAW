@@ -3,12 +3,12 @@
 
 #![allow(clippy::unwrap_used)]
 
-use std::sync::Arc;
 use renandaw_device_api::NoteEvent as E;
 use renandaw_device_sdk::sample_resource::{PreparedSamples, SampleAsset};
 use renandaw_device_sdk::{
     Connection as C, DeviceGraph, DeviceRole, Node as N, NodeKind as K, Parameter, ProcessContext,
 };
+use std::sync::Arc;
 fn samples(frames: usize) -> PreparedSamples {
     let mut s = PreparedSamples::default();
     s.insert("sample", Arc::new(SampleAsset::new(Arc::new(vec![0.25; frames]), 48000, 1).unwrap())).unwrap();

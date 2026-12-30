@@ -1,9 +1,9 @@
 // Copyright (C) 2026 The Suhina contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::json;
 
 #[test]
 fn slice_corrections_persist_and_regenerate_in_one_undo_step() {

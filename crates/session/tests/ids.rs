@@ -5,9 +5,9 @@
 //! clips get new ids, moved and edited clips keep theirs, and the positional `index` still works
 //! during its deprecation window.
 
-use serde_json::{Value, json};
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::{Value, json};
 
 use crate::support::run;
 

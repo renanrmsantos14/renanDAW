@@ -7,13 +7,13 @@
 //! added while playing reaches the engine (ADR 0011).
 #![allow(clippy::unwrap_used, clippy::panic)] // test helpers outside #[test] functions
 
-use std::path::{Path, PathBuf};
 use renandaw_engine::{RenderInputs, RenderOptions};
+use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{Player, Session, blank_project};
+use serde_json::{Value, json};
 
 use crate::support::run;
 use renandaw_test_support::{ProjectBuilder, WavFormat, write_wav};
@@ -514,8 +514,15 @@ fn a_sample_with_no_known_tempo_loops_in_its_slot() {
     let column = session.project().launcher.columns.iter().position(|c| c.track == TrackId(3)).unwrap();
     let launch = [(0.0, renandaw_engine::LaunchCommand::LaunchClip { column, slot: 0 })];
     let render = |session: &Session| {
-        renandaw_engine::render_launches(session.project(), session.audio(), SR, &launch, 2.0, renandaw_session::devices())
-            .unwrap()
+        renandaw_engine::render_launches(
+            session.project(),
+            session.audio(),
+            SR,
+            &launch,
+            2.0,
+            renandaw_session::devices(),
+        )
+        .unwrap()
     };
     let at = |out: &[f32], seconds: f64| out[(seconds * f64::from(SR)) as usize * 2].abs();
     let out = render(&session);
@@ -1435,7 +1442,10 @@ fn a_windows_backslash_state_stores_forward_slashed() {
         json!({ "track": 1, "device": 0, "path": r"Sounds\NAM\Amp models\renanDAW\renanDAW Overdrive.nam" }),
     )
     .unwrap();
-    assert_eq!(out["file"], "Sounds/NAM/Amp models/renanDAW/renanDAW Overdrive.nam", "forward slashes on every platform");
+    assert_eq!(
+        out["file"], "Sounds/NAM/Amp models/renanDAW/renanDAW Overdrive.nam",
+        "forward slashes on every platform"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

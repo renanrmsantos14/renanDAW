@@ -12,7 +12,7 @@ pub mod render;
 pub mod server;
 pub mod workspace;
 
-pub use attach::{AppEndpoints, AppEvent, Running, StartError, Wake};
+pub use attach::{ActionAsk, AgentTask, AgentWork, AppEndpoints, AppEvent, Running, StartError, Wake};
 pub use render::{LaunchStep, RenderSummary, render_launch_script, render_wav, render_wavs, scene_as_arrangement};
 pub use server::RenanDawMcp;
 pub use workspace::{Workspace, display_path};

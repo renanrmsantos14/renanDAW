@@ -997,7 +997,9 @@ fn the_device_chain_s_insert_line_is_a_drop_target_of_kind_insert() {
     h.run();
     // The first device is carried, with the pointer far right of the chain: the end of it.
     let pointer = egui::pos2(h.ctx.content_rect().right() - 300.0, h.ctx.content_rect().bottom() - 100.0);
-    h.ctx.data_mut(|d| d.insert_temp(egui::Id::unique(renandaw_ui::interaction::drop::DEVICE_CARRYING), (track, 0usize)));
+    h.ctx.data_mut(|d| {
+        d.insert_temp(egui::Id::unique(renandaw_ui::interaction::drop::DEVICE_CARRYING), (track, 0usize))
+    });
     h.event(egui::Event::PointerMoved(pointer));
     h.step();
     let rules = [("drop-target[kind=\"insert\"]", "color", odd(112))];
@@ -1458,7 +1460,9 @@ fn carrying_a_device(theme: Option<renandaw_ui::kit::theme::Theme>) -> Harness<'
     h.get_by_label("Track Keys").click();
     h.run();
     let pointer = egui::pos2(h.ctx.content_rect().right() - 300.0, h.ctx.content_rect().bottom() - 100.0);
-    h.ctx.data_mut(|d| d.insert_temp(egui::Id::unique(renandaw_ui::interaction::drop::DEVICE_CARRYING), (track, 0usize)));
+    h.ctx.data_mut(|d| {
+        d.insert_temp(egui::Id::unique(renandaw_ui::interaction::drop::DEVICE_CARRYING), (track, 0usize))
+    });
     h.event(egui::Event::PointerMoved(pointer));
     for _ in 0..4 {
         h.step();

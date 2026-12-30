@@ -29,8 +29,11 @@ mod memory_trace;
 mod menu_bar;
 pub mod menus;
 pub mod missing_files;
+mod mixer_view;
 pub mod name_clash_dialog;
 mod pad_controller;
+mod pattern_rack;
+mod playlist;
 mod plugin_configure_dialog;
 mod plugin_host;
 pub mod project_dialog;
@@ -52,9 +55,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use egui::{Align2, Id, Key, Pos2, Rect, Sense, Ui, Vec2};
-use serde_json::{Value, json};
 use renandaw_engine::model::{ClipId, DeviceId, TrackId};
 use renandaw_session::{CommandKind, ExportGather, PluginStatus, ProjectId, Projects, Session};
+use serde_json::{Value, json};
 
 use crate::app::export_dialog::{ExportChoice, ExportDialog, ExportJob};
 use crate::app::folder_drop_dialog::FolderDropChoice;
@@ -433,8 +436,10 @@ fn shipped_files(id: &str) -> Vec<(String, String)> {
 /// the device ships no files.
 fn shipped_set(id: &str) -> Option<crate::detail::device_widgets::Set> {
     let files = shipped_files(id);
-    (!files.is_empty())
-        .then_some(crate::detail::device_widgets::Set { name: renandaw_device_registry::SHIPPED_PACK.to_string(), files })
+    (!files.is_empty()).then_some(crate::detail::device_widgets::Set {
+        name: renandaw_device_registry::SHIPPED_PACK.to_string(),
+        files,
+    })
 }
 
 /// A device's file path (its state as UTF-8), when it is a file-running one
@@ -502,6 +507,16 @@ enum SaveResult {
     Saved,
     Pending,
     Failed,
+}
+
+/// One action an agent asks the person to allow ([`App::ask_agent_action`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentAction {
+    pub request: u64,
+    pub connection: u64,
+    pub client: String,
+    pub title: String,
+    pub details: Vec<String>,
 }
 
 /// A DAWproject copy being packaged off the window thread.
@@ -580,6 +595,8 @@ pub struct App {
     /// Projects closed since the app last asked, so it can let go of their audio.
     closed: Vec<ProjectId>,
     shown: View,
+    /// The playlist of patterns in the Arrangement view's place.
+    playlist: Option<playlist::Playlist>,
     view: SessionViewState,
     arrangement: ArrangementViewState,
     status: Status,
@@ -946,6 +963,11 @@ pub struct App {
     /// Agents (ADR 0028): connections waiting for the person's answer, the answers for the app,
     /// the agents let in, and those the person disconnected, for the app.
     agent_asks: Vec<(u64, String)>,
+    /// What agents let in ask to do, each decided on its own, and the answers for the app.
+    agent_actions: Vec<AgentAction>,
+    agent_action_answers: Vec<(u64, bool)>,
+    /// How the last plug-in scan ended: files read and failed.
+    scan_result: Option<Result<(usize, usize), String>>,
     agent_answers: Vec<(u64, bool)>,
     agents: Vec<(u64, String)>,
     agent_disconnects: Vec<u64>,
@@ -1004,6 +1026,7 @@ impl App {
             player_request: None,
             closed: Vec::new(),
             shown: View::Session,
+            playlist: None,
             view: SessionViewState::default(),
             meters_moved_at: 0.0,
             arrangement: ArrangementViewState::default(),
@@ -1162,6 +1185,9 @@ impl App {
             open_gesture: None,
             switch_hover: None,
             agent_asks: Vec::new(),
+            agent_actions: Vec::new(),
+            agent_action_answers: Vec::new(),
+            scan_result: None,
             agent_answers: Vec::new(),
             agents: Vec::new(),
             agent_disconnects: Vec::new(),
@@ -1195,6 +1221,96 @@ impl App {
             self.agent_remember = false;
         }
         self.agent_asks.retain(|(c, _)| *c != connection);
+        self.agent_actions.retain(|a| a.connection != connection);
+    }
+
+    /// Asks the person about one action of an agent already let in: opening or closing a
+    /// project, or changing the app's settings. A remembered decision never answers it; the
+    /// answer comes back from [`App::take_agent_action_answers`].
+    pub fn ask_agent_action(&mut self, action: AgentAction) {
+        self.agent_actions.push(action);
+    }
+
+    /// The agent no longer waits for this action's answer.
+    pub fn agent_action_gone(&mut self, request: u64) {
+        self.agent_actions.retain(|a| a.request != request);
+    }
+
+    /// The person's answers to [`App::ask_agent_action`] since the last call: allowed or not.
+    pub fn take_agent_action_answers(&mut self) -> Vec<(u64, bool)> {
+        std::mem::take(&mut self.agent_action_answers)
+    }
+
+    /// Whether a question about an agent waits for the person.
+    fn agent_waits(&self) -> bool {
+        !self.agent_asks.is_empty() || !self.agent_actions.is_empty()
+    }
+
+    /// Starts a plug-in scan for an agent, the person having allowed it: of one `file`, or of
+    /// the folders (`all` reads unchanged files too). [`App::scanning`] says when it ends and
+    /// [`App::take_scan_result`] how.
+    pub fn scan_for_agent(&mut self, file: Option<String>, all: bool) -> Result<(), String> {
+        if self.scanning() {
+            return Err("a plug-in scan is already running".into());
+        }
+        self.scan_result = None;
+        self.plugin_request(match file {
+            Some(file) => PluginRequest::ScanFiles(vec![file]),
+            None => PluginRequest::Scan { all },
+        });
+        match &self.status {
+            _ if self.scanning() => Ok(()),
+            Status::Error(e) => Err(e.clone()),
+            _ => Err("the plug-in scan did not start".into()),
+        }
+    }
+
+    /// Files read and failed by the plug-in scan that ended last, once.
+    pub fn take_scan_result(&mut self) -> Option<Result<(usize, usize), String>> {
+        self.scan_result.take()
+    }
+
+    /// Keeps in the settings what an agent's allowed command changed, as the person's own change
+    /// in Settings is kept. Only that: another setting may differ from what is in use for a
+    /// reason (an output that is unplugged now). A command that failed (`done` false) keeps an
+    /// output choice for a retry, but nothing taken from `params`.
+    pub fn keep_agent_setting(&mut self, command: &str, params: &serde_json::Value, done: bool) {
+        match command {
+            "midi.setInput" => {
+                self.settings.midi_inputs_off = self.projects.midi_inputs_off();
+                self.list_midi_inputs();
+            }
+            "audio.setOutput" | "output.setCuePair" | "output.setCueVolume" => {
+                self.settings.set_output_choice(self.projects.output_choice());
+                self.settings.keep_device_inputs(self.projects.device_inputs());
+            }
+            "audio.setTrackInput" => {
+                let input = self.projects.track_input();
+                self.settings.set_track_input(input);
+                self.settings.keep_device_inputs(self.projects.device_inputs());
+            }
+            "midi.setMpe" => self.settings.midi_mpe = self.projects.midi_mpe(),
+            "audio.setRenderThreads" if done => {
+                let Some(threads) = params["threads"].as_u64().and_then(|n| u32::try_from(n).ok()) else { return };
+                self.settings.render_threads = threads;
+                self.render_threads_applied = Some(threads);
+            }
+            "project.autosave" if done => {
+                self.settings.backup = self.projects.backup_interval();
+                if let Some(clean_up) = params["cleanUp"].as_bool() {
+                    self.settings.backup_clean_up = clean_up;
+                }
+            }
+            _ => {
+                if command.starts_with("plugin.") {
+                    self.plugins.folders_read = false;
+                    self.plugins.summary = None;
+                    self.plugins.manager_read = false;
+                }
+                return;
+            }
+        }
+        self.settings_changed = true;
     }
 
     /// The person's answers to [`App::ask_agent`] since the last call: allowed or not.
@@ -1239,7 +1355,31 @@ impl App {
     /// views keep from them is read again.
     pub fn note_outside_change(&mut self) {
         self.revision += 1;
+        self.forget_closed_projects();
         self.browser.reconcile(&mut self.projects);
+    }
+
+    /// Lets go of what the window keeps of projects an agent closed.
+    fn forget_closed_projects(&mut self) {
+        let open = self.projects.ids();
+        let mut gone: Vec<ProjectId> = self.stashes.keys().copied().filter(|id| !open.contains(id)).collect();
+        if let Some(shown) = self.shown_project.filter(|id| !open.contains(id)) {
+            self.cancel_ara_render();
+            self.shown_project = None;
+            if !gone.contains(&shown) {
+                gone.push(shown);
+            }
+        }
+        if gone.is_empty() {
+            return;
+        }
+        for id in gone {
+            self.stashes.remove(&id);
+            self.closed.push(id);
+        }
+        if open.is_empty() {
+            self.expire_agent_decision();
+        }
     }
 
     /// Uses `library` for the browser and the `library.*` commands (ADR 0012); the app gives
@@ -2651,7 +2791,7 @@ impl App {
                     folder: folder.display().to_string(),
                     focus: true,
                     collect,
-                    format: SaveFormat::renanDAW,
+                    format: SaveFormat::RenanDaw,
                     replace: None,
                 });
             }
@@ -2674,7 +2814,7 @@ impl App {
             folder,
             focus: true,
             collect: false,
-            format: SaveFormat::renanDAW,
+            format: SaveFormat::RenanDaw,
             replace: None,
         });
     }
@@ -2794,8 +2934,8 @@ impl App {
                     // A DAWproject write is a copy and cannot satisfy Save-before-quit; ask for
                     // the renanDAW file before spending a packaging pass on it.
                     if prompt.format == SaveFormat::Dawproject && self.save_then.is_some() {
-                        prompt.format = SaveFormat::renanDAW;
-                        project_dialog::retarget_name(&mut prompt.name, SaveFormat::renanDAW);
+                        prompt.format = SaveFormat::RenanDaw;
+                        project_dialog::retarget_name(&mut prompt.name, SaveFormat::RenanDaw);
                         prompt.replace = None;
                         self.save_prompt = Some(prompt);
                         self.status = Status::Hint("Save the project as a renanDAW project to quit.".into());
@@ -3155,6 +3295,17 @@ impl App {
                     (false, true) => format!("{client} was not let in (remembered)"),
                 });
             }
+        }
+        if !other_dialog
+            && self.agent_asks.is_empty()
+            && let Some(action) = self.agent_actions.first().cloned()
+            && let Some(choice) = project_dialog::show_agent_action(ui, window, &action)
+        {
+            let allow = choice == AgentChoice::Allow;
+            self.agent_actions.remove(0);
+            self.agent_action_answers.push((action.request, allow));
+            let said = if allow { "allowed" } else { "denied" };
+            self.status = Status::Done(format!("{}: {said}", action.title));
         }
         if let Some((action, plugin)) = self.ara_prompt.take() {
             match project_dialog::show_ara_edits(ui, window, &plugin) {
@@ -4244,6 +4395,9 @@ impl App {
         self.apply_zoom(ui.ctx());
         self.frame_trace.mark("keys");
         self.sample_map_window(ui.ctx(), &mut actions);
+        if self.playlist.is_none() || self.shown != View::Arrangement {
+            self.pattern_rack_window(ui.ctx(), &mut actions);
+        }
         self.frame_trace.mark("sample map window");
         let scale = if self.settings.waveform_db {
             crate::kit::waveform::Scale::Db
@@ -4262,8 +4416,10 @@ impl App {
             grid.click_route = s.click_route();
             grid.input_channels =
                 s.player().and_then(renandaw_session::Player::output_info).map_or(0, |i| i.input_channels);
-            grid.output_device =
-                s.player().and_then(renandaw_session::Player::output_info).map_or_else(String::new, |i| i.device.clone());
+            grid.output_device = s
+                .player()
+                .and_then(renandaw_session::Player::output_info)
+                .map_or_else(String::new, |i| i.device.clone());
             grid.control_surfaces = s.control_surface_windows().to_vec();
             for column in &mut grid.columns {
                 column.armed = s.is_armed(column.track);
@@ -4753,7 +4909,16 @@ impl App {
                             self.view.selected = Some(first);
                         }
                         self.frame_trace.mark("view setup");
-                        session_view::show(ui, grid, &progress, &mut self.view, &mut actions);
+                        if self.view.mixer_only {
+                            let (strips, side) = mixer_view::split(inner);
+                            ui.scope_builder(egui::UiBuilder::new().max_rect(strips), |ui| {
+                                ui.set_clip_rect(strips.intersect(ui.clip_rect()));
+                                session_view::show(ui, grid, &progress, &mut self.view, &mut actions);
+                            });
+                            self.mixer_effects(ui, side, grid, &mut actions);
+                        } else {
+                            session_view::show(ui, grid, &progress, &mut self.view, &mut actions);
+                        }
                         self.arrangement.selected_tracks.clone_from(&self.view.selected_tracks);
                         self.frame_trace.mark("launcher view");
                         self.frame_trace.note(|| format!("launcher view, {} tracks", grid.columns.len()));
@@ -4775,6 +4940,7 @@ impl App {
                         self.arrangement.folds.set_groups(&self.view.folded);
                         self.session_view_done();
                     }
+                    (Some(_), View::Arrangement) if self.playlist.is_some() => self.playlist_view(ui, &mut actions),
                     (Some(_), View::Arrangement) => {
                         // The installed plug-ins that edit clips: an audio clip's menu offers
                         // to open it in each (ADR 0033 › Amendment: several ARA plug-ins on a

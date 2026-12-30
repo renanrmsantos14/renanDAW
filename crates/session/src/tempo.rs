@@ -5,10 +5,10 @@
 //! time-signature changes over the song, each edit one undo step. Tempo points are numbered from
 //! 1 in beat order; bars from 1, as shown.
 
-use serde_json::{Value, json};
 use renandaw_model::{
     Entry, IdList, MAX_CHANGE_BEAT, TempoPoint, TempoPointId, TimeSignature, TimeSignatureChange, Transport,
 };
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::named::{Miss, find_one};

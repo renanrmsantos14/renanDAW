@@ -109,8 +109,11 @@ fn a_mixer_lane_follows_the_play_cursor_while_ahead() {
     let lane = |p: &mut renandaw_model::Project| {
         p.channels[0].automation.push(renandaw_model::AutomationLane {
             param: renandaw_model::automation::VOLUME.into(),
-            points: vec![renandaw_model::AutomationPoint::new(0.0, 0.2), renandaw_model::AutomationPoint::new(8.0, 1.0)]
-                .into(),
+            points: vec![
+                renandaw_model::AutomationPoint::new(0.0, 0.2),
+                renandaw_model::AutomationPoint::new(8.0, 1.0),
+            ]
+            .into(),
             enabled: true,
         });
     };

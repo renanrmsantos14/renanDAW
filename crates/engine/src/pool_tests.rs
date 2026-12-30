@@ -380,7 +380,10 @@ fn plug_in_project() -> renandaw_model::Project {
             );
             let branches = vec![
                 renandaw_model::Branch { devices: vec![nested, plug(100)], ..renandaw_model::Branch::new("A") },
-                renandaw_model::Branch { devices: vec![plug(101), device("eq", &[])], ..renandaw_model::Branch::new("B") },
+                renandaw_model::Branch {
+                    devices: vec![plug(101), device("eq", &[])],
+                    ..renandaw_model::Branch::new("B")
+                },
             ];
             channel.devices.push(Device::group("G", renandaw_model::DeviceGroup::with_branches(branches)));
         }

@@ -4,7 +4,6 @@
 //! The runtime every sample instrument shares: the SDK's `sample` node and the built-in Sampler
 //! (`devices/sampler`) both run this [`Sampler`], so it lives here rather than in the device
 //! (#763 › 5). Bounded: voices, slices and buffers have fixed limits.
-use std::sync::Arc;
 use renandaw_device_api::{
     Device, DeviceError, DeviceInfo, NoteEvent, NoteExpressionKind, NoteExpressionState, NoteInstanceDevice,
     NoteInstanceDispatchError, NoteInstanceEvent, NoteInstanceId, NoteLifetimes, ParamInfo, ProcessContext, Role,
@@ -14,6 +13,7 @@ use renandaw_dsp::{
     Biquad, Coefficients,
     envelope::{LinearEnvelope, LinearEnvelopeSettings},
 };
+use std::sync::Arc;
 
 use crate::nodes::stretch as warp;
 use crate::sample_continuation::{ContinuationControls, ContinuationPlayer, ModelHold, fade_in, widen};

@@ -7,8 +7,8 @@
 //! map lives in the device's `renandaw/parameter_map` extension; edits run as device commands.
 
 use egui::{Align2, Id, Pos2, Rect, Role, Stroke, Ui, Vec2, WidgetInfo};
-use serde_json::json;
 use renandaw_engine::model::TrackId;
+use serde_json::json;
 
 use crate::detail::detail_view::{DeviceAt, DeviceBox, hint_ink, title_ink};
 use crate::kit::element::{BUTTON, Look, MAPPING_OVERLAY};

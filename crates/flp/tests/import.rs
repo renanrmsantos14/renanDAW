@@ -306,7 +306,10 @@ fn old_mixer_places_keep_one_shared_chain_and_levels() {
     let p = import_bytes(&appended(fixture(96, 32), &e)).unwrap().project;
     assert_eq!(p.channels[0].output, p.channels[1].output);
     let bus = p.channel(p.channels[0].output.unwrap()).unwrap();
-    assert_eq!(p.tracks.iter().find(|t| t.channel == Some(bus.id)).unwrap().color, Some(renandaw_model::Rgb(17, 34, 51)));
+    assert_eq!(
+        p.tracks.iter().find(|t| t.channel == Some(bus.id)).unwrap().color,
+        Some(renandaw_model::Rgb(17, 34, 51))
+    );
     assert_eq!(bus.role, renandaw_model::ChannelRole::Submix, "primary buses are selectable output groups");
     assert!((bus.volume - (11f64.powf(8000. / 12800.) - 1.) / 10.).abs() < 1e-12);
     assert!(bus.sends.is_empty());
@@ -461,7 +464,9 @@ fn audio_volume_automation_becomes_a_gain_envelope_but_pan_and_muted_curves_do_n
         assert_eq!(!clip.audio.gain_envelope.is_empty(), mapped);
         if mapped {
             assert!(renandaw_model::envelope_db_at(&clip.audio.gain_envelope, 0.).abs() < 1e-10);
-            assert!((renandaw_model::envelope_db_at(&clip.audio.gain_envelope, 4.) - 20. * 12f64.log10()).abs() < 1e-10);
+            assert!(
+                (renandaw_model::envelope_db_at(&clip.audio.gain_envelope, 4.) - 20. * 12f64.log10()).abs() < 1e-10
+            );
             assert!(
                 (renandaw_model::envelope_db_at(&clip.audio.gain_envelope, 2.)
                     - 20. * ((11f64.powf(1.5) - 1.) / 10.).log10())
@@ -645,7 +650,8 @@ fn file_import_fits_audio_to_stored_beats_and_converts_source_trim() {
             |files| files.iter().map(|f| (f == "authored.wav").then(|| folder.join("Library/authored.wav"))).collect(),
         )
         .unwrap();
-        let lane = result.project.arrangement.lanes.iter().find(|l| l.track == Some(renandaw_model::TrackId(2))).unwrap();
+        let lane =
+            result.project.arrangement.lanes.iter().find(|l| l.track == Some(renandaw_model::TrackId(2))).unwrap();
         let clip = &lane.clips[0];
         assert!(clip.audio.warped);
         assert_eq!(clip.audio.stretch, renandaw_model::StretchMode::Smooth);
@@ -693,9 +699,10 @@ fn a_sample_path_outside_the_project_is_never_read_for_its_stretch() {
     event(&mut e, 233, &clip);
     let path = folder.join("authored.flp");
     std::fs::write(&path, appended(fixture(96, 32), &e)).unwrap();
-    let result =
-        renandaw_flp::import_file_with_samples(&path, &renandaw_media::Trusted::default(), |files| vec![None; files.len()])
-            .unwrap();
+    let result = renandaw_flp::import_file_with_samples(&path, &renandaw_media::Trusted::default(), |files| {
+        vec![None; files.len()]
+    })
+    .unwrap();
     let lane = result.project.arrangement.lanes.iter().find(|l| l.track == Some(renandaw_model::TrackId(2))).unwrap();
     assert!(!lane.clips[0].audio.warped, "a path out of the project folder is not opened");
     assert!(result.warnings.iter().any(|w| w.contains("sample duration unavailable")), "{:?}", result.warnings);

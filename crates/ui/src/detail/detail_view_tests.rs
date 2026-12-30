@@ -595,8 +595,11 @@ fn a_stacked_generated_list_keeps_its_width_in_any_column() {
 
 #[test]
 fn an_audio_effect_shows_its_label_and_only_visible_nodes() {
-    let mut graph =
-        renandaw_device_sdk::DeviceGraph::new("org.example.gain", "Example Gain", renandaw_device_sdk::DeviceRole::Effect);
+    let mut graph = renandaw_device_sdk::DeviceGraph::new(
+        "org.example.gain",
+        "Example Gain",
+        renandaw_device_sdk::DeviceRole::Effect,
+    );
     graph.parameters.push(renandaw_device_sdk::Parameter::new("gain", "Gain", (0.0, 2.0), 1.0));
     graph.nodes = vec![
         renandaw_device_sdk::Node::audio_input("in"),
@@ -2012,7 +2015,9 @@ fn a_list_with_a_canvas_or_placed_cells_keeps_its_positions() {
 #[test]
 fn host_values_reach_devices_inside_groups_with_or_without_live_values() {
     use super::{Detail, DeviceAt, DeviceBox, build, give_host_values};
-    use renandaw_engine::model::{Branch, Channel, ChannelId, Device, DeviceGroup, DeviceKind, Project, Track, TrackId};
+    use renandaw_engine::model::{
+        Branch, Channel, ChannelId, Device, DeviceGroup, DeviceKind, Project, Track, TrackId,
+    };
     let multiband = || Device::new("Multiband", DeviceKind::Builtin("multiband".into()));
     let mut project = Project::default();
     project.tracks.push(Track { channel: Some(ChannelId(1)), ..Track::new(TrackId(1), "T") });

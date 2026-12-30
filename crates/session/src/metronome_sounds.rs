@@ -122,7 +122,8 @@ pub(crate) fn click(base: Option<&Path>, id: &str) -> Result<Click, String> {
     let folder = library_folder(base);
     // Use the same containment and link checks as project audio, including the family folder.
     let relative = format!("{family}/{file}");
-    let path = renandaw_media::locate(&relative, None, &folder, &renandaw_media::Trusted::default()).ok_or_else(unknown)?;
+    let path =
+        renandaw_media::locate(&relative, None, &folder, &renandaw_media::Trusted::default()).ok_or_else(unknown)?;
     let meta = std::fs::symlink_metadata(&path).map_err(|_| unknown())?;
     if !meta.is_file() {
         return Err(unknown());

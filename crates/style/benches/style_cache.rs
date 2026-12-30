@@ -4,7 +4,6 @@
 //! What the leaf style cache saves on a large arrangement and a dense piano roll:
 //! `cargo bench -p renandaw-style --bench style_cache`.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)] // a measurement on fixed inputs, not app code
-use std::time::{Duration, Instant};
 use renandaw_style::{
     cascade::{self, AppliedSheet, Layer},
     media::Viewport,
@@ -12,6 +11,7 @@ use renandaw_style::{
     selector::{Element, Tree},
     sheet::Sheet,
 };
+use std::time::{Duration, Instant};
 
 const SHEET: &str = "
     :root { --background: #16181c; --line: #2a2e35; --accent: #79e2bd; }

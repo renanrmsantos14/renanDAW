@@ -39,7 +39,9 @@ fn style_parameter(parameter: &mut renandaw_device_sdk::Parameter) {
     parameter.ui.corner_radius = if knob { 5.0 } else { 0.0 };
 }
 
-fn finish(mut g: renandaw_device_sdk::DeviceGraph) -> Result<renandaw_device_sdk::DeviceGraph, Box<dyn std::error::Error>> {
+fn finish(
+    mut g: renandaw_device_sdk::DeviceGraph,
+) -> Result<renandaw_device_sdk::DeviceGraph, Box<dyn std::error::Error>> {
     let mut visible_parameter = 0usize;
     // The examples teach their controls; their implementation graph does not need panel space.
     for node in &mut g.nodes {

@@ -918,7 +918,11 @@ const PACK_FILES: &[(&str, &str, &[u8])] = &[
         "Sascha S DirtyShirleyMini_crunch_G6.nam",
         include_bytes!("../../../packs/nam-amp-modeler/Sascha S DirtyShirleyMini_crunch_G6.nam"),
     ),
-    ("nam-amp-modeler", "renanDAW Overdrive.nam", include_bytes!("../../../packs/nam-amp-modeler/renanDAW Overdrive.nam")),
+    (
+        "nam-amp-modeler",
+        "renanDAW Overdrive.nam",
+        include_bytes!("../../../packs/nam-amp-modeler/renanDAW Overdrive.nam"),
+    ),
     ("nam-amp-modeler", "renanDAW Clean.nam", include_bytes!("../../../packs/nam-amp-modeler/renanDAW Clean.nam")),
     (
         "nam-amp-modeler",
@@ -1207,7 +1211,10 @@ const STOCK_FILES: &[(&str, &str)] = &[
     ("fm-synth/struck-fm-keys", include_str!("../../../presets/fm-synth/Struck FM Keys.fm-synth.preset.renandaw")),
     ("fm-synth/wide-trance-pad", include_str!("../../../presets/fm-synth/Wide Trance Pad.fm-synth.preset.renandaw")),
     ("fm-synth/slow-warm-pad", include_str!("../../../presets/fm-synth/Slow Warm Pad.fm-synth.preset.renandaw")),
-    ("subtractive/warm-poly-pad", include_str!("../../../presets/subtractive/Warm Poly Pad.subtractive.preset.renandaw")),
+    (
+        "subtractive/warm-poly-pad",
+        include_str!("../../../presets/subtractive/Warm Poly Pad.subtractive.preset.renandaw"),
+    ),
     ("subtractive/round-bass", include_str!("../../../presets/subtractive/Round Bass.subtractive.preset.renandaw")),
     ("subtractive/glass-keys", include_str!("../../../presets/subtractive/Glass Keys.subtractive.preset.renandaw")),
     (

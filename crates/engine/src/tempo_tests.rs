@@ -225,7 +225,8 @@ fn launched_clips_follow_the_map() {
     let launch = [(0.0, LaunchCommand::LaunchClip { column: 0, slot: 0 })];
     let map = p.transport.tempo_map(f64::from(SR));
     let seconds = map.time_at(12.0) / f64::from(SR) + 0.1;
-    let out = render_launches(&p, &AudioPool::new(), SR, &launch, seconds, renandaw_device_registry::factory()).unwrap();
+    let out =
+        render_launches(&p, &AudioPool::new(), SR, &launch, seconds, renandaw_device_registry::factory()).unwrap();
     assert_near(&onsets(&out), &expected(&p.transport, 13), 2);
 }
 

@@ -419,7 +419,9 @@ fn the_compressors_canvas_holds_every_parameter_around_its_display() {
     let canvas = panel("compressor").unwrap().ui.clone().unwrap();
     assert_eq!(canvas.size[1], builtin::COMPACT_HEIGHT);
     assert_eq!(canvas.hidden_parameters.len(), renandaw_device_compressor::INFO.params.len());
-    assert!(canvas.controls.iter().any(|c| matches!(c.widget, Some(renandaw_device_sdk::ui::Widget::CompressorDisplay))));
+    assert!(
+        canvas.controls.iter().any(|c| matches!(c.widget, Some(renandaw_device_sdk::ui::Widget::CompressorDisplay)))
+    );
 }
 
 #[test]

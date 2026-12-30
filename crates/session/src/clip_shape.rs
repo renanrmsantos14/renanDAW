@@ -9,8 +9,8 @@
 //! or `scene` (the clip in a launcher slot). Beats are content beats (the loop, the start
 //! marker) or beats of playing time (the length), from 0 to 120 000.
 
-use serde_json::{Map, Value, json};
 use renandaw_model::{Clip, LoopRange, Note, Project};
+use serde_json::{Map, Value, json};
 
 use crate::commands::{Args, scene_id};
 use crate::notes::{ClipAt, MAX_BEAT, MAX_NOTES_PER_CLIP, clip_at, clip_mut, copy_on_write, locate, notes_mut};

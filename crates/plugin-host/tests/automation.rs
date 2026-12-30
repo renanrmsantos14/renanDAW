@@ -7,16 +7,16 @@
 //! command.
 #![allow(clippy::panic, clippy::unwrap_used)] // test helpers outside #[test] functions
 
+use renandaw_engine::{RenderInputs, render_offline_from};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use renandaw_engine::{RenderInputs, render_offline_from};
 
-use serde_json::json;
 use renandaw_engine::{AudioPool, Renderer, render_offline};
 use renandaw_model::*;
 use renandaw_plugins::scan::{Catalog, PluginInfo};
 use renandaw_session::{Player, PluginEnv, Session};
+use serde_json::json;
 
 const SR: u32 = 48_000;
 const BEAT: usize = SR as usize / 2;

@@ -8,11 +8,11 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_library::Library;
 use renandaw_model::*;
 use renandaw_session::{OpenOptions, Projects, Session};
 use renandaw_test_support::{WavFormat, write_wav};
+use serde_json::{Value, json};
 
 fn temp(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("renandaw-trusted-{name}-{}", std::process::id()));
@@ -187,7 +187,10 @@ fn collect_copies_the_audio_from_outside_into_the_project() {
 
     let (reopened, _) = Session::open(&song).unwrap();
     let folder = reopened.audio_folder().unwrap().to_path_buf();
-    assert!(renandaw_media::missing_audio(reopened.project(), &folder).is_empty(), "inside the folder, no trust needed");
+    assert!(
+        renandaw_media::missing_audio(reopened.project(), &folder).is_empty(),
+        "inside the folder, no trust needed"
+    );
     // One undo step puts the original back.
     run(&mut projects, "edit.undo", json!({}));
     let back = projects.get(active).unwrap().project().channels[0].devices[0].sample_file().unwrap().to_string();

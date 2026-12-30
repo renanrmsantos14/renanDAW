@@ -3,9 +3,9 @@
 
 //! Devices and automation on the main channel, named "main" where a track goes (#687).
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::json;
 
 use crate::support::run;
 

@@ -7,10 +7,10 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use serde_json::json;
 use renandaw_session::Session;
 use renandaw_ui::demo::demo_project;
-use renandaw_ui::{App, OpenAs, kit::theme};
+use renandaw_ui::{AgentAction, App, OpenAs, kit::theme};
+use serde_json::json;
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
@@ -244,4 +244,87 @@ fn turning_agents_off_forgets_a_remembered_decision() {
     harness.run();
     assert!(harness.query_by_label("Allow Later").is_some(), "the question is back");
     assert!(harness.state_mut().take_agent_answers().is_empty());
+}
+
+fn close_action(request: u64, connection: u64) -> AgentAction {
+    AgentAction {
+        request,
+        connection,
+        client: "Claude Code".into(),
+        title: "Close project".into(),
+        details: vec!["Demo song, unsaved changes are lost".into()],
+    }
+}
+
+#[test]
+fn the_person_allows_or_denies_each_action_an_agent_asks_for() {
+    let mut app = demo_app();
+    app.ask_agent_action(close_action(1, 7));
+    app.ask_agent_action(close_action(2, 7));
+    let mut harness = window(app);
+    harness.get_by_label("Allow this action").click();
+    harness.run();
+    assert_eq!(harness.state_mut().take_agent_action_answers(), vec![(1, true)]);
+    harness.get_by_label("Deny this action").click();
+    harness.run();
+    assert_eq!(harness.state_mut().take_agent_action_answers(), vec![(2, false)]);
+    assert!(harness.query_by_label("Allow this action").is_none(), "no question is left");
+}
+
+#[test]
+fn keys_never_allow_an_action_and_escape_denies_it() {
+    let mut app = demo_app();
+    app.ask_agent_action(close_action(1, 7));
+    let mut harness = window(app);
+    harness.key_press(egui::Key::Enter);
+    harness.run();
+    assert!(harness.state_mut().take_agent_action_answers().is_empty());
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    assert_eq!(harness.state_mut().take_agent_action_answers(), vec![(1, false)]);
+}
+
+#[test]
+fn an_actions_question_goes_away_with_its_agent_or_its_request() {
+    let mut app = demo_app();
+    app.ask_agent_action(close_action(1, 7));
+    app.ask_agent_action(close_action(2, 8));
+    app.agent_gone(7);
+    app.agent_action_gone(2);
+    let harness = window(app);
+    assert!(harness.query_by_label("Allow this action").is_none());
+}
+
+#[test]
+fn a_setting_an_agent_failed_to_change_is_not_kept() {
+    let mut app = demo_app();
+    let before = app.settings().render_threads;
+    let params = json!({ "threads": before + 1 });
+    app.keep_agent_setting("audio.setRenderThreads", &params, false);
+    assert_eq!(app.settings().render_threads, before);
+    app.keep_agent_setting("audio.setRenderThreads", &params, true);
+    assert_eq!(app.settings().render_threads, before + 1);
+}
+
+#[test]
+fn a_double_click_on_allow_does_not_allow_the_next_question() {
+    let mut app = demo_app();
+    app.ask_agent_action(close_action(1, 7));
+    app.ask_agent_action(close_action(2, 7));
+    let mut harness = window(app);
+    harness.run();
+    harness.get_by_label("Allow this action").click();
+    harness.step();
+    assert_eq!(harness.state_mut().take_agent_action_answers(), vec![(1, true)]);
+    while harness.query_by_label("Allow this action").is_none() {
+        harness.step();
+    }
+    harness.get_by_label("Allow this action").click();
+    harness.step();
+    assert!(harness.state_mut().take_agent_action_answers().is_empty(), "nobody has read the second question");
+    harness.run();
+    harness.run();
+    harness.get_by_label("Allow this action").click();
+    harness.run();
+    assert_eq!(harness.state_mut().take_agent_action_answers(), vec![(2, true)]);
 }

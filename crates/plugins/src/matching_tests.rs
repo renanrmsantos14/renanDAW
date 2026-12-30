@@ -159,7 +159,8 @@ fn the_exact_vst2_plug_in_comes_before_a_vst3_found_by_name() {
         "Synth.so"
     };
     let vst2 = |id: u32| json!({ "id": format!("{id:08X}"), "name": name, "vendor": "renanDAW", "version": "1", "features": [], "replaces": [] });
-    let newer = file("/vst3/Synth2.vst3", vst3("0123456789ABCDEF0123456789ABCDEF", "renanDAW Synth 2", "renanDAW", &[]));
+    let newer =
+        file("/vst3/Synth2.vst3", vst3("0123456789ABCDEF0123456789ABCDEF", "renanDAW Synth 2", "renanDAW", &[]));
     let same = file("/vst3/Synth.vst3", vst3("FEDCBA9876543210FEDCBA9876543210", name, "renanDAW", &[]));
     for other in [newer.clone(), same.clone()] {
         let text = json!({ "version": 2, "entries": [file(format!("/vst2/{shape}").as_str(), vst2(id)), other] });

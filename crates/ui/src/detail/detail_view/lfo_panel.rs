@@ -7,8 +7,8 @@
 //! is edited. The Transform tab's MPE LFO stays the settings a new LFO starts from.
 
 use egui::{Align2, Id, Pos2, Rect, Sense, Vec2};
-use serde_json::{Value, json};
 use renandaw_engine::model::{ExpressionKind, LfoWave, NoteId, NoteLfo};
+use serde_json::{Value, json};
 
 use super::clip_panel::{
     FIELD, Field, GAP, NAME, Text, drop_down, name_over, number_field, plain_number, push_button, value_places,
@@ -205,8 +205,8 @@ fn fields(
         && let Some((_, part)) = LFO_RATES.get(i)
     {
         let bar = if panel.bar_beats.is_finite() && panel.bar_beats > 0.0 { panel.bar_beats } else { 4.0 };
-        let period =
-            (part * bar).clamp(renandaw_engine::model::lfo::MIN_LFO_PERIOD, renandaw_engine::model::lfo::MAX_LFO_PERIOD);
+        let period = (part * bar)
+            .clamp(renandaw_engine::model::lfo::MIN_LFO_PERIOD, renandaw_engine::model::lfo::MAX_LFO_PERIOD);
         send(actions, "period", json!(period), false);
     }
     // A number field of the panel: `value` in the units shown, sent as `to_param` of it; a

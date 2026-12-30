@@ -1173,7 +1173,9 @@ fn hostile_commands_are_ignored() {
     ];
     let out = render(&p, &commands, 0.5);
     assert_eq!(onsets(&out).len(), 1);
-    assert!(render_launches(&p, &AudioPool::new(), SR, &[], f64::INFINITY, renandaw_device_registry::factory()).is_err());
+    assert!(
+        render_launches(&p, &AudioPool::new(), SR, &[], f64::INFINITY, renandaw_device_registry::factory()).is_err()
+    );
 }
 
 #[test]

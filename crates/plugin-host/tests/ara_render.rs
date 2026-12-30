@@ -8,11 +8,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use serde_json::json;
 use renandaw_engine::{AudioData, AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_plugins::scan::{Catalog, PluginInfo};
 use renandaw_session::{Player, PluginEnv, Session};
+use serde_json::json;
 
 const SR: u32 = 48_000;
 const DELAY: u32 = 3000;

@@ -1,5 +1,5 @@
 [package]
-name = "renandawproject"
+name = "renandaw-dawproject"
 description = "Reads and writes DAWproject (.dawproject) files into and from the renanDAW project model"
 version.workspace = true
 edition.workspace = true

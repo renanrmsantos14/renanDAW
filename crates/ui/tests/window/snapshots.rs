@@ -67,8 +67,10 @@ fn render_the_piano_roll() {
     save(&mut harness, "piano-roll-quantise.png");
 
     let ctx = harness.ctx.clone();
-    let stacked =
-        renandaw_ui::settings::Settings { device_layout: renandaw_ui::settings::DeviceLayout::Stack, ..Default::default() };
+    let stacked = renandaw_ui::settings::Settings {
+        device_layout: renandaw_ui::settings::DeviceLayout::Stack,
+        ..Default::default()
+    };
     harness.state_mut().set_settings(&ctx, stacked);
     harness.run();
     harness.state_mut().piano_roll_mut().set_quantize_open(true);
@@ -111,7 +113,10 @@ fn render_the_session_window() {
     harness.run();
     harness.state_mut().set_project_lists(
         vec!["C:/Music/renanDAW/Projects/Night drive.renandaw".into(), "C:/Music/Sets/Old jam.als".into()],
-        vec!["C:/Music/renanDAW/Templates/Beat starter.renandaw".into(), "C:/Music/renanDAW/Templates/Live rig.als".into()],
+        vec![
+            "C:/Music/renanDAW/Templates/Beat starter.renandaw".into(),
+            "C:/Music/renanDAW/Templates/Live rig.als".into(),
+        ],
     );
     harness.state_mut().open_project_dialog(false);
     harness.run();
@@ -185,8 +190,10 @@ fn render_the_session_window() {
     let image = harness.render().unwrap_or_else(|e| panic!("render failed: {e}"));
     image.save(folder.join("detail-row.png")).unwrap_or_else(|e| panic!("{e}"));
     let ctx = harness.ctx.clone();
-    let settings =
-        renandaw_ui::settings::Settings { device_layout: renandaw_ui::settings::DeviceLayout::Stack, ..Default::default() };
+    let settings = renandaw_ui::settings::Settings {
+        device_layout: renandaw_ui::settings::DeviceLayout::Stack,
+        ..Default::default()
+    };
     harness.state_mut().set_settings(&ctx, settings);
     harness.run();
     let image = harness.render().unwrap_or_else(|e| panic!("render failed: {e}"));

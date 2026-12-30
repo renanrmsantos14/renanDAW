@@ -14,8 +14,8 @@
 use std::sync::Arc;
 
 use egui::{Color32, Id, Pos2, Rect};
-use serde_json::{Value, json};
 use renandaw_engine::model::TrackId;
+use serde_json::{Value, json};
 
 use crate::detail::detail_view::DeviceAt;
 use crate::kit::menu;

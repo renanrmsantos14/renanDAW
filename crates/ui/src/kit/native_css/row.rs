@@ -12,10 +12,10 @@
 //! (#1453): a strip is a bar whose items are its parts and the groups they are in, and every strip
 //! of one kind shares one layout ([`Bar::kind_of`]), worked out once a size and a sheet.
 use egui::{Rect, Vec2};
+use renandaw_style::property::Property;
 use std::cell::Cell;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
-use renandaw_style::property::Property;
 
 /// Most items one bar lays out.
 pub const MAX_ITEMS: usize = 256;

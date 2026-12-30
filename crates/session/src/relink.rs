@@ -7,9 +7,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize};
 
-use serde_json::{Value, json};
 use renandaw_library::find::{MAX_CANDIDATES, MAX_NAMES, rank_candidates, walk_for_names};
 use renandaw_model::LaneData;
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::{CommandError, Projects, Session};
@@ -232,10 +232,12 @@ pub(crate) fn collect(session: &mut Session, params: &Value) -> Result<Value, Co
                 continue;
             }
             let bytes =
-                renandaw_fs::read_plain(&real, crate::devices::MAX_FAUST_SOURCE_BYTES).map_err(|error| match error {
-                    renandaw_fs::ReadError::TooLarge(_) => "a .dsp source is at most 1 MiB".to_string(),
-                    other => other.message(&real, crate::devices::MAX_FAUST_SOURCE_BYTES),
-                })?;
+                renandaw_fs::read_plain(&real, crate::devices::MAX_FAUST_SOURCE_BYTES).map_err(
+                    |error| match error {
+                        renandaw_fs::ReadError::TooLarge(_) => "a .dsp source is at most 1 MiB".to_string(),
+                        other => other.message(&real, crate::devices::MAX_FAUST_SOURCE_BYTES),
+                    },
+                )?;
             std::fs::create_dir_all(&into).map_err(|e| format!("{}: {e}", into.display()))?;
             let copy = copy_name(&into, &real)?;
             if !copy.exists() {
@@ -247,7 +249,8 @@ pub(crate) fn collect(session: &mut Session, params: &Value) -> Result<Value, Co
         }
     }
     for (channel_index, path, copy) in wanted {
-        if let Some(device) = renandaw_model::device_at_mut(&mut session.project.channels[channel_index].devices, &path) {
+        if let Some(device) = renandaw_model::device_at_mut(&mut session.project.channels[channel_index].devices, &path)
+        {
             device.kind = renandaw_model::DeviceKind::Faust { path: copy };
         }
     }

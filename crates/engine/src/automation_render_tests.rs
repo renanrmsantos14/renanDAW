@@ -118,8 +118,8 @@ fn a_device_parameter_follows_its_lane() {
     // silence (-60 dB is far below the sine) at beat 4.
     let mut utility = device("utility", &[("gain", -20.0)]);
     utility.automation = vec![lane("gain", &[(0.0, 0.0), (2.0, 0.0), (2.0, -6.0206), (3.0, -6.0206)])];
-    let out =
-        render_offline(&automated(vec![], vec![utility.clone()]), SR, 512, renandaw_device_registry::factory()).unwrap();
+    let out = render_offline(&automated(vec![], vec![utility.clone()]), SR, 512, renandaw_device_registry::factory())
+        .unwrap();
     // The lane, not the set value (-20 dB), from the first frame; the device smooths a jump
     // over 20 ms.
     let settle = SR as usize / 40;

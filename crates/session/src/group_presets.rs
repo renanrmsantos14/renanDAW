@@ -10,8 +10,8 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_model::{Device, DeviceKind, TrackId, device_at};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, device_channel_read, track_or_main_id};
 use crate::device_groups;
@@ -199,7 +199,8 @@ pub(crate) fn save(session: &mut Session, params: &Value) -> Result<Value, Comma
             inner.set_sample_file(&path.display().to_string());
         }
     });
-    let bytes = renandaw_project_file::group_preset_json(&saved, &name).map_err(|e| CommandError::new(e.to_string()))?;
+    let bytes =
+        renandaw_project_file::group_preset_json(&saved, &name).map_err(|e| CommandError::new(e.to_string()))?;
     let base = session.library_base().ok_or("the library's folder is not set")?;
     let folder = base.join("Presets").join(KIT_PRESET_FOLDER);
     if std::fs::create_dir_all(&folder).is_err() {
@@ -289,9 +290,9 @@ pub(crate) fn add(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
     use renandaw_model::{Branch, ChannelId, DeviceInput, MAX_DRUM_PADS, SignalPoint, TapPoint, TrackId};
     use renandaw_plugins::SavedState;
+    use serde_json::json;
 
     #[test]
     fn a_kit_preset_saves_the_plugins_state_heard_now() {

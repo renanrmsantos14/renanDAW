@@ -5,8 +5,6 @@
 //! Preparation only. Assumptions and primary sources: instrument-modal-fitting.md.
 
 use crate::{Error, MAX_SECONDS, RATE, notes, sustain};
-use rustfft::{FftPlanner, num_complex::Complex64};
-use std::{f64::consts::TAU, ops::Range};
 use renandaw_dsp::{
     Resampler,
     modal::{
@@ -17,6 +15,8 @@ use renandaw_dsp::{
         tail::{MAX_TAIL_DECAY, MIN_TAIL_DECAY, Tail},
     },
 };
+use rustfft::{FftPlanner, num_complex::Complex64};
+use std::{f64::consts::TAU, ops::Range};
 
 /// Version 3 measures and removes vibrato first and adds the held layer; version 4 measures
 /// fast partials with short windows and a stereo recording's other channel.

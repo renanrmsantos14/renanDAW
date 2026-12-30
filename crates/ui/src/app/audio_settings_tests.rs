@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use std::sync::Arc;
 use renandaw_session::{AudioSystem, LiveOutput, OutputChoice, OutputInfo, Player};
+use std::sync::Arc;
 
 struct Panel;
 impl LiveOutput for Panel {

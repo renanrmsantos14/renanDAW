@@ -632,7 +632,9 @@ impl ThemeFiles {
                 }
                 vec![variants.join(format!("{variant}.json"))]
             }
-            None if theme::is_built_in(base) => return Err(format!("{base} comes with renanDAW and cannot be deleted")),
+            None if theme::is_built_in(base) => {
+                return Err(format!("{base} comes with renanDAW and cannot be deleted"));
+            }
             None => vec![folder.join(base), folder.join(format!("{base}.json"))],
         };
         let paths: Vec<PathBuf> = paths.into_iter().filter(|p| std::fs::symlink_metadata(p).is_ok()).collect();

@@ -240,8 +240,12 @@ pub(super) const FIELDS: &[Field] = &[
             if v.len() > SAVED_COLORS_MAX * 8 {
                 return false;
             }
-            let values: Option<Vec<_>> =
-                v.split(',').map(str::trim).filter(|v| !v.is_empty()).map(renandaw_session::colors::parse_hex).collect();
+            let values: Option<Vec<_>> = v
+                .split(',')
+                .map(str::trim)
+                .filter(|v| !v.is_empty())
+                .map(renandaw_session::colors::parse_hex)
+                .collect();
             let Some(values) = values.filter(|v| v.len() <= SAVED_COLORS_MAX) else { return false };
             s.saved_colors.clear();
             for value in values {
@@ -356,7 +360,11 @@ pub(super) const LATER: &[Field] = &[
     Field {
         key: "default_scale_root",
         write: |s| {
-            renandaw_engine::model::ROOT_NAMES.get(usize::from(s.default_scale_root)).copied().unwrap_or("C").to_string()
+            renandaw_engine::model::ROOT_NAMES
+                .get(usize::from(s.default_scale_root))
+                .copied()
+                .unwrap_or("C")
+                .to_string()
         },
         read: |s, v| {
             let root = renandaw_engine::model::ROOT_NAMES.iter().position(|name| *name == v);

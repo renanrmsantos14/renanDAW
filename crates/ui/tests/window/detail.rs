@@ -230,8 +230,10 @@ fn the_detail_area_shows_the_selected_tracks_devices_in_a_row_or_stacked() {
     assert!(harness.query_by_label("Device Utility").is_some());
 
     let ctx = harness.ctx.clone();
-    let settings =
-        renandaw_ui::settings::Settings { device_layout: renandaw_ui::settings::DeviceLayout::Stack, ..Default::default() };
+    let settings = renandaw_ui::settings::Settings {
+        device_layout: renandaw_ui::settings::DeviceLayout::Stack,
+        ..Default::default()
+    };
     harness.state_mut().set_settings(&ctx, settings);
     harness.run();
     assert!(harness.query_by_label("Device Utility").is_some());
@@ -247,9 +249,13 @@ fn the_detail_area_shows_the_selected_tracks_devices_in_a_row_or_stacked() {
 #[test]
 fn the_piano_roll_playhead_follows_a_launched_clip_not_the_transport() {
     let project = demo_project();
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     let mut session = Session::new(project);
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));
     let mut app = App::new();
@@ -918,8 +924,10 @@ fn the_devices_switch_takes_an_audio_clip_to_its_devices_and_back() {
 fn with_the_devices_stacked_the_audio_editor_stays_along_the_bottom() {
     let mut harness = opened_audio_editor();
     let ctx = harness.ctx.clone();
-    let settings =
-        renandaw_ui::settings::Settings { device_layout: renandaw_ui::settings::DeviceLayout::Stack, ..Default::default() };
+    let settings = renandaw_ui::settings::Settings {
+        device_layout: renandaw_ui::settings::DeviceLayout::Stack,
+        ..Default::default()
+    };
     harness.state_mut().set_settings(&ctx, settings);
     harness.run();
     let editor = harness.get_by_label("Audio editor").rect();
@@ -1177,9 +1185,13 @@ fn the_audio_clips_panel_narrows_and_folds_its_parts() {
 #[test]
 fn a_click_on_the_audio_editors_ruler_seeks_at_once_and_a_double_click_fits() {
     let (project, _) = super::project_with_audio();
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     let monitor = renderer.monitor();
     let mut harness = opened_audio_editor_with_engine(&mut renderer);
     assert_eq!(monitor.start_beat(), 40.0);
@@ -1211,9 +1223,13 @@ fn a_click_on_the_audio_editors_ruler_seeks_at_once_and_a_double_click_fits() {
 #[test]
 fn a_double_click_on_the_waveform_adds_a_marker_and_a_click_moves_the_play_start_at_once() {
     let (project, _) = super::project_with_audio();
-    let mut renderer =
-        renandaw_engine::Renderer::stopped(&project, &renandaw_engine::AudioPool::new(), 48_000, renandaw_session::devices())
-            .unwrap();
+    let mut renderer = renandaw_engine::Renderer::stopped(
+        &project,
+        &renandaw_engine::AudioPool::new(),
+        48_000,
+        renandaw_session::devices(),
+    )
+    .unwrap();
     let monitor = renderer.monitor();
     let mut harness = opened_audio_editor_with_engine(&mut renderer);
     let (first, last) = (

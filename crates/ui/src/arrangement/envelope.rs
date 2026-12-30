@@ -16,9 +16,9 @@
 //! waveform is drawn through the envelope, so it shows what is heard as a point is dragged.
 
 use egui::{Id, Pos2, Rect, Sense, Stroke, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::automation::{Curve, CurveDrag};
 use renandaw_engine::model::{ClipId, GAIN_POINT_RANGE, GainPoint, db_to_gain, envelope_db_at};
+use serde_json::json;
 
 use super::timeline::AudioView;
 use crate::kit::menu;

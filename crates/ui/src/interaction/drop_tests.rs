@@ -128,9 +128,16 @@ fn system_files_a_track_takes_are_items_and_the_rest_are_not() {
         let plan = plan(&[item], DropTarget::Track(TrackId(1)), false, "rhythmic", false, &name).unwrap();
         assert_eq!(plan.commands, vec![("device.add", json!({ "preset": preset, "track": 1 }))]);
     }
-    for other in
-        ["/s/effect.sd", "/s/song.renandaw", "/s/set.als", "/s/theme.json", "/s/bank.syx", "/s/notes.txt", "/s/noext", ""]
-    {
+    for other in [
+        "/s/effect.sd",
+        "/s/song.renandaw",
+        "/s/set.als",
+        "/s/theme.json",
+        "/s/bank.syx",
+        "/s/notes.txt",
+        "/s/noext",
+        "",
+    ] {
         assert!(system_file(Path::new(other)).is_none(), "{other}");
     }
     // The same plan as a browser drag of that file.

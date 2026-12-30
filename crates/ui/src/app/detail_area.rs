@@ -89,8 +89,42 @@ impl App {
             detail_open: self.detail_open,
             detail_devices: self.detail_open && self.detail_showing == detail_view::Showing::Devices,
         };
+        let shown = match (self.shown, self.shows_own()) {
+            (View::Session, true) => "mixer",
+            (View::Session, false) => "launcher",
+            (View::Arrangement, true) => "playlist",
+            (View::Arrangement, false) => "arrangement",
+        };
         if let Ok(session) = self.projects.session_mut(None) {
+            session.set_view_shown(shown);
             session.set_view_state(state);
+        }
+    }
+
+    /// Whether the window that takes the shown view's place is up: the Mixer or the Playlist.
+    pub(super) fn shows_own(&self) -> bool {
+        match self.shown {
+            View::Session => self.view.mixer_only,
+            View::Arrangement => self.playlist.is_some(),
+        }
+    }
+
+    /// Shows `view`, or with `own` the window that takes its place: the Mixer for the Launcher,
+    /// the Playlist for the Arrangement.
+    pub(super) fn show_view(&mut self, view: View, own: bool) {
+        self.shown = view;
+        match view {
+            View::Session => {
+                self.view.mixer_only = own;
+                if own {
+                    // The Mixer has no slots: Delete there must not take a clip nobody sees.
+                    self.view.clear_slots();
+                }
+            }
+            View::Arrangement if !own => self.playlist = None,
+            View::Arrangement => {
+                self.playlist.get_or_insert_default();
+            }
         }
     }
 
@@ -117,12 +151,14 @@ impl App {
                 else {
                     return;
                 };
-                self.shown = View::Session;
+                self.show_view(View::Session, false);
                 self.view.select_slot(slot_track, slot);
                 self.view.clip_opened = true;
             }
-            renandaw_engine::model::ClipPlace::Lane { .. } => {
-                self.shown = View::Arrangement;
+            renandaw_engine::model::ClipPlace::Lane { lane, .. } => {
+                let project = self.session().map(|session| session.project());
+                let free = project.and_then(|p| p.arrangement.lanes.get(lane)).is_some_and(|l| l.track.is_none());
+                self.show_view(View::Arrangement, free);
                 self.arrangement.select_clip(track, clip);
                 self.arrangement.clip_opened = true;
             }
@@ -1172,8 +1208,10 @@ impl App {
                     let position =
                         session.player().map_or([None; 32], |p| p.meter_monitor().sample_positions(track.id, index));
                     ui.ctx().data_mut(|d| d.insert_temp(id.with("position"), position));
-                    let channels =
-                        session.player().and_then(renandaw_session::Player::output_info).map_or(0, |i| i.input_channels);
+                    let channels = session
+                        .player()
+                        .and_then(renandaw_session::Player::output_info)
+                        .map_or(0, |i| i.input_channels);
                     ui.ctx().data_mut(|d| {
                         d.insert_temp(id.with("input"), (track.audio_input, channels, session.is_armed(track.id)))
                     });
@@ -1540,11 +1578,11 @@ impl App {
         if let Some(clip) = self.piano_roll.open_ghost.take() {
             match clip {
                 ClipRef::Arrangement(track, id) => {
-                    self.shown = View::Arrangement;
+                    self.show_view(View::Arrangement, false);
                     self.arrangement.select_clip(track, id);
                 }
                 ClipRef::Slot(track, scene) => {
-                    self.shown = View::Session;
+                    self.show_view(View::Session, false);
                     self.view.select_slot(track, scene);
                 }
             }

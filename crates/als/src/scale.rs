@@ -3,8 +3,8 @@
 
 //! A MIDI clip's scale (`docs/spec/als-format.md` › MIDI clips › Scale).
 
-use roxmltree::Node;
 use renandaw_model::{Scale, ScaleMode};
+use roxmltree::Node;
 
 use crate::{boolean, number, value};
 

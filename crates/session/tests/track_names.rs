@@ -4,8 +4,8 @@
 //! Track names with the track's number in them and names that follow the instrument (#946).
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_session::{Session, blank_project};
+use serde_json::json;
 
 use crate::support::run;
 

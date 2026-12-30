@@ -12,11 +12,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_plugins::scan::{Catalog, PluginInfo};
 use renandaw_plugins::vstpreset;
 use renandaw_session::{Player, PluginEnv, Session};
+use serde_json::{Value, json};
 
 /// The class id the catalog gives the host's VST3 test plug-in here.
 const CLASS_ID: &str = "5375680000000000000000000000A001";

@@ -7,8 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-use serde_json::{Value, json};
 use renandaw_model::{CLIP_TEMPO_RANGE, Clip, GAIN_POINT_RANGE, GainPoint, MAX_GAIN_POINTS, TempoSource};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::notes::{ClipAt, clip_mut, locate};

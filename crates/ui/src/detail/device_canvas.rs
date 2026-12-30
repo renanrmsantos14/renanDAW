@@ -6,10 +6,10 @@ use crate::detail::detail_view::GraphParameter;
 use crate::kit::menu;
 use crate::kit::widgets::{Action, fixed};
 use egui::{Color32, Pos2, Rect, Stroke, Vec2};
-use serde_json::json;
-use std::{cell::RefCell, sync::Arc};
 use renandaw_device_sdk::{DeviceGraph, ui::*};
 use renandaw_engine::model::TrackId;
+use serde_json::json;
+use std::{cell::RefCell, sync::Arc};
 
 /// An `.sd` device's state read into its graph, kept per state so a panel parses it once.
 pub(crate) struct Parsed {
@@ -89,7 +89,11 @@ fn visible_sample_peaks(source: &renandaw_engine::AudioData, range: (usize, usiz
     sample_channel_peaks(source, range, None)
 }
 
-fn sample_channel_peaks(source: &renandaw_engine::AudioData, range: (usize, usize), channel: Option<usize>) -> Vec<f32> {
+fn sample_channel_peaks(
+    source: &renandaw_engine::AudioData,
+    range: (usize, usize),
+    channel: Option<usize>,
+) -> Vec<f32> {
     let range = (range.0.min(source.frames()), range.1.min(source.frames()));
     let mut peaks = vec![0f32; 1024];
     let channels = usize::from(source.channels.max(1));
@@ -457,7 +461,9 @@ fn sample_waveform(
     if slicing && let Some(source) = &source {
         let cache_id = source_id.with("slices");
         let cached = ui.ctx().data(|d| {
-            d.get_temp::<(Arc<renandaw_engine::AudioData>, renandaw_device_sdk::sample_instrument::SliceAnalysis)>(cache_id)
+            d.get_temp::<(Arc<renandaw_engine::AudioData>, renandaw_device_sdk::sample_instrument::SliceAnalysis)>(
+                cache_id,
+            )
         });
         let analysis = if let Some((_, analysis)) = cached.filter(|(old, _)| Arc::ptr_eq(old, source)) {
             analysis
@@ -3995,7 +4001,8 @@ pub(crate) fn show_scaled(
             let mut styled_ui = role.ui(ui);
             let ui = &mut *styled_ui;
             let mut value = p.value;
-            let suffix = if *format == renandaw_device_sdk::ui::TextFormat::Frequency { " Hz" } else { suffix.as_str() };
+            let suffix =
+                if *format == renandaw_device_sdk::ui::TextFormat::Frequency { " Hz" } else { suffix.as_str() };
             let fine = ui.input(|i| if i.modifiers.shift { 0.1 } else { 1.0 });
             let mapped = mapped_targets.iter().any(|(parameter, _)| parameter.id == p.id);
             let response = ui

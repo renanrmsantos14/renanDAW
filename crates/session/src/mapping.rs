@@ -6,8 +6,8 @@
 //! and [`mapped_command`], which turns a press or release of a mapped key or note into the
 //! command the mouse would run (`docs/spec/midi-mapping.md` › Launch keys).
 
-use serde_json::{Map, Value, json};
 use renandaw_model::{ControllerMapping, MappingSource, MappingTarget, Project, SceneId};
+use serde_json::{Map, Value, json};
 
 use crate::commands::Args;
 use crate::commands::{column_index, scene_id, scene_index, track_id};

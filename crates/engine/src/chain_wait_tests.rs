@@ -525,7 +525,8 @@ fn offline_the_order_plug_ins_answer_in_changes_nothing() {
     assert_eq!(at_once, first_slow);
     assert_eq!(at_once, last_slow);
     // And it is the plug-ins' sound: not the dry track.
-    let dry = crate::render_offline(&tracks(vec![vec![], vec![]]), SR, 512, renandaw_device_registry::factory()).unwrap();
+    let dry =
+        crate::render_offline(&tracks(vec![vec![], vec![]]), SR, 512, renandaw_device_registry::factory()).unwrap();
     assert!(max_diff(&at_once[..dry.len().min(at_once.len())], &dry) > 1e-3);
 }
 
@@ -602,7 +603,8 @@ fn with_return(mut p: Project, from: &[u32], devices: Vec<Device>) -> Project {
 fn playing(p: &Project, stands: Vec<Timed>) -> Renderer {
     Renderer::build(
         p,
-        RenderInputs::from_audio(&AudioPool::new(), renandaw_device_registry::factory()).with_plugins(plugins(p, stands)),
+        RenderInputs::from_audio(&AudioPool::new(), renandaw_device_registry::factory())
+            .with_plugins(plugins(p, stands)),
         SR,
         RenderOptions::PLAYING,
     )

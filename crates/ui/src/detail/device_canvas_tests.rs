@@ -2179,7 +2179,10 @@ fn waveform_manual_edit_navigation_and_inactive_colors() {
     assert!(zoomed.span >= 1. / 48000.);
     assert!(zoomed.start + zoomed.span <= 1.);
     ctx.data_mut(|d| {
-        d.insert_temp(id, Arc::new(renandaw_engine::AudioData { sample_rate: 48000, channels: 1, samples: vec![0.; 32] }))
+        d.insert_temp(
+            id,
+            Arc::new(renandaw_engine::AudioData { sample_rate: 48000, channels: 1, samples: vec![0.; 32] }),
+        )
     });
     let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
         show(
@@ -5274,7 +5277,8 @@ fn modulation_indicator_and_preview_use_logarithmic_travel() {
     // previewing a base moved away from the bound.
     let clamped =
         crate::detail::detail_view::ParamModulation { effective: 1.0, delta: 0.1, normalized_delta: 0.6, clamped: 2 };
-    let linear = GraphParameter::new(&renandaw_device_sdk::Parameter::new("gain", "Gain", (0.0, 1.0), 0.0), 0.9).shape();
+    let linear =
+        GraphParameter::new(&renandaw_device_sdk::Parameter::new("gain", "Gain", (0.0, 1.0), 0.0), 0.9).shape();
     let moved = crate::detail::lfo_modulation::modulation_at_base(linear, Some(clamped), 0.9, 0.5).expect("preview");
     assert!((moved.effective - 1.0).abs() < 1e-6, "the full +0.6 delta still clamps at 1.0: {}", moved.effective);
     assert_eq!(moved.clamped, 2);

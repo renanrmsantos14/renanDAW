@@ -7,10 +7,10 @@
 //! keys, `docs/spec/clip-launching.md` › Launching from keys and notes).
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::{Value, json};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{MAX_MAPPINGS, MappedNote, Player, Projects, Session, mapped_command};
+use serde_json::{Value, json};
 
 use crate::support::run;
 

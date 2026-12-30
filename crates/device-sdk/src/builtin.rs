@@ -12,8 +12,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
 use renandaw_device_api::{DeviceInfo, ParamInfo, ParamKind, Scale, Unit};
+use serde::{Deserialize, Serialize};
 
 use crate::ui::DeviceUi;
 use crate::{DeviceSdkError, Parameter, ParameterControl, ParameterUi};
@@ -197,8 +197,8 @@ pub fn unit(unit: Unit) -> &'static str {
 mod tests {
     use super::*;
     use crate::ui::{CustomControl, UiBinding, UiGesture};
-    use std::borrow::Cow;
     use renandaw_device_api::Role;
+    use std::borrow::Cow;
 
     static PARAMS: [ParamInfo; 3] = [
         ParamInfo {

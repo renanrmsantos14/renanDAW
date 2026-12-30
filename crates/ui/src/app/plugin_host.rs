@@ -335,7 +335,7 @@ impl App {
             || self.missing.open
             || self.recovery_open.is_some()
             || !self.recovery.is_empty()
-            || !self.agent_asks.is_empty()
+            || self.agent_waits()
     }
 
     /// The embedded editors that show this frame out of those the panel `places`: none while
@@ -674,6 +674,7 @@ impl App {
         match scan.receive.try_recv() {
             Ok(ScanDone { library, report }) => {
                 *self.projects.library_mut() = library;
+                self.scan_result = Some(report.clone());
                 let progress = scan.progress.snapshot();
                 self.status = match report {
                     Ok((read, failed)) if progress.stopping => {

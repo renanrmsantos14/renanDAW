@@ -7,8 +7,8 @@
 //! `clip.setFollowAction`, one undo step per change; it never changes the project itself.
 
 use egui::{Align2, Id, Pos2, Rect, Response, Ui, Vec2};
-use serde_json::{Value, json};
 use renandaw_engine::model::{FollowAction, FollowKind, Project, TrackId};
+use serde_json::{Value, json};
 
 use crate::kit::theme::{self, PAD, ROW};
 use crate::kit::widgets::{self, Action, Drag};

@@ -4,11 +4,11 @@
 //! `clip.capture`: the notes the MIDI inputs just played become the selected empty slot's clip.
 #![allow(clippy::unwrap_used)] // a test harness
 
-use serde_json::json;
 use renandaw_engine::{LiveEvent, LiveSource, live_now, port_id};
 use renandaw_model::{Clip, ContentId, LauncherColumn, Note, Scene, Slot, TrackId};
 use renandaw_session::{Projects, Session};
 use renandaw_test_support::ProjectBuilder;
+use serde_json::json;
 
 use crate::support::run;
 

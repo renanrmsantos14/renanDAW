@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! cargo run -p renandaw-device-sdk --example sampler_composition -- target/sampler-composition
-use std::{path::Path, sync::Arc};
 use renandaw_device_sdk::sample_resource::{PreparedSamples, SampleAsset, SliceMode};
 use renandaw_device_sdk::{
     Connection as C, DeviceGraph, DeviceRole, Node as N, NodeKind as K, ProcessContext, granular_template,
     sampler_template,
 };
+use std::{path::Path, sync::Arc};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let directory = std::env::args().nth(1).ok_or("pass an output directory")?;
     let directory = Path::new(&directory);

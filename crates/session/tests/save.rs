@@ -3,9 +3,9 @@
 
 //! Saving a project as a renanDAW project (.renandaw) and opening it again.
 
-use serde_json::json;
 use renandaw_model::{ContentLane, Device, DeviceKind, LaneData};
 use renandaw_session::{Projects, Session, blank_project};
+use serde_json::json;
 
 fn folder(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("renandaw-save-{name}-{}", std::process::id()));
@@ -155,7 +155,10 @@ fn what_cannot_be_saved_or_opened_is_an_error() {
     let old = dir.join("good.locr");
     std::fs::copy(dir.join("good.renandaw"), &old).unwrap_or_default();
     let error = Session::open(&old).err().map(String::from).unwrap_or_default();
-    assert!(error.contains("renanDAW opens a project (.renandaw) or imports .als, .flp and .dawproject files"), "{error}");
+    assert!(
+        error.contains("renanDAW opens a project (.renandaw) or imports .als, .flp and .dawproject files"),
+        "{error}"
+    );
     assert!(Session::from_template(&old, None).is_err());
     let _clean = std::fs::remove_dir_all(&dir);
 }

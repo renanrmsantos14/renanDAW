@@ -142,8 +142,14 @@ fn a_stretched_clip_has_the_same_envelope() {
         let mut p = project(region("sine.wav", true, StretchMode::Smooth, 2.0), 4.0, 0.0, 0.0);
         p.arrangement.lanes[0].clips[0].audio.gain_envelope = points(envelope);
         left(
-            &render_offline_from(&p, RenderInputs::from_audio(&pool, renandaw_device_registry::factory()), SR, 512, None)
-                .unwrap(),
+            &render_offline_from(
+                &p,
+                RenderInputs::from_audio(&pool, renandaw_device_registry::factory()),
+                SR,
+                512,
+                None,
+            )
+            .unwrap(),
         )
     };
     let plain = render(&[]);

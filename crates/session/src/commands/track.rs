@@ -556,8 +556,9 @@ fn adjust_volume(session: &mut Session, params: &Value) -> Result<Value, Command
         let now = to_db(channel.volume).unwrap_or(f64::NEG_INFINITY);
         let next = (now + db).clamp(MIN_VOLUME_DB, MAX_VOLUME_DB);
         channel.volume = gain_of_db(next);
-        off |=
-            crate::automation::override_lane(&mut channel.automation, |l| l.param == renandaw_model::automation::VOLUME);
+        off |= crate::automation::override_lane(&mut channel.automation, |l| {
+            l.param == renandaw_model::automation::VOLUME
+        });
         volumes.push(to_db(channel.volume));
     }
     // As a fader's move, a message to a playing engine where it can take it (#763 › 4).
@@ -583,8 +584,9 @@ fn set_pan(session: &mut Session, params: &Value) -> Result<Value, CommandError>
     for (_, id) in &channels {
         if let Some(channel) = session.project.channel_mut(*id) {
             channel.pan = pan;
-            off |=
-                crate::automation::override_lane(&mut channel.automation, |l| l.param == renandaw_model::automation::PAN);
+            off |= crate::automation::override_lane(&mut channel.automation, |l| {
+                l.param == renandaw_model::automation::PAN
+            });
         }
     }
     // A pan knob's turn, nothing else: a playing engine takes it as a message where it can.
@@ -616,7 +618,8 @@ fn adjust_pan(session: &mut Session, params: &Value) -> Result<Value, CommandErr
     for (_, id) in &channels {
         let Some(channel) = session.project.channel_mut(*id) else { continue };
         channel.pan = (channel.pan + pan).clamp(-1.0, 1.0);
-        off |= crate::automation::override_lane(&mut channel.automation, |l| l.param == renandaw_model::automation::PAN);
+        off |=
+            crate::automation::override_lane(&mut channel.automation, |l| l.param == renandaw_model::automation::PAN);
         pans.push(channel.pan);
     }
     if !off {

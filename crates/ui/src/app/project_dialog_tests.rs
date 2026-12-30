@@ -96,11 +96,11 @@ fn a_typed_path_is_opened_and_escape_closes() {
 #[test]
 fn the_type_field_decides_the_save_names_extension() {
     assert_eq!(
-        save_path("songs", "Night drive", SaveFormat::renanDAW),
+        save_path("songs", "Night drive", SaveFormat::RenanDaw),
         Some(Path::new("songs").join("Night drive.renandaw"))
     );
     assert_eq!(
-        save_path("songs", "Night drive.dawproject", SaveFormat::renanDAW),
+        save_path("songs", "Night drive.dawproject", SaveFormat::RenanDaw),
         Some(Path::new("songs").join("Night drive.renandaw"))
     );
     assert_eq!(
@@ -112,17 +112,17 @@ fn the_type_field_decides_the_save_names_extension() {
         Some(Path::new("songs").join("Night drive.dawproject"))
     );
     assert_eq!(
-        save_path("songs", "Night drive.RENANDAW", SaveFormat::renanDAW),
+        save_path("songs", "Night drive.RENANDAW", SaveFormat::RenanDaw),
         Some(Path::new("songs").join("Night drive.RENANDAW"))
     );
     assert_eq!(
         save_path("songs", "Night drive.dawproject", SaveFormat::Dawproject),
         Some(Path::new("songs").join("Night drive.dawproject"))
     );
-    assert_eq!(save_path("songs", "a/b", SaveFormat::renanDAW), None);
-    assert_eq!(save_path("songs", "", SaveFormat::renanDAW), None);
+    assert_eq!(save_path("songs", "a/b", SaveFormat::RenanDaw), None);
+    assert_eq!(save_path("songs", "", SaveFormat::RenanDaw), None);
     let mut name = "Night drive.dawproject".to_string();
-    retarget_name(&mut name, SaveFormat::renanDAW);
+    retarget_name(&mut name, SaveFormat::RenanDaw);
     assert_eq!(name, "Night drive.renandaw");
     let mut plain = "Night drive".to_string();
     retarget_name(&mut plain, SaveFormat::Dawproject);
@@ -137,7 +137,7 @@ fn the_save_prompt_makes_the_path_from_name_and_folder() {
         folder: "songs".into(),
         focus: true,
         collect: false,
-        format: SaveFormat::renanDAW,
+        format: SaveFormat::RenanDaw,
         replace: None,
     };
     let mut harness = Harness::builder().allow_missing_glyphs().with_size(egui::vec2(900.0, 600.0)).build_ui_state(
@@ -169,7 +169,7 @@ fn the_save_prompt_makes_the_path_from_name_and_folder() {
 #[test]
 fn a_name_that_is_only_the_extension_is_refused() {
     assert_eq!(save_path("songs", ".dawproject", SaveFormat::Dawproject), None);
-    assert_eq!(save_path("songs", ".renandaw", SaveFormat::renanDAW), None);
+    assert_eq!(save_path("songs", ".renandaw", SaveFormat::RenanDaw), None);
     assert_eq!(
         save_path("songs", "Night drive", SaveFormat::Dawproject),
         Some(Path::new("songs").join("Night drive.dawproject"))
@@ -184,7 +184,7 @@ fn the_type_field_saves_a_dawproject() {
         folder: "songs".into(),
         focus: true,
         collect: false,
-        format: SaveFormat::renanDAW,
+        format: SaveFormat::RenanDaw,
         replace: None,
     };
     let mut harness = Harness::builder().allow_missing_glyphs().with_size(egui::vec2(900.0, 600.0)).build_ui_state(
@@ -220,7 +220,7 @@ fn an_existing_file_asks_before_it_is_replaced() {
         folder: dir.display().to_string(),
         focus: true,
         collect: false,
-        format: SaveFormat::renanDAW,
+        format: SaveFormat::RenanDaw,
         replace: None,
     };
     let mut harness = Harness::builder().allow_missing_glyphs().with_size(egui::vec2(900.0, 600.0)).build_ui_state(

@@ -254,9 +254,13 @@ fn an_eq_after_a_plug_in_rings_its_output() {
 fn a_plug_in_effect_processes_the_tracks_sound() {
     let notes = vec![note(0.0, 2.0, 69)];
     let p = project(notes.clone(), 2.0, vec![plug(vst3())]);
-    let dry =
-        render_offline(&project(notes, 2.0, vec![device("utility", &[])]), SR, 512, renandaw_device_registry::factory())
-            .unwrap();
+    let dry = render_offline(
+        &project(notes, 2.0, vec![device("utility", &[])]),
+        SR,
+        512,
+        renandaw_device_registry::factory(),
+    )
+    .unwrap();
     let wet = render_offline_from(
         &p,
         RenderInputs::from_audio(&AudioPool::new(), renandaw_device_registry::factory())

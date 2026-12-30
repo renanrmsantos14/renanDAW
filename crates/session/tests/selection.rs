@@ -5,8 +5,8 @@
 //! of its chain — what controllers, mappings and agents point at.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::{Value, json};
 use renandaw_session::{Session, blank_project};
+use serde_json::{Value, json};
 
 use crate::support::run;
 

@@ -17,10 +17,10 @@ fn copied_and_consolidated_clips_do_not_take_creation_defaults() {
     assert!(clips(&session, 1).iter().all(|clip| clip.color.is_none()));
 }
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::{Session, blank_project, colors};
 use renandaw_test_support::ProjectBuilder;
+use serde_json::json;
 
 use crate::support::run;
 

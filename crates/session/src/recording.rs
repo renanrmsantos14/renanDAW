@@ -15,12 +15,12 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use serde_json::{Value, json};
 use renandaw_engine::{LaunchCommand, RecordedJump, RecordedNote};
 use renandaw_model::{
     AudioRegion, Clip, ClipContent, ContentId, ContentLane, DeviceId, InputChannels, LaneData, LoopRange, Note,
     Project, TakeLane, TrackId,
 };
+use serde_json::{Value, json};
 
 use crate::files::TrackKind;
 
@@ -1033,7 +1033,12 @@ fn put_clip(
         None => {
             let name = track_name(p, track);
             let id = p.new_lane_id()?;
-            p.arrangement.lanes.push(renandaw_model::ArrangementLane { id, name, track: Some(track), clips: Vec::new() });
+            p.arrangement.lanes.push(renandaw_model::ArrangementLane {
+                id,
+                name,
+                track: Some(track),
+                clips: Vec::new(),
+            });
             p.arrangement.lanes.len() - 1
         }
     };

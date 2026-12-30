@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant, SystemTime};
 
-use serde_json::{Value, json};
 use renandaw_model::Project;
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::commands::{CommandKind, CommandSpec, ParamType, optional};

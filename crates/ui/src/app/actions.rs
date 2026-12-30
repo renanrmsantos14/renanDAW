@@ -129,7 +129,7 @@ impl App {
                 };
             }
             "view.session" => {
-                self.shown = View::Session;
+                self.show_view(View::Session, false);
                 self.close_large_map();
             }
             "view.detail" => {
@@ -204,7 +204,15 @@ impl App {
                 }
             }
             "view.arrangement" => {
-                self.shown = View::Arrangement;
+                self.show_view(View::Arrangement, false);
+                self.close_large_map();
+            }
+            "view.mixer" => {
+                self.show_view(View::Session, true);
+                self.close_large_map();
+            }
+            "view.playlist" => {
+                self.show_view(View::Arrangement, true);
                 self.close_large_map();
             }
             "transport.toggle" => {
@@ -308,6 +316,28 @@ impl App {
                         crate::detail::eq_curve::band_state(&ctx, track, &at)
                     );
                     ask_band_key(&ctx, track, &at, key);
+                }
+            }
+            // The Playlist hides the Arrangement: the edit keys never act on what is selected
+            // there. Delete takes the selected block away.
+            "selection.delete"
+            | "selection.copy"
+            | "selection.cut"
+            | "selection.paste"
+            | "selection.duplicate"
+            | "selection.selectAll"
+            | "selection.split"
+            | "selection.consolidate"
+            | "selection.mute"
+            | "selection.group"
+                if self.shown == View::Arrangement
+                    && self.shows_own()
+                    && !(self.device_focus && self.selected_device.is_some()) =>
+            {
+                if action != "selection.delete" {
+                    self.status = Status::Hint("In the Playlist, click a row to place the chosen pattern".into());
+                } else if let Some(unplace) = self.unplace_selected() {
+                    actions.push(unplace);
                 }
             }
             // Lane headers or group headings picked: Delete takes them out of the track's layout,
@@ -1622,7 +1652,7 @@ impl App {
         };
         let lane_of_clip = match clip_place {
             Some(renandaw_engine::model::ClipPlace::Lane { lane, .. }) => {
-                session.project().arrangement.lanes.get(lane).and_then(|lane| lane.track)
+                session.project().arrangement.lanes.get(lane).map(|lane| lane.track.unwrap_or(track))
             }
             _ => None,
         };
@@ -1872,7 +1902,8 @@ pub(super) fn describe(action: &Action, track_name: &dyn Fn(&serde_json::Value) 
 fn takes_input(project: &renandaw_engine::model::Project, track: TrackId) -> bool {
     project.track(track).is_some_and(|t| {
         let role = project.channels.iter().find(|c| Some(c.id) == t.channel).map(|c| c.role);
-        (t.content.notes || t.content.audio) && matches!(role, None | Some(renandaw_engine::model::ChannelRole::Regular))
+        (t.content.notes || t.content.audio)
+            && matches!(role, None | Some(renandaw_engine::model::ChannelRole::Regular))
     })
 }
 

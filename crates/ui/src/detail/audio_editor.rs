@@ -9,8 +9,8 @@
 //! view keeps only what is on screen: zoom and scroll, a marker being dragged and the reset dialog.
 
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
-use serde_json::{Map, Value, json};
 use renandaw_engine::model::{Clip, ClipId, Project, TrackId};
+use serde_json::{Map, Value, json};
 
 use crate::arrangement::timeline::{AudioView, audio_view};
 use crate::detail::piano_roll_grid::{GridMode, PianoGrid, Width};

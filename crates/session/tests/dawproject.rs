@@ -5,11 +5,11 @@
 
 #![allow(clippy::unwrap_used, clippy::panic)] // test helpers outside test functions
 
-use serde_json::json;
 use renandaw_session::{Session, blank_project};
+use serde_json::json;
 
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("renandawproject-session-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("renandaw-dawproject-session-{name}-{}", std::process::id()));
     let _fresh = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

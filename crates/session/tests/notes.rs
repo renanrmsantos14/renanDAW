@@ -6,9 +6,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)] // test helpers outside #[test] functions
 
-use serde_json::{Value, json};
 use renandaw_model::*;
 use renandaw_session::{MAX_NOTES_PER_COMMAND, Session};
+use serde_json::{Value, json};
 
 use crate::support::{run, without_ids};
 

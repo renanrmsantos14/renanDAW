@@ -7,12 +7,12 @@
 //! `param`; values are in the unit the matching set command takes (`track.setVolume`'s
 //! decibels for the volume, `device.setParam`'s for a device). Each edit is one undo step.
 
-use serde_json::{Value, json};
 use renandaw_engine::{MAX_START_BEAT, param_id};
 use renandaw_model::automation::{
     CONTROL_MAX, CONTROL_MIN, Curve, MAX_POINTS, MAX_VOLUME, MUTE, Taper, VOLUME, VolumeTaper, mixer_range,
 };
 use renandaw_model::{AutomationLane, AutomationPoint, DeviceKind, Entry, IdList, PointId, TrackId};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, device_channel, to_db, track_or_main_id};
 use crate::devices::{device_index, is_plugin, plugin_param_id, plugin_value, sd_graph};
@@ -91,7 +91,9 @@ pub(crate) fn target(session: &Session, params: &Value) -> Result<Target, Comman
                     Kind::Sd(Box::new(spec))
                 }
                 _ => {
-                    return Err("this device has no parameters renanDAW can automate (it is from another program)".into());
+                    return Err(
+                        "this device has no parameters renanDAW can automate (it is from another program)".into()
+                    );
                 }
             };
             Ok(Target { track, device: Some(index), param: param.into(), kind })
@@ -150,7 +152,9 @@ impl Target {
     /// draw it.
     pub(crate) fn position(&self, session: &Session, value: f64) -> f64 {
         let position = match &self.kind {
-            Kind::Volume => renandaw_model::automation::Taper::position(&renandaw_model::automation::VolumeTaper, value),
+            Kind::Volume => {
+                renandaw_model::automation::Taper::position(&renandaw_model::automation::VolumeTaper, value)
+            }
             Kind::Plain => match mixer_range(&self.param) {
                 Some((min, max)) if max > min => (value - min) / (max - min),
                 _ => value,
@@ -170,7 +174,9 @@ impl Target {
     pub(crate) fn value_at_position(&self, session: &Session, position: f64) -> f64 {
         let position = if position.is_finite() { position.clamp(0.0, 1.0) } else { 0.0 };
         match &self.kind {
-            Kind::Volume => renandaw_model::automation::Taper::value(&renandaw_model::automation::VolumeTaper, position),
+            Kind::Volume => {
+                renandaw_model::automation::Taper::value(&renandaw_model::automation::VolumeTaper, position)
+            }
             Kind::Plain => {
                 let (min, max) = mixer_range(&self.param).unwrap_or((0.0, 1.0));
                 let value = min + position * (max - min);

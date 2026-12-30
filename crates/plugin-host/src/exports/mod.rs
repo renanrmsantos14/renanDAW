@@ -8,8 +8,8 @@ mod clap;
 pub mod state;
 mod vst3;
 
-use std::sync::atomic::{AtomicU64, Ordering};
 use renandaw_device_api::{Device, DeviceInfo, NoteEvent, ParamInfo, ParamKind, ProcessContext};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// The old host-facing range of a bowed-string control whose range changed, if this is one.
 fn legacy_range(device: &str, parameter: &ParamInfo) -> Option<(f64, f64)> {

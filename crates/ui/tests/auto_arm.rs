@@ -8,7 +8,6 @@
 
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use serde_json::json;
 use renandaw_engine::model::{ContentKinds, Project, TrackId};
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_session::Session;
@@ -16,6 +15,7 @@ use renandaw_ui::demo::demo_project;
 use renandaw_ui::kit::widgets::Action;
 use renandaw_ui::settings::Settings;
 use renandaw_ui::{App, kit::theme};
+use serde_json::json;
 
 const DRUMS: TrackId = TrackId(1);
 const BASS: TrackId = TrackId(2);

@@ -4,10 +4,10 @@
 //! A clip's ARA plug-in (#990): `clip.setAra` on a track that has a clip host.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::Session;
 use renandaw_test_support::ProjectBuilder;
+use serde_json::json;
 
 use crate::support::run;
 
@@ -243,7 +243,8 @@ fn a_legacy_archive_host_keeps_its_clips_when_an_explicit_host_is_chosen() {
             .build();
         let channel = project.tracks[0].channel.unwrap();
         let mut legacy = Device::new("Tune", DeviceKind::Vst3 { id: TUNE.1.into() });
-        legacy.state = Some(renandaw_plugins::protocol::wrap_ara_state(Vec::new(), Some(("doc".into(), vec![1]))).into());
+        legacy.state =
+            Some(renandaw_plugins::protocol::wrap_ara_state(Vec::new(), Some(("doc".into(), vec![1]))).into());
         project.channels.iter_mut().find(|c| c.id == channel).unwrap().devices.push(legacy);
         let mut session = Session::new(project);
         session.rack_mut().set_env(env_of(plugins));

@@ -4,9 +4,9 @@
 //! The freeze commands (`docs/spec/track-freeze.md` › Commands): freezing and unfreezing a track
 //! with undo, which tracks can be frozen, a frozen track and arming, and the malformed inputs.
 
-use serde_json::json;
 use renandaw_model::TrackId;
 use renandaw_session::{Session, blank_project};
+use serde_json::json;
 
 use crate::support::run;
 

@@ -9,7 +9,9 @@
 
 #![allow(clippy::unwrap_used)] // a test's helper outside `#[test]` functions
 
-use renandaw_engine::{AudioPool, PluginProcessor, PluginSlotInfo, Plugins, RenderInputs, RenderOptions, Renderer, Sent};
+use renandaw_engine::{
+    AudioPool, PluginProcessor, PluginSlotInfo, Plugins, RenderInputs, RenderOptions, Renderer, Sent,
+};
 use renandaw_model::{
     Branch, ChannelId, ChannelRole, Clip, ContentId, Device, DeviceGroup, DeviceKind, Note, Project, Send,
 };
@@ -27,7 +29,12 @@ fn device(id: &str) -> Device {
 struct Pass([f32; BLOCK * 2]);
 
 impl PluginProcessor for Pass {
-    fn process(&mut self, _: &mut [f32], _: &[(usize, renandaw_device_api::NoteEvent)], _: std::time::Duration) -> bool {
+    fn process(
+        &mut self,
+        _: &mut [f32],
+        _: &[(usize, renandaw_device_api::NoteEvent)],
+        _: std::time::Duration,
+    ) -> bool {
         true
     }
 

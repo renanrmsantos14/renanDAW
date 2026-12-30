@@ -1152,7 +1152,7 @@ pub fn extensions_commands() -> &'static [CommandSpec<Projects>] {
                 params: &[FOLDER],
                 kind: CommandKind::on(crate::commands::Target::Projects, crate::commands::Effect::Change),
                 run: add,
-                policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+                policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
             },
             CommandSpec {
                 id: "extensions.info",
@@ -1176,7 +1176,7 @@ pub fn extensions_commands() -> &'static [CommandSpec<Projects>] {
                 params: &[ID],
                 kind: CommandKind::on(crate::commands::Target::Projects, crate::commands::Effect::Change),
                 run: remove,
-                policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+                policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
             },
         ]
     })

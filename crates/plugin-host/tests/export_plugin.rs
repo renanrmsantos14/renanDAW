@@ -16,12 +16,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use serde_json::json;
 use renandaw_engine::{AudioPool, DeviceAssets, Renderer, render_offline};
 use renandaw_media::Trusted;
 use renandaw_model::*;
 use renandaw_plugins::scan::{Catalog, PluginInfo};
 use renandaw_session::{ExportData, Player, PluginEnv, Session, export_from};
+use serde_json::json;
 
 /// The gain the VST3 test plug-in starts with, and the one its editor turns it to when it opens.
 const DEFAULT_GAIN: f32 = 0.5;
@@ -634,7 +634,8 @@ fn a_state_given_for_one_device_replaces_the_saved_one() {
             .expect("the test plug-in is installed");
         assert!(started.refused.is_none());
         let rendered =
-            renandaw_plugins::offline::render_started(&mut started.control, &mut started.audio, &input, &[], 0).unwrap();
+            renandaw_plugins::offline::render_started(&mut started.control, &mut started.audio, &input, &[], 0)
+                .unwrap();
         rendered.samples.iter().fold(0.0f32, |m, s| m.max(s.abs())) / 0.8
     };
     assert!((gain(None) - 0.25).abs() < 1e-4, "the saved state plays");
@@ -900,7 +901,8 @@ fn a_render_plan_uses_the_settled_latency_and_keeps_the_hour_limit() {
     let (mut plugin, mut audio) = renandaw_plugins::Plugin::start(launch()).unwrap();
     plugin.load_state(state(100)).unwrap();
     let input: Vec<f32> = (0..64).flat_map(|i| [i as f32 / 64.0; 2]).collect();
-    let plan = renandaw_plugins::offline::plan_render(&mut plugin, 64, 0, renandaw_plugins::offline::BLOCK_FRAMES).unwrap();
+    let plan =
+        renandaw_plugins::offline::plan_render(&mut plugin, 64, 0, renandaw_plugins::offline::BLOCK_FRAMES).unwrap();
     assert_eq!((plan.latency(), plan.total_frames()), (100, 164));
     let rendered =
         renandaw_plugins::offline::render_cancellable(&mut plugin, &mut audio, &input, &[], plan, |_| true).unwrap();
@@ -918,6 +920,7 @@ fn a_render_plan_uses_the_settled_latency_and_keeps_the_hour_limit() {
     );
     let (mut plain, _audio) = renandaw_plugins::Plugin::start(launch()).unwrap();
     let plan =
-        renandaw_plugins::offline::plan_render(&mut plain, 3_600_000, 0, renandaw_plugins::offline::BLOCK_FRAMES).unwrap();
+        renandaw_plugins::offline::plan_render(&mut plain, 3_600_000, 0, renandaw_plugins::offline::BLOCK_FRAMES)
+            .unwrap();
     assert_eq!(plan.total_frames(), 3_600_000);
 }

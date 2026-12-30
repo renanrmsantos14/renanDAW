@@ -1225,8 +1225,8 @@ pub fn build_with_plugin_params(
             .arrangement
             .lanes
             .iter()
-            .find(|l| l.track == Some(id))
-            .and_then(|l| l.clips.iter().find(|c| c.id == clip))
+            .filter(|l| l.track.is_none_or(|t| t == id))
+            .find_map(|l| l.clips.iter().find(|c| c.id == clip))
             .map(|placed| (id, placed, None)),
         ClipRef::Slot(id, scene) => project
             .launcher

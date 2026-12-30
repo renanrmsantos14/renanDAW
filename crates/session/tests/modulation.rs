@@ -6,9 +6,9 @@
 //! manual-edit lock on a mapped parameter.
 #![allow(clippy::unwrap_used)] // test helpers outside #[test] functions
 
-use serde_json::json;
 use renandaw_model::{Device, DeviceKind};
 use renandaw_session::Session;
+use serde_json::json;
 
 use crate::support::run;
 use renandaw_test_support::ProjectBuilder;
@@ -273,8 +273,13 @@ fn mapping_subtractive_shape_through_a_session_player_drives_the_live_engine() {
     run(&mut session, "device.add", json!({ "track": 1, "id": "subtractive" })).unwrap();
     run(&mut session, "device.add", json!({ "track": 1, "id": "lfo" })).unwrap();
     let mut renderer = Box::new(
-        renandaw_engine::Renderer::stopped(session.project(), session.audio(), 48_000, renandaw_device_registry::factory())
-            .unwrap(),
+        renandaw_engine::Renderer::stopped(
+            session.project(),
+            session.audio(),
+            48_000,
+            renandaw_device_registry::factory(),
+        )
+        .unwrap(),
     );
     renderer.set_offline(true);
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));
@@ -557,8 +562,13 @@ fn setting_a_mapping_range_through_the_session_player_updates_the_live_engine() 
     )
     .unwrap();
     let mut renderer = Box::new(
-        renandaw_engine::Renderer::stopped(session.project(), session.audio(), 48_000, renandaw_device_registry::factory())
-            .unwrap(),
+        renandaw_engine::Renderer::stopped(
+            session.project(),
+            session.audio(),
+            48_000,
+            renandaw_device_registry::factory(),
+        )
+        .unwrap(),
     );
     renderer.set_offline(true);
     session.attach_player(renandaw_session::Player::new(renderer.controller(), None));

@@ -7,8 +7,8 @@
 //! [`show`] draws a column's strip and turns what is done there into [`Action`]s.
 
 use egui::{Align2, Id, Pos2, Rect, Sense, Ui, Vec2};
-use serde_json::json;
 use renandaw_engine::model::{InputChannels, Monitor, TrackId};
+use serde_json::json;
 
 use crate::interaction::color_picker;
 use crate::interaction::commands;

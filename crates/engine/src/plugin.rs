@@ -620,12 +620,10 @@ pub fn plugin_key(channel: ChannelId, kind: &DeviceKind, device: DeviceId, nth: 
 pub fn plugin_devices(project: &Project) -> Vec<PluginDevice> {
     let mut list = Vec::new();
     for channel in &project.channels {
-        let track = project
-            .tracks
-            .iter()
-            .find(|t| t.channel == Some(channel.id))
-            .map(|t| t.id)
-            .or_else(|| (channel.role == renandaw_model::ChannelRole::Master).then_some(renandaw_model::TrackId::MAIN));
+        let track =
+            project.tracks.iter().find(|t| t.channel == Some(channel.id)).map(|t| t.id).or_else(|| {
+                (channel.role == renandaw_model::ChannelRole::Master).then_some(renandaw_model::TrackId::MAIN)
+            });
         let mut seen: Vec<(u64, u32)> = Vec::new();
         for (path, device) in walk_devices(&channel.devices) {
             let position = path.first().copied().unwrap_or(0);

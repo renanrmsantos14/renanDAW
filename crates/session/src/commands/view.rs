@@ -25,6 +25,14 @@ pub(super) static COMMANDS: &[CommandSpec] = &[
         policy: Policy::DEFAULT,
     },
     CommandSpec {
+        id: "view.show",
+        label: "Switch the window to a view, as its view buttons do: launcher, mixer (every strip at full height, with the selected track's effects beside them), arrangement or playlist (rows of pattern blocks)",
+        params: &[param("view", ParamType::Text, "launcher, mixer, arrangement or playlist")],
+        kind: CommandKind::on(Target::Project, Effect::Change),
+        run: show_view,
+        policy: Policy::DEFAULT,
+    },
+    CommandSpec {
         id: "view.state",
         label: "Read the window's detail area: whether it is open and whether it shows the track's devices, for a controller's Detail View and Clip/Device View LEDs",
         params: &[],
@@ -98,7 +106,28 @@ fn toggle_devices(session: &mut Session, _: &Value) -> Result<Value, CommandErro
 
 fn view_state(session: &mut Session, _: &Value) -> Result<Value, CommandError> {
     let state = session.view_state();
-    Ok(json!({ "detail_open": state.detail_open, "detail_devices": state.detail_devices }))
+    let mut result = json!({ "detail_open": state.detail_open, "detail_devices": state.detail_devices });
+    if let Some(shown) = session.view_shown {
+        result["view"] = json!(shown);
+    }
+    Ok(result)
+}
+
+fn show_view(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let id = match params["view"].as_str() {
+        Some("launcher") => "view.session",
+        Some("mixer") => "view.mixer",
+        Some("arrangement") => "view.arrangement",
+        Some("playlist") => "view.playlist",
+        other => {
+            return Err(format!(
+                "view must be launcher, mixer, arrangement or playlist, not {}",
+                other.unwrap_or("nothing")
+            )
+            .into());
+        }
+    };
+    queue(session, id, json!({}))
 }
 
 fn show_clip(session: &mut Session, _: &Value) -> Result<Value, CommandError> {

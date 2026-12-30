@@ -4,8 +4,8 @@
 //! The level meters' commands: reading what the playing engine's meters show and turning off
 //! clip indicators (`docs/spec/level-meters.md`).
 
-use serde_json::{Value, json};
 use renandaw_engine::Level;
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::commands::track_id;

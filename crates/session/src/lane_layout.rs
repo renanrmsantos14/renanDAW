@@ -4,8 +4,8 @@
 //! `automation.setLayout`: how a track's automation lanes are laid out in the Arrangement view
 //! (#1322), the lanes mounted under its top lane and their groups, set whole as one undo step.
 
-use serde_json::{Value, json};
 use renandaw_model::{LaneGroup, LaneLayout, LaneRef, MAX_GROUP_NAME, MAX_LAYOUT_GROUPS, MAX_LAYOUT_LANES};
+use serde_json::{Value, json};
 
 use crate::commands::{Args, track_or_main_id};
 use crate::{CommandError, Session};

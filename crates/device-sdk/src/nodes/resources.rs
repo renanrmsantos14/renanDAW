@@ -6,8 +6,8 @@ use super::{NodeInfo, PortInfo};
 use crate::native_node::NativeNode;
 use crate::sample_resource::{PreparedSamples, SampleAsset};
 use crate::{DeviceSdkError, NodeKind, ProcessContext, SampleInfoField};
-use std::sync::Arc;
 use renandaw_device_api::NoteEvent;
+use std::sync::Arc;
 pub(crate) const SAMPLE_ASSET: NodeInfo = NodeInfo {
     kind: "sample_asset",
     name: "SampleAsset",

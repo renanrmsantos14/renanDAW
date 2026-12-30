@@ -6,8 +6,8 @@
 //! back to the track's (the track menu's *Assign track color to all clips*); `track.renameClips`
 //! names every clip of a track after the track.
 
-use serde_json::{Value, json};
 use renandaw_model::Rgb;
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::commands::track_id;

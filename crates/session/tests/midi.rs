@@ -9,11 +9,11 @@
 
 use std::sync::{Arc, Mutex};
 
-use serde_json::json;
 use renandaw_engine::{AudioPool, LiveEvent, Renderer};
 use renandaw_model::Project;
 use renandaw_session::audio::Opened;
 use renandaw_session::{AudioSystem, LiveInput, MidiSystem, OutputChoice, Player, Projects, Session, midi_commands};
+use serde_json::json;
 
 use crate::support::run;
 

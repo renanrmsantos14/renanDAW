@@ -1,0 +1,307 @@
+// Copyright (C) 2026 The Suhina contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The `pattern.*` commands. A pattern is a [`ClipContent`] whose lanes each
+//! name a track; it is placed on free arrangement lanes (`track: None`).
+
+use super::*;
+use renandaw_model::{ContentId, ContentLane, Note, Notes};
+
+/// Beats of one step: a sixteenth.
+const STEP: f64 = 0.25;
+
+const PATTERN: Param = param("pattern", ParamType::Integer, "the pattern's id, from pattern.list");
+const ROW: Param = optional("row", ParamType::Integer, "which free playlist row, from 0 (default 0)");
+
+const fn spec(
+    id: &'static str,
+    label: &'static str,
+    params: &'static [Param],
+    kind: CommandKind,
+    run: fn(&mut Session, &Value) -> Result<Value, CommandError>,
+) -> CommandSpec {
+    CommandSpec { id, label, params, kind, run, policy: Policy::DEFAULT }
+}
+
+pub(super) static COMMANDS: &[CommandSpec] = &[
+    spec(
+        "pattern.list",
+        "List the patterns, their channels, steps and places; note.* commands read and change a channel's notes, given a place's clip id and the channel's track",
+        &[],
+        CommandKind::READ,
+        list,
+    ),
+    spec(
+        "pattern.create",
+        "Make a pattern that drives several tracks",
+        &[
+            param("tracks", ParamType::Tracks, "the tracks it plays, its channels"),
+            optional("name", ParamType::Text, "its name (default \"Pattern n\")"),
+            optional("steps", ParamType::Integer, "how many sixteenths long, 1 … 256 (default 16)"),
+        ],
+        CommandKind::EDIT,
+        create,
+    ),
+    spec(
+        "pattern.setStep",
+        "Switch one step of one channel on or off",
+        &[
+            PATTERN,
+            TRACK,
+            param("step", ParamType::Integer, "the sixteenth, from 0"),
+            param("on", ParamType::Bool, "true puts a note there beside those of other keys, false clears the step"),
+            optional("key", ParamType::Integer, "the MIDI key (default 60)"),
+            optional("velocity", ParamType::Number, "0 … 1 (default 0.8)"),
+        ],
+        CommandKind::EDIT,
+        set_step,
+    ),
+    spec(
+        "pattern.place",
+        "Place a pattern on a free playlist row; every copy plays the same pattern",
+        &[PATTERN, param("start", ParamType::Number, "where, in beats"), ROW],
+        CommandKind::EDIT,
+        place,
+    ),
+    spec(
+        "pattern.unplace",
+        "Take the pattern at a beat off a free playlist row",
+        &[param("start", ParamType::Number, "a beat it covers"), ROW],
+        CommandKind::EDIT,
+        unplace,
+    ),
+    spec(
+        "pattern.move",
+        "Move a placed pattern to another beat or free playlist row",
+        &[CLIP, param("start", ParamType::Number, "where, in beats"), ROW],
+        CommandKind::EDIT,
+        move_clip,
+    ),
+    spec(
+        "pattern.makeUnique",
+        "Give one placed pattern its own copy, so editing it leaves the others alone",
+        &[CLIP],
+        CommandKind::EDIT,
+        make_unique,
+    ),
+];
+
+const CLIP: Param = param("clip", ParamType::Integer, "the placed pattern's clip id, from pattern.list");
+
+/// The tracks a pattern clip on a free lane plays; empty for any other clip.
+pub(crate) fn free_clip_tracks(p: &Project, id: ClipId) -> Vec<TrackId> {
+    let Some((lane, index)) = free_clip(p, id) else { return Vec::new() };
+    let clip = p.arrangement.lanes.get(lane).and_then(|l| l.clips.get(index));
+    let content = clip.and_then(|c| p.content(c.content));
+    content.map_or_else(Vec::new, |c| c.lanes.iter().filter_map(|l| l.target).collect())
+}
+
+/// The lane and index of the clip `id` when it is on a free lane.
+fn free_clip(p: &Project, id: ClipId) -> Option<(usize, usize)> {
+    p.arrangement
+        .lanes
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.track.is_none())
+        .find_map(|(lane, l)| Some((lane, l.clips.iter().position(|c| c.id == id)?)))
+}
+
+fn placed(p: &Project, params: &Value) -> Result<(usize, usize), CommandError> {
+    let id = Args::new(params).index("clip", "from pattern.list")?;
+    free_clip(p, ClipId(id as u32)).ok_or_else(|| format!("no placed pattern has clip id {id}").into())
+}
+
+fn move_clip(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let args = Args::new(params);
+    let start = start_beat(&args)?;
+    let row = args.opt_index("row", "a free row")?.unwrap_or(0);
+    let p = &mut session.project;
+    let (from, index) = placed(p, params)?;
+    let to = free_row(p, row)?;
+    let missing = "the pattern is missing";
+    let mut clip = p.arrangement.lanes.get(from).and_then(|l| l.clips.get(index)).cloned().ok_or(missing)?;
+    let clips = &p.arrangement.lanes.get(to).ok_or("the row is missing")?.clips;
+    check_free(clips, Some(clip.id), start, clip.length)?;
+    clip.start = start;
+    let id = clip.id;
+    p.arrangement.lanes.get_mut(from).ok_or(missing)?.clips.remove(index);
+    let clips = &mut p.arrangement.lanes.get_mut(to).ok_or("the row is missing")?.clips;
+    clips.push(clip);
+    clips.sort_by(|a, b| a.start.total_cmp(&b.start));
+    Ok(json!({ "clip": id.0, "row": row, "start": start }))
+}
+
+fn make_unique(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let p = &mut session.project;
+    let (lane, index) = placed(p, params)?;
+    let id = new_content_id(p)?;
+    let missing = "the pattern is missing";
+    let from = p.arrangement.lanes.get(lane).and_then(|l| l.clips.get(index)).ok_or(missing)?.content;
+    let mut content = p.content(from).cloned().ok_or(missing)?;
+    content.id = id;
+    content.name = next_name(p);
+    let name = content.name.clone();
+    p.contents.push(content);
+    p.arrangement.lanes.get_mut(lane).and_then(|l| l.clips.get_mut(index)).ok_or(missing)?.content = id;
+    Ok(json!({ "pattern": id.0, "name": name }))
+}
+
+/// "Pattern n", with the first free n after the number of patterns there are.
+fn next_name(p: &Project) -> String {
+    let count = p.contents.iter().filter(|c| c.is_pattern()).count();
+    let mut names = (count + 1..).map(|n| format!("Pattern {n}"));
+    names.find(|name| p.contents.iter().all(|c| c.name != *name)).unwrap_or_default()
+}
+
+/// Where a pattern lands, from `start`.
+fn start_beat(args: &Args) -> Result<f64, CommandError> {
+    let start = args.f64("start")?;
+    if !(0.0..=MAX_START_BEAT).contains(&start) {
+        return Err(format!("start must be between 0 and {MAX_START_BEAT}, got {start}").into());
+    }
+    Ok(start)
+}
+
+/// Refuses a place that a clip of the row, other than `skip`, already covers.
+fn check_free(clips: &[Clip], skip: Option<ClipId>, start: f64, length: f64) -> Result<(), CommandError> {
+    if clips.iter().any(|c| Some(c.id) != skip && c.start < start + length && start < c.start + c.length) {
+        return Err("another pattern is there already".into());
+    }
+    Ok(())
+}
+
+/// The index of the content that `pattern` names.
+fn pattern_index(p: &Project, params: &Value) -> Result<usize, CommandError> {
+    let id = Args::new(params).index("pattern", "from pattern.list")?;
+    p.contents
+        .iter()
+        .position(|c| c.id.0 as usize == id && c.is_pattern())
+        .ok_or_else(|| format!("no pattern has id {id}").into())
+}
+
+fn list(session: &mut Session, _: &Value) -> Result<Value, CommandError> {
+    let p = &session.project;
+    let rows: Vec<&ArrangementLane> = p.arrangement.lanes.iter().filter(|l| l.track.is_none()).collect();
+    let patterns: Vec<Value> = p
+        .contents
+        .iter()
+        .filter(|c| c.is_pattern())
+        .map(|c| {
+            let channels: Vec<Value> = c
+                .lanes
+                .iter()
+                .filter_map(|lane| {
+                    let LaneData::Notes(notes) = &lane.data else { return None };
+                    let steps: Vec<u32> = notes.iter().map(|n| (n.time / STEP).round() as u32).collect();
+                    Some(json!({ "track": lane.target?.0, "steps": steps }))
+                })
+                .collect();
+            let places: Vec<Value> = rows
+                .iter()
+                .enumerate()
+                .flat_map(|(row, l)| l.clips.iter().map(move |clip| (row, clip)))
+                .filter(|(_, clip)| clip.content == c.id)
+                .map(|(row, clip)| json!({ "clip": clip.id.0, "row": row, "start": clip.start }))
+                .collect();
+            json!({ "pattern": c.id.0, "name": c.name, "beats": c.length, "channels": channels, "places": places })
+        })
+        .collect();
+    Ok(Value::Array(patterns))
+}
+
+fn create(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let args = Args::new(params);
+    let steps = args.opt_index("steps", "how many steps")?.unwrap_or(16);
+    if !(1..=256).contains(&steps) {
+        return Err(format!("steps must be 1 to 256, got {steps}").into());
+    }
+    let tracks = track_list(&session.project, params)?;
+    let p = &mut session.project;
+    let name = args.opt_name("name")?.unwrap_or_else(|| next_name(p));
+    let id = new_content_id(p)?;
+    let lanes: Vec<ContentLane> =
+        tracks.iter().map(|track| ContentLane { target: Some(*track), data: LaneData::Notes(Notes::new()) }).collect();
+    p.contents.push(ClipContent {
+        id,
+        name: name.clone(),
+        length: steps as f64 * STEP,
+        lanes: lanes.into(),
+        extensions: Default::default(),
+        scale: None,
+        linked: true,
+    });
+    Ok(json!({ "pattern": id.0, "name": name }))
+}
+
+fn set_step(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let args = Args::new(params);
+    let index = pattern_index(&session.project, params)?;
+    let track = track_id(&session.project, params)?;
+    let step = args.index("step", "a sixteenth, from 0")?;
+    let on = args.bool("on")?;
+    let key = args.opt_index("key", "a MIDI key")?.unwrap_or(60);
+    let velocity = args.opt_f64("velocity")?.unwrap_or(0.8);
+    let content = session.project.contents.get_mut(index).ok_or("the pattern is missing")?;
+    let time = step as f64 * STEP;
+    if time >= content.length || key > 127 || !(0.0..=1.0).contains(&velocity) {
+        return Err("step, key or velocity is out of range".into());
+    }
+    let lane = content
+        .lanes
+        .iter_mut()
+        .find(|l| l.target == Some(track))
+        .ok_or("the track is not a channel of this pattern")?;
+    let LaneData::Notes(notes) = &mut lane.data else { return Err("the channel holds audio".into()) };
+    let key = key as u8;
+    notes.retain(|n| (n.time - time).abs() > STEP / 2.0 || (on && n.key != key));
+    if on {
+        notes.push(Note::new(time, STEP, key, velocity as f32));
+        notes.sort_by(|a, b| a.time.total_cmp(&b.time));
+    }
+    Ok(json!({ "track": track.0, "step": step, "on": on }))
+}
+
+/// The arrangement lane of free row `row`, made with the rows before it when missing.
+fn free_row(p: &mut Project, row: usize) -> Result<usize, CommandError> {
+    if row > 63 {
+        return Err("row must be 0 to 63".into());
+    }
+    loop {
+        let free = p.arrangement.lanes.iter().enumerate().filter(|(_, l)| l.track.is_none()).map(|(i, _)| i);
+        let free: Vec<usize> = free.collect();
+        if let Some(&lane) = free.get(row) {
+            return Ok(lane);
+        }
+        let id = p.new_lane_id()?;
+        let name = format!("Row {}", free.len() + 1);
+        p.arrangement.lanes.push(ArrangementLane { id, name, track: None, clips: Vec::new() });
+    }
+}
+
+fn place(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let args = Args::new(params);
+    let start = start_beat(&args)?;
+    let row = args.opt_index("row", "a free row")?.unwrap_or(0);
+    let p = &mut session.project;
+    let index = pattern_index(p, params)?;
+    let (content, length): (ContentId, f64) =
+        p.contents.get(index).map(|c| (c.id, c.length)).ok_or("the pattern is missing")?;
+    let lane = free_row(p, row)?;
+    let id = p.new_clip_id()?;
+    let clips = &mut p.arrangement.lanes.get_mut(lane).ok_or("the row is missing")?.clips;
+    check_free(clips, None, start, length)?;
+    clips.push(Clip { id, ..Clip::new(content, start, length) });
+    clips.sort_by(|a, b| a.start.total_cmp(&b.start));
+    Ok(json!({ "clip": id.0, "row": row, "start": start, "length": length }))
+}
+
+fn unplace(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
+    let args = Args::new(params);
+    let start = args.f64("start")?;
+    let row = args.opt_index("row", "a free row")?.unwrap_or(0);
+    let lanes = &mut session.project.arrangement.lanes;
+    let lane = lanes.iter_mut().filter(|l| l.track.is_none()).nth(row).ok_or("the row is missing")?;
+    let at = lane.clips.iter().position(|c| c.start <= start && start < c.start + c.length);
+    let clip = lane.clips.remove(at.ok_or("nothing is there")?);
+    Ok(json!({ "removed": clip.id.0 }))
+}

@@ -1,0 +1,1654 @@
+{
+  "format": "renandaw",
+  "project": {
+    "arrangement": {
+      "lanes": [
+        {
+          "clips": [],
+          "id": 42,
+          "name": "Kick",
+          "track": 12
+        },
+        {
+          "clips": [],
+          "id": 44,
+          "name": "Clap",
+          "track": 13
+        },
+        {
+          "clips": [],
+          "id": 46,
+          "name": "Hat",
+          "track": 14
+        },
+        {
+          "clips": [],
+          "id": 48,
+          "name": "Snare",
+          "track": 15
+        },
+        {
+          "clips": [],
+          "id": 50,
+          "name": "Bassline",
+          "track": 16
+        },
+        {
+          "clips": [
+            {
+              "content": 46,
+              "enabled": true,
+              "fade_in": 0.0,
+              "fade_in_curve": 0.0,
+              "fade_in_shape": "linear",
+              "fade_out": 0.0,
+              "fade_out_curve": 0.0,
+              "fade_out_shape": "linear",
+              "id": 53,
+              "length": 4.0,
+              "loop": null,
+              "offset": 0.0,
+              "start": 0.0
+            },
+            {
+              "content": 46,
+              "enabled": true,
+              "fade_in": 0.0,
+              "fade_in_curve": 0.0,
+              "fade_in_shape": "linear",
+              "fade_out": 0.0,
+              "fade_out_curve": 0.0,
+              "fade_out_shape": "linear",
+              "id": 54,
+              "length": 4.0,
+              "loop": null,
+              "offset": 0.0,
+              "start": 4.0
+            },
+            {
+              "content": 46,
+              "enabled": true,
+              "fade_in": 0.0,
+              "fade_in_curve": 0.0,
+              "fade_in_shape": "linear",
+              "fade_out": 0.0,
+              "fade_out_curve": 0.0,
+              "fade_out_shape": "linear",
+              "id": 55,
+              "length": 4.0,
+              "loop": null,
+              "offset": 0.0,
+              "start": 8.0
+            },
+            {
+              "content": 47,
+              "enabled": true,
+              "fade_in": 0.0,
+              "fade_in_curve": 0.0,
+              "fade_in_shape": "linear",
+              "fade_out": 0.0,
+              "fade_out_curve": 0.0,
+              "fade_out_shape": "linear",
+              "id": 62,
+              "length": 4.0,
+              "loop": null,
+              "offset": 0.0,
+              "start": 16.0
+            }
+          ],
+          "id": 52,
+          "name": "Row 1",
+          "track": null
+        },
+        {
+          "clips": [
+            {
+              "content": 48,
+              "enabled": true,
+              "fade_in": 0.0,
+              "fade_in_curve": 0.0,
+              "fade_in_shape": "linear",
+              "fade_out": 0.0,
+              "fade_out_curve": 0.0,
+              "fade_out_shape": "linear",
+              "id": 58,
+              "length": 4.0,
+              "loop": null,
+              "offset": 0.0,
+              "start": 8.0
+            },
+            {
+              "content": 47,
+              "enabled": true,
+              "fade_in": 0.0,
+              "fade_in_curve": 0.0,
+              "fade_in_shape": "linear",
+              "fade_out": 0.0,
+              "fade_out_curve": 0.0,
+              "fade_out_shape": "linear",
+              "id": 59,
+              "length": 4.0,
+              "loop": null,
+              "offset": 0.0,
+              "start": 12.0
+            }
+          ],
+          "id": 57,
+          "name": "Row 2",
+          "track": null
+        },
+        {
+          "clips": [
+            {
+              "content": 47,
+              "enabled": true,
+              "fade_in": 0.0,
+              "fade_in_curve": 0.0,
+              "fade_in_shape": "linear",
+              "fade_out": 0.0,
+              "fade_out_curve": 0.0,
+              "fade_out_shape": "linear",
+              "id": 60,
+              "length": 4.0,
+              "loop": null,
+              "offset": 0.0,
+              "start": 4.0
+            }
+          ],
+          "id": 61,
+          "name": "Row 3",
+          "track": null
+        }
+      ]
+    },
+    "channels": [
+      {
+        "devices": [],
+        "id": 90,
+        "mute": false,
+        "name": "A Reverb",
+        "output": 100,
+        "pan": 0.0,
+        "role": "effect",
+        "sends": [],
+        "solo": false,
+        "volume": 1.0
+      },
+      {
+        "devices": [],
+        "id": 91,
+        "mute": false,
+        "name": "B Delay",
+        "output": 100,
+        "pan": 0.0,
+        "role": "effect",
+        "sends": [],
+        "solo": false,
+        "volume": 1.0
+      },
+      {
+        "devices": [],
+        "id": 100,
+        "mute": false,
+        "name": "Main",
+        "output": null,
+        "pan": 0.0,
+        "role": "master",
+        "sends": [],
+        "solo": false,
+        "volume": 1.0
+      },
+      {
+        "devices": [
+          {
+            "enabled": true,
+            "id": 43,
+            "kind": {
+              "id": "sampler",
+              "type": "builtin"
+            },
+            "name": "Sampler",
+            "params": [
+              {
+                "id": "warp_beats",
+                "value": 0.7
+              },
+              {
+                "id": "source_bpm",
+                "value": 0.0
+              },
+              {
+                "id": "warp_tempo",
+                "value": 120.0
+              }
+            ],
+            "state": "c3VoaW5hLXNhbXBsZS12MQpzL2tpY2sud2F2AHMva2ljay53YXY="
+          }
+        ],
+        "id": 101,
+        "mute": false,
+        "name": "Kick",
+        "output": 100,
+        "pan": 0.0,
+        "role": "regular",
+        "sends": [],
+        "solo": false,
+        "volume": 1.0
+      },
+      {
+        "devices": [
+          {
+            "enabled": true,
+            "id": 45,
+            "kind": {
+              "id": "sampler",
+              "type": "builtin"
+            },
+            "name": "Sampler",
+            "params": [
+              {
+                "id": "warp_beats",
+                "value": 0.5
+              },
+              {
+                "id": "source_bpm",
+                "value": 0.0
+              },
+              {
+                "id": "warp_tempo",
+                "value": 120.0
+              }
+            ],
+            "state": "c3VoaW5hLXNhbXBsZS12MQpzL2NsYXAud2F2AHMvY2xhcC53YXY="
+          }
+        ],
+        "id": 102,
+        "mute": false,
+        "name": "Clap",
+        "output": 100,
+        "pan": 0.0,
+        "role": "regular",
+        "sends": [],
+        "solo": false,
+        "volume": 1.0
+      },
+      {
+        "devices": [
+          {
+            "enabled": true,
+            "id": 47,
+            "kind": {
+              "id": "sampler",
+              "type": "builtin"
+            },
+            "name": "Sampler",
+            "params": [
+              {
+                "id": "warp_beats",
+                "value": 0.25
+              },
+              {
+                "id": "source_bpm",
+                "value": 0.0
+              },
+              {
+                "id": "warp_tempo",
+                "value": 120.0
+              }
+            ],
+            "state": "c3VoaW5hLXNhbXBsZS12MQpzL2hhdC53YXYAcy9oYXQud2F2"
+          }
+        ],
+        "id": 103,
+        "mute": false,
+        "name": "Hat",
+        "output": 100,
+        "pan": 0.0,
+        "role": "regular",
+        "sends": [],
+        "solo": false,
+        "volume": 1.0
+      },
+      {
+        "devices": [
+          {
+            "enabled": true,
+            "id": 49,
+            "kind": {
+              "id": "sampler",
+              "type": "builtin"
+            },
+            "name": "Sampler",
+            "params": [
+              {
+                "id": "warp_beats",
+                "value": 0.44
+              },
+              {
+                "id": "source_bpm",
+                "value": 0.0
+              },
+              {
+                "id": "warp_tempo",
+                "value": 120.0
+              }
+            ],
+            "state": "c3VoaW5hLXNhbXBsZS12MQpzL3NuYXJlLndhdgBzL3NuYXJlLndhdg=="
+          }
+        ],
+        "id": 104,
+        "mute": false,
+        "name": "Snare",
+        "output": 100,
+        "pan": 0.0,
+        "role": "regular",
+        "sends": [],
+        "solo": false,
+        "volume": 1.0
+      },
+      {
+        "devices": [
+          {
+            "enabled": true,
+            "id": 51,
+            "kind": {
+              "id": "subtractive",
+              "type": "builtin"
+            },
+            "name": "Subtractive",
+            "params": [],
+            "state": null
+          }
+        ],
+        "id": 105,
+        "mute": false,
+        "name": "Bassline",
+        "output": 100,
+        "pan": 0.0,
+        "role": "regular",
+        "sends": [],
+        "solo": false,
+        "volume": 1.0
+      }
+    ],
+    "contents": [
+      {
+        "id": 10,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 39,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 41,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Beat A"
+      },
+      {
+        "id": 11,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 39,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 41,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Beat A"
+      },
+      {
+        "id": 12,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 39,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 41,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Beat B"
+      },
+      {
+        "id": 13,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 39,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 41,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Fill"
+      },
+      {
+        "id": 15,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 39,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 41,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Beat B"
+      },
+      {
+        "id": 20,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 40,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 47,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 45,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Root"
+      },
+      {
+        "id": 21,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 40,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 47,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 45,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Walk"
+      },
+      {
+        "id": 22,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 40,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 47,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 45,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Walk"
+      },
+      {
+        "id": 24,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 40,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 47,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 45,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Drone"
+      },
+      {
+        "id": 25,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 40,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 47,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 43,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 45,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Root"
+      },
+      {
+        "id": 31,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 67,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 63,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 65,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Chords 1"
+      },
+      {
+        "id": 32,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 67,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 63,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 65,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Chords 2"
+      },
+      {
+        "id": 33,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 67,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 63,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 65,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Chords 2"
+      },
+      {
+        "id": 34,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 67,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 63,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 65,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Pad"
+      },
+      {
+        "id": 42,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 67,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 74,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 70,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 72,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Hook"
+      },
+      {
+        "id": 43,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 67,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 74,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 70,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 72,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Hook dub"
+      },
+      {
+        "id": 45,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 67,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 74,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 70,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.5,
+                "key": 72,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": null
+          }
+        ],
+        "length": 4.0,
+        "name": "Verse"
+      },
+      {
+        "id": 46,
+        "lanes": [
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 2.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": 12
+          },
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 1.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 3.0,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": 13
+          },
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 0.5,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 1.5,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 2.5,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 3.5,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": 14
+          },
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 1.75,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 60,
+                "release_velocity": 0.5,
+                "time": 3.75,
+                "velocity": 0.800000011920929
+              }
+            ],
+            "target": 15
+          },
+          {
+            "notes": [],
+            "target": 16
+          }
+        ],
+        "length": 4.0,
+        "linked": true,
+        "name": "Beat"
+      },
+      {
+        "id": 47,
+        "lanes": [
+          {
+            "notes": [],
+            "target": 12
+          },
+          {
+            "notes": [],
+            "target": 13
+          },
+          {
+            "notes": [],
+            "target": 14
+          },
+          {
+            "notes": [],
+            "target": 15
+          },
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.75,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 39,
+                "release_velocity": 0.5,
+                "time": 1.5,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 34,
+                "release_velocity": 0.5,
+                "time": 2.5,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 42,
+                "release_velocity": 0.5039370059967041,
+                "time": 3.5,
+                "velocity": 0.787401556968689
+              }
+            ],
+            "target": 16
+          }
+        ],
+        "length": 4.0,
+        "linked": true,
+        "name": "Bass line"
+      },
+      {
+        "id": 48,
+        "lanes": [
+          {
+            "notes": [],
+            "target": 12
+          },
+          {
+            "notes": [],
+            "target": 13
+          },
+          {
+            "notes": [],
+            "target": 14
+          },
+          {
+            "notes": [],
+            "target": 15
+          },
+          {
+            "notes": [
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.0,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 36,
+                "release_velocity": 0.5,
+                "time": 0.75,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 39,
+                "release_velocity": 0.5,
+                "time": 1.5,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 34,
+                "release_velocity": 0.5,
+                "time": 2.5,
+                "velocity": 0.800000011920929
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 42,
+                "release_velocity": 0.5039370059967041,
+                "time": 3.5,
+                "velocity": 0.787401556968689
+              },
+              {
+                "channel": 0,
+                "duration": 0.25,
+                "key": 39,
+                "release_velocity": 0.5039370059967041,
+                "time": 3.0,
+                "velocity": 0.787401556968689
+              }
+            ],
+            "target": 16
+          }
+        ],
+        "length": 4.0,
+        "linked": true,
+        "name": "Pattern 3"
+      }
+    ],
+    "launcher": {
+      "columns": [
+        {
+          "slots": [
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            }
+          ],
+          "track": 12
+        },
+        {
+          "slots": [
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            }
+          ],
+          "track": 13
+        },
+        {
+          "slots": [
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            }
+          ],
+          "track": 14
+        },
+        {
+          "slots": [
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            }
+          ],
+          "track": 15
+        },
+        {
+          "slots": [
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            },
+            {
+              "clip": null,
+              "has_stop": true
+            }
+          ],
+          "track": 16
+        }
+      ],
+      "scenes": [
+        {
+          "id": 19,
+          "name": "Intro",
+          "tempo_bpm": null
+        },
+        {
+          "id": 20,
+          "name": "Groove",
+          "tempo_bpm": null
+        },
+        {
+          "id": 21,
+          "name": "Build",
+          "tempo_bpm": null
+        },
+        {
+          "id": 22,
+          "name": "Break",
+          "tempo_bpm": null
+        },
+        {
+          "id": 23,
+          "name": "Drop",
+          "tempo_bpm": null
+        },
+        {
+          "id": 24,
+          "name": "Outro",
+          "tempo_bpm": null
+        }
+      ]
+    },
+    "next_id": 63,
+    "tracks": [
+      {
+        "audio": false,
+        "channel": 101,
+        "color": "#57C0FF",
+        "id": 12,
+        "name": "Kick",
+        "notes": true,
+        "parent": null
+      },
+      {
+        "audio": false,
+        "channel": 102,
+        "color": "#57C0FF",
+        "id": 13,
+        "name": "Clap",
+        "notes": true,
+        "parent": null
+      },
+      {
+        "audio": false,
+        "channel": 103,
+        "color": "#57C0FF",
+        "id": 14,
+        "name": "Hat",
+        "notes": true,
+        "parent": null
+      },
+      {
+        "audio": false,
+        "channel": 104,
+        "color": "#57C0FF",
+        "id": 15,
+        "name": "Snare",
+        "notes": true,
+        "parent": null
+      },
+      {
+        "audio": false,
+        "channel": 105,
+        "color": "#57C0FF",
+        "id": 16,
+        "name": "Bassline",
+        "notes": true,
+        "parent": null
+      },
+      {
+        "audio": false,
+        "channel": 90,
+        "color": "#FF9A3C",
+        "id": 10,
+        "name": "A Reverb",
+        "notes": false,
+        "parent": null
+      },
+      {
+        "audio": false,
+        "channel": 91,
+        "color": "#F2D541",
+        "id": 11,
+        "name": "B Delay",
+        "notes": false,
+        "parent": null
+      }
+    ],
+    "transport": {
+      "tempo_bpm": 120.0,
+      "time_signature": [
+        4,
+        4
+      ]
+    }
+  },
+  "version": 34
+}

@@ -4,9 +4,9 @@
 //! Commands for a slot clip's launch settings (mode, legato, its own quantisation) and for the
 //! release of a slot's launch button (`docs/spec/clip-launching.md` › Launch settings).
 
-use serde_json::{Value, json};
 use renandaw_engine::LaunchCommand;
 use renandaw_model::{Clip, LaunchMode, LaunchQuantization, Project};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::commands::{column_index, scene_id, scene_index};

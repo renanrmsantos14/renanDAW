@@ -602,8 +602,8 @@ fn remembered_modulation_echoes_expire_so_old_values_do_not_hide_manual_edits() 
 /// still publishes new effective values, so a late host echo of the new value is recognized.
 #[test]
 fn a_removed_mappings_echo_history_refreshes_while_the_old_graph_publishes() {
-    use std::sync::Arc;
     use renandaw_engine::{PluginParamInfo, PluginSlotInfo, Plugins, RenderInputs, RenderOptions, Renderer};
+    use std::sync::Arc;
 
     let mut project = project();
     project.channels[0].devices[0].params.push(DeviceParam::new("7", 0.25));
@@ -696,8 +696,8 @@ impl renandaw_engine::PluginProcessor for SilentPlugin {
 /// the running slot's base, without a new graph, so the LFO's effective value follows it.
 #[test]
 fn a_manual_editor_edit_of_a_mapped_plugin_parameter_updates_the_running_base() {
-    use std::sync::Arc;
     use renandaw_engine::{PluginParamInfo, PluginSlotInfo, Plugins, RenderInputs, RenderOptions, Renderer};
+    use std::sync::Arc;
 
     let mut project = project();
     project.channels[0].devices[0].params.push(DeviceParam::new("7", 0.25));
@@ -751,8 +751,8 @@ fn a_manual_editor_edit_of_a_mapped_plugin_parameter_updates_the_running_base() 
 /// history once the engine stops publishing the target, so a later manual edit is kept.
 #[test]
 fn disabling_the_source_expires_the_remembered_modulation_echo_history() {
-    use std::sync::Arc;
     use renandaw_engine::{PluginParamInfo, PluginSlotInfo, Plugins, RenderInputs, RenderOptions, Renderer};
+    use std::sync::Arc;
 
     let mut project = project();
     project.channels[0].devices[0].params.push(DeviceParam::new("7", 0.0));

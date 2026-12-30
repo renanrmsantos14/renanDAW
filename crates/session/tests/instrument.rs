@@ -4,10 +4,10 @@
 //! The local sample-to-instrument path runs through the same commands and renderer as playback.
 #![allow(clippy::unwrap_used)] // deterministic test helpers
 
-use serde_json::json;
 use renandaw_engine::{AudioPool, Renderer};
 use renandaw_model::*;
 use renandaw_session::{OpenOptions, Player, Projects, Session};
+use serde_json::json;
 
 fn project() -> Project {
     Project {

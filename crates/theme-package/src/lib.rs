@@ -266,7 +266,8 @@ pub fn validate(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<String>, String
 /// Refuses a theme whose swatch does not resolve to a color for its default variant and for
 /// every variant in `variants/`, with the core properties ([`CORE_SHEET`]) below the theme's sheet.
 fn check_swatch(theme_meta: &meta::ThemeMeta, files: &BTreeMap<String, Vec<u8>>) -> Result<(), String> {
-    let core = renandaw_style::sheet::Sheet::parse(CORE_SHEET).map_err(|e| format!("the core theme properties: {e}"))?;
+    let core =
+        renandaw_style::sheet::Sheet::parse(CORE_SHEET).map_err(|e| format!("the core theme properties: {e}"))?;
     let css = std::str::from_utf8(&files["theme.css"]).map_err(|_| "theme.css: not UTF-8 text")?;
     let sheet = renandaw_style::sheet::Sheet::parse(css).map_err(|e| format!("theme.css: {e}"))?;
     meta::swatch_color(&theme_meta.swatch, &[&core], &sheet, None, theme_meta.light)

@@ -5,8 +5,8 @@
 //! a MIDI clip's own swing or its following the project's. Amounts are percent in the commands and
 //! 0 to 1 in the model.
 
-use serde_json::{Value, json};
 use renandaw_model::{LaneData, SWING_RANGE};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::notes::{clip_mut, locate};

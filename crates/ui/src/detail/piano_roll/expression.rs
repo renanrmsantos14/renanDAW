@@ -23,9 +23,9 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Shape, Stroke, Ui, Vec2};
-use serde_json::{Value, json};
 use renandaw_engine::model::expression::{curve_value, shaped};
 use renandaw_engine::model::{ExpressionKind, ExpressionPoint, Lfo, MAX_CURVE_POINTS, Note, NoteId, NoteLfo};
+use serde_json::{Value, json};
 
 use super::edits::Effect;
 use super::{Layout, PianoClip, PianoRollState, Tool, nearest_line};

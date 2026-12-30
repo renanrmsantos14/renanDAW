@@ -4,9 +4,9 @@
 //! Audio configuration changes retain a live host and plugin state on the same IPC link.
 #![allow(clippy::unwrap_used)]
 
+use renandaw_plugins::{Launch, Plugin};
 use std::path::PathBuf;
 use std::time::Duration;
-use renandaw_plugins::{Launch, Plugin};
 
 #[test]
 fn audio_reset_discards_a_plugins_buffered_sound_without_reloading_it() {

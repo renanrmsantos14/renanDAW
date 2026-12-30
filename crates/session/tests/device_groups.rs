@@ -5,9 +5,9 @@
 //! grouping, ungrouping, moving, duplicating, branches, the instrument rules and undo.
 #![allow(clippy::unwrap_used, clippy::panic)] // test helpers outside #[test] functions and fixtures
 
-use serde_json::json;
 use renandaw_model::*;
 use renandaw_session::Session;
+use serde_json::json;
 
 use crate::support::run;
 

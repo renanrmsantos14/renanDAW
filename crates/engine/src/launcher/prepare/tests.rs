@@ -242,7 +242,8 @@ fn a_worker_thread_builds_the_voices_and_launches_sound_as_offline() {
     renderer.process(&mut [0.0; 2 * 256]);
     assert_eq!(prepared(&renderer), [true, true]);
     let out = left(&play(&mut renderer, &LAUNCHES, SECONDS));
-    let offline = left(&render_launches(&p, &pool, SR, &LAUNCHES, SECONDS, renandaw_device_registry::factory()).unwrap());
+    let offline =
+        left(&render_launches(&p, &pool, SR, &LAUNCHES, SECONDS, renandaw_device_registry::factory()).unwrap());
     assert_eq!(max_diff(&out, &offline), 0.0, "the same launches, sample for sample");
 }
 

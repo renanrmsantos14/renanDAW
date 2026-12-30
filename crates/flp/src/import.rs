@@ -14,14 +14,14 @@ use crate::{
     Event, FileKind, Flp, FlpError,
     records::{data, dword, error, note, number, placements, word},
 };
+use renandaw_model::{
+    ArrangementLane, AudioRegion, Channel, ChannelId, ChannelRole, Clip, ClipContent, ContentId, ContentKinds,
+    ContentLane, Device, DeviceKind, DeviceParam, Extension, Extensions, LaneData, Note, Project, Send, Track, TrackId,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io::Read,
     path::{Path, PathBuf},
-};
-use renandaw_model::{
-    ArrangementLane, AudioRegion, Channel, ChannelId, ChannelRole, Clip, ClipContent, ContentId, ContentKinds,
-    ContentLane, Device, DeviceKind, DeviceParam, Extension, Extensions, LaneData, Note, Project, Send, Track, TrackId,
 };
 
 const MAX_IMPORT_BYTES: u64 = 64 * 1024 * 1024;

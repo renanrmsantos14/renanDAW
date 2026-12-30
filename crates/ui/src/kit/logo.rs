@@ -40,7 +40,8 @@ pub fn paint(ui: &Ui, painter: &Painter, rect: Rect, font: FontId, opacity: f32)
         }
         None => widgets::text_in(painter, rect, Align2::CENTER_CENTER, "renanDAW", font, ink.gamma_multiply(opacity)),
     }
-    let response = ui.interact(rect, Id::unique(("renandaw-logo", rect.min.x as i32, rect.min.y as i32)), Sense::hover());
+    let response =
+        ui.interact(rect, Id::unique(("renandaw-logo", rect.min.x as i32, rect.min.y as i32)), Sense::hover());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, "renanDAW"));
 }
 
@@ -60,7 +61,7 @@ mod tests {
         assert_eq!(image.resolution(), [400, 117]);
         let drawn: Vec<Color32> = image.pixels().iter().copied().filter(|p| p.a() == 255).collect();
         assert!(drawn.contains(&Color32::from_rgb(10, 20, 30)), "the name");
-        assert!(drawn.contains(&Color32::from_rgb(255, 217, 125)), "the wave");
+        assert!(drawn.contains(&Color32::from_rgb(242, 104, 44)), "the notes");
         assert!(render(0, 10, Color32::WHITE).is_none());
         assert!(texture(&Context::default(), renandaw_brand::MAX_SIDE + 1, 10, Color32::WHITE).is_none());
     }

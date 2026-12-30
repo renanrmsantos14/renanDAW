@@ -49,5 +49,5 @@ pub mod kit;
 pub mod session;
 pub mod settings;
 
-pub use app::{App, NewProject, OpenAs, View};
+pub use app::{AgentAction, App, NewProject, OpenAs, View};
 pub use interaction::status::Status;

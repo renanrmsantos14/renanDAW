@@ -8,8 +8,8 @@
 use std::collections::{HashMap, HashSet};
 
 use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
-use serde_json::{Value, json};
 use renandaw_engine::model::{ClipId, FadeCurve, FadeShape, Project, Rgb, TrackId};
+use serde_json::{Value, json};
 
 use crate::arrangement::automation_lanes::{self as automation, LanesState};
 use crate::arrangement::timeline::{ClipBox, Folds, Lane, Timeline, inside_lanes};

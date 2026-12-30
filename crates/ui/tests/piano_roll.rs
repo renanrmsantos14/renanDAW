@@ -10,13 +10,13 @@
 use egui::{Key, Modifiers, Pos2, Rect, Vec2, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
-use serde_json::json;
 use renandaw_engine::model::{LaneData, Note};
 use renandaw_session::Session;
 use renandaw_ui::demo::demo_project;
 use renandaw_ui::interaction::key_name::key_name;
 use renandaw_ui::kit::widgets::Action;
 use renandaw_ui::{App, kit::theme};
+use serde_json::json;
 
 const SIZE: (f32, f32) = (1280.0, 800.0);
 /// The demo clip the tests edit: on Drums, at bar 17 (beat 64).

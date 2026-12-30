@@ -18,7 +18,6 @@ use std::fmt;
 use std::io::Read;
 use std::path::Path;
 
-use roxmltree::Node;
 use renandaw_model::{
     Arrangement, ArrangementLane, AudioRegion, Branch, Channel, ChannelId, ChannelRole, Clip, ClipAudio, ClipContent,
     ClipId, ContentId, ContentKinds, ContentLane, Device, DeviceGroup, DeviceKind, DeviceParam, Extension, Extensions,
@@ -28,6 +27,7 @@ use renandaw_model::{
     TimeSignatureChange, Track, TrackId, Transport, ValidationError, WarpMarker, WarpSettings, max_clip_gain,
     valid_bpm,
 };
+use roxmltree::Node;
 
 /// Upper bound for the decompressed XML, so a malicious file cannot exhaust memory.
 const MAX_XML_BYTES: u64 = 512 * 1024 * 1024;

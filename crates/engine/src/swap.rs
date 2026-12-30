@@ -24,8 +24,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use rtrb::{Consumer, Producer, RingBuffer};
 use renandaw_model::{DeviceId, Project, TrackId};
+use rtrb::{Consumer, Producer, RingBuffer};
 
 use crate::ahead::StretchThread;
 use crate::audio::AudioPool;
@@ -1482,8 +1482,8 @@ mod after_loop_tests {
 mod receive_plugins_tests {
     use super::*;
     use crate::{AudioPool, RenderInputs, RenderOptions, chain_tests, plugin_devices};
-    use std::time::Duration;
     use renandaw_model::DeviceKind;
+    use std::time::Duration;
 
     struct Marker;
 

@@ -1,9 +1,9 @@
 // Copyright (C) 2026 The Suhina contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use serde_json::{Value, json};
 use renandaw_model::*;
 use renandaw_session::{CommandKind, ControlSurfaceWindow, Projects, Session, ViewState, commands};
+use serde_json::{Value, json};
 
 use crate::support::run;
 use renandaw_test_support::ProjectBuilder;

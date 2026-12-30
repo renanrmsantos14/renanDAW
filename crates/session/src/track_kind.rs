@@ -5,8 +5,8 @@
 //! clip becomes an audio track when audio lands on it, and an empty audio track a MIDI track for
 //! notes. A track that holds any clip, on its lane, its take lanes or its slots, keeps its kind.
 
-use serde_json::{Value, json};
 use renandaw_model::{ContentId, LaneData, Project, TrackId};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::commands::track_id;

@@ -12,10 +12,10 @@
 //! edit, and a note changed or moved in place keeps its id; a note an edit makes (add, paste,
 //! duplicate, a split's second half) has a new one, which the result gives.
 
-use serde_json::{Map, Value, json};
 use renandaw_engine::{MAX_START_BEAT, Quantization};
 use renandaw_model::ExpressionKind;
 use renandaw_model::{Clip, ClipContent, ContentId, ContentLane, LaneData, Note, NoteId, Notes, Project, TrackId};
+use serde_json::{Map, Value, json};
 
 use crate::commands::{Args, named_clip, opt_scene_at, parse_quantization, track_id};
 use crate::named::{Miss, Named};
@@ -285,8 +285,22 @@ pub(crate) fn check_midi(p: &Project, content: ContentId) -> Result<(), CommandE
 /// The notes of an empty MIDI clip.
 static NO_NOTES: Notes = Notes::new();
 
+/// Fails when `params` names a placed pattern of several channels and not which one: the notes of
+/// another channel would be read or changed without a word.
+fn names_channel(p: &Project, params: &Value) -> Result<(), CommandError> {
+    let args = Args::new(params);
+    let Some(clip) = args.value("clip").filter(|_| !args.has("track")) else { return Ok(()) };
+    let channels = crate::commands::pattern::free_clip_tracks(p, crate::commands::clip_param(p, clip)?);
+    if channels.len() < 2 {
+        return Ok(());
+    }
+    let ids: Vec<String> = channels.iter().map(|t| t.0.to_string()).collect();
+    Err(format!("the clip is a pattern of several channels; give track too, one of: {}", ids.join(", ")).into())
+}
+
 /// The notes of the clip `params` names (none for an empty MIDI clip).
 pub(crate) fn notes_of<'a>(p: &'a Project, params: &Value) -> Result<&'a Notes, CommandError> {
+    names_channel(p, params)?;
     let (_, content, track) = locate(p, params)?;
     check_midi(p, content)?;
     let content = p.content(content).ok_or("the clip's content is missing")?;
@@ -303,6 +317,7 @@ pub(crate) fn notes_of<'a>(p: &'a Project, params: &Value) -> Result<&'a Notes, 
 
 /// The notes of the clip `params` names, to change; an empty MIDI clip gets a note lane.
 pub(crate) fn notes_mut<'a>(p: &'a mut Project, params: &Value) -> Result<&'a mut Notes, CommandError> {
+    names_channel(p, params)?;
     let (_, id, track) = locate(p, params)?;
     check_midi(p, id)?;
     let content = p.contents.iter_mut().find(|c| c.id == id).ok_or("the clip's content is missing")?;

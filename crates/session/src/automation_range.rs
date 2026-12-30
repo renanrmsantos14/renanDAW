@@ -6,10 +6,10 @@
 //! cleared, or filled with a shape. An edit replaces the points inside the range and keeps the
 //! envelope outside it: points at the range's edges hold the values it had there.
 
-use serde_json::{Value, json};
 use renandaw_engine::MAX_START_BEAT;
 use renandaw_model::automation::{Curve, MAX_POINTS, Taper, value_at};
 use renandaw_model::{AutomationPoint, Entry, IdList, PointId};
+use serde_json::{Value, json};
 
 use renandaw_model::TrackId;
 

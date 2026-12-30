@@ -7,12 +7,12 @@
 //! `docs/spec/instrument-sustained-models.md`.
 
 use crate::RATE;
-use rustfft::{FftPlanner, num_complex::Complex64};
-use std::f64::consts::{PI, TAU};
 use renandaw_dsp::modal::{
     model::MAX_MODEL_MODES,
     sustain::{NOISE_BANDS, Sustain, noise_center_hz},
 };
+use rustfft::{FftPlanner, num_complex::Complex64};
+use std::f64::consts::{PI, TAU};
 
 const TRACK_FRAME: usize = 1024;
 const TRACK_HOP: usize = 256;

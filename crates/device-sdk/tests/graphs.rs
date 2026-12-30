@@ -774,8 +774,8 @@ fn parameter_controls_share_discrete_semantics() {
 
 #[test]
 fn sampler_source_composes_and_preserves_timestamped_polyphony() {
-    use std::sync::Arc;
     use renandaw_device_api::{Device, NoteEvent};
+    use std::sync::Arc;
     let mut g = DeviceGraph::new("org.test.sampler", "Sampler graph", DeviceRole::Instrument);
     g.nodes = vec![
         N::new("source", K::Sampler),

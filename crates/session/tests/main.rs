@@ -55,6 +55,7 @@ mod note_ids;
 mod note_quantize;
 mod note_tools;
 mod notes;
+mod pattern_notes;
 mod plugins;
 mod project_paths;
 mod projects;

@@ -18,8 +18,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-use serde_json::{Value, json};
 use renandaw_engine::{LiveEvent, LiveSender, LiveSource};
+use serde_json::{Value, json};
 
 use crate::commands::Args;
 use crate::commands::{CommandKind, CommandSpec, ParamType, optional, param};
@@ -949,7 +949,7 @@ static MIDI_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Audio, crate::commands::Effect::Change),
         run: set_mpe,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "midi.inputs",
@@ -968,7 +968,7 @@ static MIDI_COMMANDS: &[CommandSpec<Projects>] = &[
         ],
         kind: CommandKind::on(crate::commands::Target::Audio, crate::commands::Effect::Change),
         run: set_input,
-        policy: Policy { agents: Agents::NotWhenAttached(Agents::SETTINGS), ..Policy::DEFAULT },
+        policy: Policy { agents: Agents::AsksWhenAttached, ..Policy::DEFAULT },
     },
     CommandSpec {
         id: "midi.play",

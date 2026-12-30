@@ -3,11 +3,11 @@
 
 //! The real preset codec preserves a canonical profile and rejects ambiguous resources.
 #![allow(clippy::unwrap_used)] // deterministic fixture constructors
-use serde_json::{Value, json};
 use renandaw_device_registry::{
     InstrumentPreset, ModalProfile, PresetModel, PresetSample, PresetSourceScope, preset, write_instrument_preset,
 };
 use renandaw_dsp::modal::profile::ProfileMode;
+use serde_json::{Value, json};
 
 fn state() -> InstrumentPreset {
     InstrumentPreset {
