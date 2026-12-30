@@ -16,14 +16,14 @@ last_verified: 2026-12-30
 
 | ID | Cenário (ação → resultado) | Estado | Prova |
 |---|---|---|---|
-| C1 | Exportar o projeto real com a versão nova → o Subtractive gasta pelo menos 30% menos CPU | em andamento | medidor isolado: −33% nos 11 canais |
-| C2 | Exportar o mesmo projeto nas duas versões → arquivos idênticos | em andamento | medidor isolado: idêntico nos 11 canais e em 600 sons sorteados |
+| C1 | Exportar o projeto real com a versão nova → o Subtractive gasta pelo menos 30% menos CPU | passou | projeto real, pacotes do CI do #4 e do #9: −42% no Subtractive e −35% no projeto inteiro |
+| C2 | Exportar o mesmo projeto nas duas versões → arquivos idênticos | passou | projeto real exportado pelos pacotes do #4 e do #9: arquivos idênticos |
 | C3 | Ligar ou desligar uma modulação com a nota soando → o som não muda pelo que deixou de ser calculado | passou (local) | teste `skipping_unheard_modulation_never_changes_the_sound` |
 | C4 | Tocar notas agudas num Subtractive novo → menos frequências falsas (aliasing), medidas em dB | pendente | — |
 | C5 | Abrir um projeto salvo antes da mudança → o som é o mesmo de antes | pendente | — |
 | C6 | Reforçar 16 kHz num EQ novo → a curva medida segue a desenhada até perto do limite | pendente | — |
 | C7 | Limitar um áudio num Limiter novo → o true peak medido não passa do teto | pendente | — |
-| C8 | Usar o Reverb → menos CPU, com áudio de antes e depois | pendente | — |
+| C8 | Usar o Reverb → menos CPU, com áudio de antes e depois | em andamento | medidor isolado: −38%, som idêntico em 10 ajustes e em 400 configurações sorteadas |
 
 ## Dados e schema
 Os itens 2, 3 e 4 precisam gravar no projeto qual modo o plugin usa; ausência do campo quer dizer som antigo.

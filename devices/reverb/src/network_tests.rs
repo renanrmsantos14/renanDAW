@@ -529,3 +529,11 @@ fn every_direct_reflection_of_low_has_a_group() {
     let direct = crate::TAPS_LOW.len();
     assert_eq!(direct, TAP_GROUPS.len());
 }
+
+#[test]
+fn weighing_columns_is_the_sum_of_each_row() {
+    let rows = [[1.0, 2.0, 3.0], [-4.0, 0.5, 6.0], [7.0, -8.0, 0.25]];
+    let amounts = [0.3, -1.7, 2.9];
+    let want = rows.map(|row| row.iter().zip(amounts).map(|(w, a)| w * a).sum::<f64>());
+    assert_eq!(weigh(&transposed(&rows), &amounts), want);
+}

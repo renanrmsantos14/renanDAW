@@ -151,6 +151,9 @@ impl DelayLine {
             Some(&[y2, y1, y0, before]) => [y2, y1, y0, before],
             _ => [self.at(whole + 2), self.at(whole + 1), self.at(whole), self.at(whole - 1)],
         };
+        if t == 0.0 {
+            return y0;
+        }
         let c1 = 0.5 * (y1 - before);
         let c2 = before - 2.5 * y0 + 2.0 * y1 - 0.5 * y2;
         let c3 = 0.5 * (y2 - before) + 1.5 * (y0 - y1);

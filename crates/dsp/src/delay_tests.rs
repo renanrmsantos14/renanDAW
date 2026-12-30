@@ -162,3 +162,14 @@ fn a_lossy_allpass_loses_its_loss_on_every_pass() {
     }
     assert!(allpass.process_lossy(1.0, 10.0, gain, f32::NAN).is_finite());
 }
+
+#[test]
+fn hermite_on_a_whole_frame_is_the_sample_itself() {
+    let mut line = DelayLine::new(64);
+    for n in 0..100 {
+        line.push((n as f32 * 0.7).sin());
+    }
+    for delay in 2..60 {
+        assert_eq!(line.read_hermite(f64::from(delay)), line.read(delay as usize), "delay {delay}");
+    }
+}

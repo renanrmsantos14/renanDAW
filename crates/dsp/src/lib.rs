@@ -59,7 +59,7 @@ pub mod trim_delay;
 
 pub use analyser::Analyser;
 pub use band_dynamics::BandDynamics;
-pub use biquad::{Biquad, Coefficients};
+pub use biquad::{Biquad, BiquadBank, Coefficients};
 pub use convolver::{Convolver, Ir, MAX_FRAMES as IR_MAX_FRAMES, PARTITION};
 pub use crossover::{LinkwitzRiley, Slope};
 pub use dc::DcBlocker;

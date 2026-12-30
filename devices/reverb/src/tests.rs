@@ -706,3 +706,12 @@ fn freeze_with_cut_from_the_start_is_silent() {
     let peak = signal.iter().fold(0.0f32, |a, v| a.max(v.abs()));
     assert!(peak < 1e-6, "peak {peak}");
 }
+
+#[test]
+fn spins_sine_is_the_standard_librarys() {
+    for n in 0..17_500 {
+        let cycles = f64::from(n) * 1e-4;
+        let (ours, want) = (sine(cycles), (std::f64::consts::TAU * cycles).sin());
+        assert!((ours - want).abs() < 2e-15, "{cycles} cycles: {ours} against {want}");
+    }
+}

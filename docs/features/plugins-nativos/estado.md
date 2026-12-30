@@ -13,12 +13,12 @@ last_verified: 2026-12-30
 - Fora do escopo: sintetizador wavetable, biblioteca de sons e visual dos plugins
 - Nível: 2 (vários plugins e várias sessões)
 - Etapa: 5 de 7 Construir
-- Próximo passo: provar o item 1 no projeto real com o pacote do CI · sozinho
-- Branch e PR: `perf/subtractive-mais-leve` · ainda não
+- Próximo passo: medir o item 5 no pacote do CI e gerar o áudio de antes e depois · sozinho
+- Branch e PR: item 1 em [#9](https://github.com/renanrmsantos14/renanDAW/pull/9) (mergeado); item 5 em `perf/reverb-mais-leve`
 - Protótipo: sem protótipo
 - Go: 30/12/2026 10:07 por Renan (card "Os 5 itens, nessa ordem")
 - PROD: ainda não
-- Atualizado: 30/12/2026 10:45
+- Atualizado: 30/12/2026 12:08
 
 ## Decisões
 | Data | Decisão | Por quê | Quem decidiu |
@@ -26,20 +26,20 @@ last_verified: 2026-12-30
 | 30/12/2026 | Cinco itens, um PR por item, nesta ordem: Subtractive, agudos, EQ, Limiter, Reverb | O Subtractive é 88% do custo do áudio no projeto medido | Renan |
 | 30/12/2026 | Projetos antigos mantêm o som atual; o modo novo vale para plugins novos | Abrir um projeto pronto não pode mudar a mixagem | Renan |
 | 30/12/2026 | O item 1 não muda nenhum bit do som | Permite provar o ganho comparando os arquivos exportados | Renan Code |
+| 30/12/2026 | O Reverb passa na frente dos itens 2 a 4 | É o plugin mais caro (cerca do dobro do Subtractive) e o Renan pediu para otimizar os que mais consomem | Renan |
 | 30/12/2026 | Só documentação pública, medição e escuta como referência | Regra clean-room do projeto | Renan Code |
 
 ## Tarefas e provas
 | # | Tarefa | Depende de | Cenários (IDs da spec) | Modelo | Feita |
 |---|---|---|---|---|---|
-| 1 | Subtractive mais leve, som idêntico | — | C1, C2, C3 | Opus | código e testes prontos; falta a prova no projeto real |
+| 1 | Subtractive mais leve, som idêntico | — | C1, C2, C3 | Opus | sim: −42% no projeto real, arquivo idêntico |
 | 2 | Agudos mais limpos no Subtractive | 1 | C4, C5 | Opus | não |
 | 3 | Curva do EQ fiel perto do limite dos agudos | — | C5, C6 | Opus | não |
 | 4 | Limiter com teto em true peak | — | C5, C7 | Opus | não |
-| 5 | Reverb mais leve | — | C8 | Opus | não |
+| 5 | Reverb mais leve | — | C8 | Opus | código e testes prontos, som idêntico no medidor isolado; falta medir no pacote do CI |
 
 ## Pendências e fora de escopo
 - `renandaw-cli render` estoura a pilha no Windows: PR próprio.
-- CPU da tela com a versão nova: medir quando o projeto aberto estiver salvo.
 
 ## Retro
 -
