@@ -6,7 +6,7 @@
 
 use super::*;
 use renandaw_model::{ContentId, ContentLane, Note, Notes};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Beats of one step: a sixteenth.
 const STEP: f64 = 0.25;
@@ -186,7 +186,8 @@ fn free_clip(p: &Project, id: ClipId) -> Option<(usize, usize)> {
 
 fn placed(p: &Project, params: &Value) -> Result<(usize, usize), CommandError> {
     let id = Args::new(params).index("clip", "from pattern.list")?;
-    free_clip(p, ClipId(id as u32)).ok_or_else(|| format!("no placed pattern has clip id {id}").into())
+    let clip = u32::try_from(id).ok().and_then(|id| free_clip(p, ClipId(id)));
+    clip.ok_or_else(|| format!("no placed pattern has clip id {id}").into())
 }
 
 fn move_clip(session: &mut Session, params: &Value) -> Result<Value, CommandError> {
@@ -271,14 +272,15 @@ fn set_enabled(session: &mut Session, params: &Value) -> Result<Value, CommandEr
 /// The placed patterns `clips` names, each with its free row.
 fn rows_of(p: &Project, params: &Value) -> Result<Vec<(usize, Clip)>, CommandError> {
     let ids = placed_list(p, params)?;
-    let mut found = Vec::with_capacity(ids.len());
-    for id in ids {
-        let rows = p.arrangement.lanes.iter().filter(|l| l.track.is_none()).enumerate();
-        let mut at = rows.flat_map(|(row, l)| l.clips.iter().map(move |c| (row, c)));
-        let (row, clip) = at.find(|(_, c)| c.id == id).ok_or("clips names placed patterns, from pattern.list")?;
-        found.push((row, clip.clone()));
-    }
-    Ok(found)
+    let rows = p.arrangement.lanes.iter().filter(|l| l.track.is_none()).enumerate();
+    let at: HashMap<ClipId, (usize, &Clip)> =
+        rows.flat_map(|(row, l)| l.clips.iter().map(move |c| (c.id, (row, c)))).collect();
+    ids.iter()
+        .map(|id| {
+            let (row, clip) = at.get(id).ok_or("clips names placed patterns, from pattern.list")?;
+            Ok((*row, (*clip).clone()))
+        })
+        .collect()
 }
 
 /// The clips of free row `row`, empty while the row is not used yet.

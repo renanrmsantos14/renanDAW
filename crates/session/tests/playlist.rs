@@ -236,3 +236,33 @@ fn what_a_muted_slipped_or_sliced_place_shows_is_what_is_heard() {
     run(&mut s, "pattern.setEnabled", json!({ "clips": [{ "clip": a }], "enabled": false })).unwrap();
     assert_eq!(peaks(&mut s), (0.0, 0.0));
 }
+
+#[test]
+fn hostile_numbers_change_nothing() {
+    let (mut s, a, _) = two_places();
+    let pattern = run(&mut s, "pattern.list", json!({})).unwrap()[0]["pattern"].as_u64().unwrap();
+    let one = json!([{ "clip": a }]);
+    let before = s.project().clone();
+    let bad = [
+        ("pattern.placeMany", json!({ "pattern": pattern, "row": 2, "starts": vec![8.0; 1025] })),
+        ("pattern.placeMany", json!({ "pattern": pattern, "row": 2, "starts": [-1.0] })),
+        ("pattern.placeMany", json!({ "pattern": pattern, "row": 2, "starts": [1e300] })),
+        ("pattern.placeMany", json!({ "pattern": pattern, "row": 2, "starts": ["8"] })),
+        ("pattern.placeMany", json!({ "pattern": pattern, "row": 64, "starts": [0.0] })),
+        ("pattern.placeMany", json!({ "pattern": pattern, "row": u64::MAX, "starts": [0.0] })),
+        ("pattern.moveMany", json!({ "clips": one, "beats": 1e300, "rows": 0 })),
+        ("pattern.moveMany", json!({ "clips": one, "beats": 0.0, "rows": i64::MAX })),
+        ("pattern.moveMany", json!({ "clips": one, "beats": 0.0, "rows": i64::MIN })),
+        ("pattern.moveMany", json!({ "clips": one, "beats": 0.0, "rows": 64 })),
+        ("pattern.moveMany", json!({ "clips": [{ "clip": 999 }], "beats": 0.0, "rows": 0 })),
+        ("pattern.remove", json!({ "clips": [{ "clip": a }, { "clip": 999 }] })),
+        ("pattern.slip", json!({ "clip": a, "offset": -0.5 })),
+        ("pattern.slip", json!({ "clip": a, "offset": 1e300 })),
+        ("pattern.slip", json!({ "clip": u64::MAX, "offset": 0.0 })),
+        ("pattern.slip", json!({ "clip": a + (1 << 32), "offset": 0.0 })),
+    ];
+    for (command, params) in bad {
+        assert!(run(&mut s, command, params.clone()).is_err(), "{command} {params}");
+    }
+    assert_eq!(*s.project(), before);
+}
