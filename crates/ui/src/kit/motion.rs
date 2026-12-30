@@ -4,6 +4,8 @@
 //! Animations, and the switch that turns them off. Every animated value in the views goes
 //! through here, so with animations off each one jumps straight to where it is going.
 
+use std::time::{Duration, Instant};
+
 use egui::{Color32, Context, Id};
 
 /// How long the short transitions take, in seconds.
@@ -30,6 +32,30 @@ pub fn enabled(ctx: &Context) -> bool {
     ctx.data(|d| d.get_temp(key())).unwrap_or(true)
 }
 
+/// From the start of one frame to the next while something moves by itself: about 60 a second.
+const FRAME: Duration = Duration::from_millis(16);
+
+fn frame_key() -> Id {
+    Id::unique("renandaw-frame-started")
+}
+
+/// Notes that a frame starts now, for [`next_frame`] to count from.
+pub fn frame_started(ctx: &Context) {
+    ctx.data_mut(|d| d.insert_temp(frame_key(), Instant::now()));
+}
+
+/// Asks for the next frame of what moves by itself (meters, the playhead, a queued clip).
+/// `request_repaint` instead draws at the screen's rate, which takes a whole core at 120 Hz.
+pub fn next_frame(ctx: &Context) {
+    let spent = ctx.data(|d| d.get_temp::<Instant>(frame_key())).map_or(Duration::ZERO, |at| at.elapsed());
+    ctx.request_repaint_after(until_next(spent));
+}
+
+/// What is left of a frame's time after `spent`; never zero, which egui takes as two frames at once.
+fn until_next(spent: Duration) -> Duration {
+    FRAME.saturating_sub(spent).max(Duration::from_millis(1))
+}
+
 /// 0 … 1, moving toward 1 while `on` and toward 0 otherwise.
 pub fn toward(ctx: &Context, id: Id, on: bool, seconds: f32) -> f32 {
     if enabled(ctx) { ctx.animate_bool_with_time(id, on, seconds) } else { f32::from(u8::from(on)) }
@@ -50,7 +76,7 @@ pub fn pulse(ctx: &Context) -> f32 {
     if !enabled(ctx) {
         return 1.0;
     }
-    ctx.request_repaint();
+    next_frame(ctx);
     let time = ctx.input(|i| i.time);
     (0.5 + 0.5 * (time * std::f64::consts::TAU / PULSE_PERIOD).cos()) as f32
 }
@@ -67,6 +93,13 @@ pub fn mix(from: Color32, to: Color32, t: f32) -> Color32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_next_frame_counts_from_the_start_of_this_one_and_never_asks_for_it_at_once() {
+        assert_eq!(until_next(Duration::ZERO), FRAME);
+        assert_eq!(until_next(Duration::from_millis(6)), Duration::from_millis(10));
+        assert_eq!(until_next(Duration::from_millis(40)), Duration::from_millis(1));
+    }
 
     #[test]
     fn translucent_colors_are_not_premultiplied_twice() {

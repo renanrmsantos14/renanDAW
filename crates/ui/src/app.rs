@@ -4251,6 +4251,7 @@ impl App {
             (self.settings.animations || self.effects_when_still) && self.settings.theme != "high-contrast",
         );
         self.frame_trace.start();
+        crate::kit::motion::frame_started(ui.ctx());
         self.frame_trace.causes(ui.ctx());
         crate::kit::widgets::release_value_drag(ui.ctx());
         // Closing: the dialog alone, so nothing of the window without its projects shows behind.
@@ -4866,16 +4867,16 @@ impl App {
             };
             let meters =
                 crate::kit::meter::Meters::read(self.session().and_then(|s| s.player()).map(|p| p.meter_monitor()));
-            // Meters fall for a moment after the sound stops: drawn again at once while they
-            // move, and looked at again soon after they last moved, as the engine renders in
-            // blocks that can be longer than a frame. An engine that stopped rendering leaves
+            // Meters fall for a moment after the sound stops: drawn again a frame later while they
+            // move and for a moment after they last moved, as the engine renders in blocks that
+            // can be longer than a frame. An engine that stopped rendering leaves
             // the window at rest.
             let now = ui.input(|i| i.time);
             if !meters.shows_same(&self.view.meters) {
                 self.meters_moved_at = now;
-                ui.ctx().request_repaint();
+                crate::kit::motion::next_frame(ui.ctx());
             } else if meters.moving() && now - self.meters_moved_at < METERS_SETTLE_SECONDS {
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(50));
+                crate::kit::motion::next_frame(ui.ctx());
             }
             self.view.meters = meters.clone();
             self.arrangement.meters = meters;
@@ -5390,7 +5391,7 @@ impl App {
         if grid.is_some_and(|g| {
             g.running || g.columns.iter().any(|c| c.stop_queued || c.slots.iter().any(|s| s.state == SlotState::Queued))
         }) {
-            ui.ctx().request_repaint();
+            crate::kit::motion::next_frame(ui.ctx());
         }
         if std::mem::take(&mut self.detail_redraw) {
             ui.ctx().request_repaint();
