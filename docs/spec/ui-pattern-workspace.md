@@ -30,6 +30,7 @@ places, moves, copies and removes patterns; the Channel Rack window shows the st
 - A key opens a window, brings it forward if another covers it, and closes it if it is in front:
   F5 Playlist, F6 Channel Rack, F7 Piano Roll, F9 Mixer. The control bar has a button for each,
   lit while its window is open.
+- The app starts in the workspace until the Launcher or the Arrangement was the last one shown.
 - A new project opens with the Playlist filling the workspace. Position, size and which windows
   are open are kept between sessions; Ctrl+Shift+H puts them back.
 - A window never leaves the workspace: a smaller main window moves and shrinks it.

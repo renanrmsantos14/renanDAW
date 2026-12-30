@@ -1412,13 +1412,22 @@ fn load_settings() -> (Settings, Vec<String>) {
     };
     let (mut settings, warnings) =
         text.as_deref().map_or_else(|| (Settings::default(), Vec::new()), Settings::from_text);
+    first_choices(&mut settings, text.as_deref().unwrap_or_default());
+    (settings, warnings)
+}
+
+/// What the app starts with where the settings file `text` does not say.
+fn first_choices(settings: &mut Settings, text: &str) {
+    let says = |key: &str| text.lines().any(|line| line.split_once('=').is_some_and(|(said, _)| said.trim() == key));
+    // The pattern workspace is the first thing shown, until another view is chosen.
+    if !says("workspace") {
+        settings.view.workspace.shown = true;
+    }
     // On macOS the bar at the top of the screen has the window's menus: the window's own bar is
     // off until the settings say otherwise.
-    let said = text.as_deref().is_some_and(|text| text.lines().any(|line| line.trim_start().starts_with("menu_bar")));
-    if cfg!(target_os = "macos") && !said {
+    if cfg!(target_os = "macos") && !says("menu_bar") {
         settings.view.menu_bar = false;
     }
-    (settings, warnings)
 }
 
 fn save_settings(settings: &Settings) -> Result<(), String> {
@@ -1545,6 +1554,20 @@ mod tests {
 
     fn parse(v: &[&str]) -> Result<Option<Args>, String> {
         parse_args(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn the_app_starts_in_the_workspace_until_another_view_is_chosen() {
+        let started = |text: &str| {
+            let mut settings = Settings::from_text(text).0;
+            first_choices(&mut settings, text);
+            settings
+        };
+        assert!(started("").view.workspace.shown);
+        assert!(started("theme = night\n").view.workspace.shown);
+        let mut left = started("");
+        left.view.workspace.shown = false;
+        assert!(!started(&left.to_text()).view.workspace.shown);
     }
 
     #[test]
