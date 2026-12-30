@@ -1386,7 +1386,7 @@ sheet as renanDAW reads it: in a `theme.css` the file's own lines; in an older J
 rules renanDAW writes into a sheet, that sheet's.
 
 **The built-in themes keep their look unless a change means to change it.** The painted tests of
-`renandaw-theme-render` draw each scene in seven built-in themes, one for each way a theme is made (renanDAW Studio, its light variant, Nord, renanDAW Glass, renanDAW Blocks, renanDAW Meadow and renanDAW Sheet) without a GPU, and list
+`renandaw-theme-render` draw each scene in eight built-in themes, one for each way a theme is made (renanDAW Studio, its light variant, Nord, renanDAW Glass, renanDAW Blocks, renanDAW Meadow, renanDAW Sheet and renanDAW Graphite) without a GPU, and list
 what the last frame paints: each shape's place and size to a quarter point, its colors, its text
 and its texture by name. Each listing's digest is held in `apps/theme-render/tests/painted/`,
 one file per theme or variant, shared by every system: the scenes
