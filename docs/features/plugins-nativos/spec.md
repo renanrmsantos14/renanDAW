@@ -29,7 +29,8 @@ last_verified: 2026-12-30
 Os itens 2, 3 e 4 precisam gravar no projeto qual modo o plugin usa; ausência do campo quer dizer som antigo.
 
 ## Quem depende do que muda
-- `renandaw-dsp`: `wrap_into`, `Adsr` e `SynthFilter` são usados por outros instrumentos; os testes deles valem como prova de que nada mudou.
+- `renandaw-dsp`: só o Subtractive toca com `Adsr`, `SynthFilter` e `Oscillator`; nenhum outro instrumento serve de prova. A prova é dos testes do próprio `renandaw-dsp` e do Subtractive.
+- Painel do Subtractive (`crates/ui`, `device_canvas`): desenha as formas de onda e o envelope cíclico com `oscillator::sample` e `cycling`, que agora usam `wrap_into`.
 - Predefinições do Subtractive: mantêm o som atual (C5).
 
 ## Irreversível

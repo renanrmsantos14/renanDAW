@@ -1669,6 +1669,29 @@ fn skipping_unheard_modulation_never_changes_the_sound() {
     }
 }
 
+/// The release starts from the level of the sample before it, which nothing heard until then.
+#[test]
+fn a_release_begun_while_env2_is_unheard_starts_from_its_exact_level() {
+    let renders = [1, 7, 160].map(|block| {
+        let mut device = Subtractive::new();
+        for (id, value) in [("filter_freq", 300.0), ("env2_decay", 0.05), ("env2_release", 0.5)] {
+            set(&mut device, id, value);
+        }
+        device.event(NoteEvent::On { key: 60, velocity: 0.8 });
+        // Past the 10 ms attack and still in the decay when the key goes up.
+        render_in_blocks(&mut device, 1_000, block);
+        device.event(NoteEvent::Off { key: 60, velocity: 0.0 });
+        render_in_blocks(&mut device, 160, block);
+        for (id, value) in [("mod1_src", 2.0), ("mod1_dst", 6.0), ("mod1_amount", 0.6)] {
+            set(&mut device, id, value);
+        }
+        render_in_blocks(&mut device, 800, block)
+    });
+    assert!(renders[0].iter().any(|v| v.abs() > 1e-3), "the release is silent");
+    assert!(renders[1] == renders[0], "blocks of 7 differ from single samples");
+    assert!(renders[2] == renders[0], "blocks of 160 differ from single samples");
+}
+
 /// Env 2 stands for every source: they share one check, and here the pitch always hears the LFOs.
 #[test]
 fn every_modulation_source_choice_is_heard_between_block_ends() {
