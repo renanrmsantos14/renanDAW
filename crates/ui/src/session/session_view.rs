@@ -1251,6 +1251,17 @@ fn select_header(state: &mut SessionViewState, order: &[TrackId], track: TrackId
 
 /// The track's right-click menu on `response`: its header, its strip, a return's column.
 fn track_menu_on(response: &Response, column: &Column, bands: &Bands, actions: &mut Vec<Action>) {
+    track_menu_with(response, column, bands, actions, |_, _| {});
+}
+
+/// [`track_menu_on`] with `over`'s entries above the track's own.
+fn track_menu_with(
+    response: &Response,
+    column: &Column,
+    bands: &Bands,
+    actions: &mut Vec<Action>,
+    over: impl FnOnce(&mut Ui, &mut Vec<Action>),
+) {
     // Open until a click outside: its items close it themselves, and a color dragged in its
     // picker does not (#712).
     egui::Popup::context_menu(response).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
@@ -1279,6 +1290,7 @@ fn track_menu_on(response: &Response, column: &Column, bands: &Bands, actions: &
             frozen: (column.kind == ColumnKind::Track).then_some(column.frozen.is_some()),
             freeze_with: &[],
         };
+        over(ui, actions);
         menus::track_menu(ui, &menu, actions);
     });
 }

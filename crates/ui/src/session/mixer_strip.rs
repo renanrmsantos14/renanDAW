@@ -1270,7 +1270,7 @@ fn paint_fader(
     drop(scale_style);
     let level = at(widgets::volume_position(db));
     let cap = Rect::from_center_size(Pos2::new(x, level), cap_size);
-    crate::kit::mixer_controls::fader_cap(painter, cap, hover, response);
+    crate::kit::mixer_controls::mixer_cap(painter, cap, hover, response);
 }
 
 fn paint_horizontal_fader(

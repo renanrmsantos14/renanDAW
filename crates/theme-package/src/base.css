@@ -241,9 +241,10 @@ control-surface[kind="6"] { color: var(--control-surface-6); }
 session track-header[kind="main"] { background-color: var(--control-background); color: var(--text-primary); border-color: var(--accent); }
 label[kind="scene-number"] { color: var(--text-hint); }
 
-/* The mixer: a strip's fill, its card and the effects panel in the workspace's window, its device list and the rows in it, its fader's value and scale, the
-   rail of a horizontal fader, a send, the bar of how far the sends are scrolled, the compact
-   volume bar's lit part, and the metronome's level slider. */
+/* The mixer: a strip's fill, its card and the effects panel in the workspace's window, its device
+   list and the rows in it, its fader's value and scale, the rail of a horizontal fader, a send, the
+   bar of how far the sends are scrolled, the compact volume bar's lit part, and the metronome's
+   level slider. */
 mixer { background-color: var(--panel-background); }
 mixer[kind="card"] { background-color: var(--track-headerBackground); border-color: var(--border); }
 mixer[kind="card"][selected] { background-color: var(--track-headerSelectedBackground); border-color: var(--text-hint); }

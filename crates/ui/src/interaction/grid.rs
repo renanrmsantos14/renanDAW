@@ -133,8 +133,8 @@ pub struct StripDevice {
     pub plugin: bool,
     /// For a device group: how many devices it holds, at every depth.
     pub group: Option<usize>,
-    /// The device's dry/wet, where it has one.
-    pub mix: Option<f64>,
+    /// The device's dry/wet and its default, where it has one.
+    pub mix: Option<(f64, f64)>,
 }
 
 /// A track's send to one return track, as the mixer strip shows it.
@@ -187,14 +187,14 @@ fn strip_devices(devices: &[renandaw_engine::model::Device]) -> Vec<StripDevice>
         .collect()
 }
 
-/// A built-in device's dry/wet as it is set, 0 to 1; `None` for a device without that parameter,
-/// plug-ins among them.
-fn mix(device: &renandaw_engine::model::Device) -> Option<f64> {
+/// A built-in device's dry/wet as it is set, 0 to 1; with its default; `None` for a device without that
+/// parameter, plug-ins among them.
+fn mix(device: &renandaw_engine::model::Device) -> Option<(f64, f64)> {
     let renandaw_engine::model::DeviceKind::Builtin(id) = &device.kind else { return None };
     let info = renandaw_device_registry::info(id)?;
     let param = info.params.iter().find(|p| p.id == "mix")?;
     let set = device.params.iter().find(|p| p.id == "mix").map(|p| p.value);
-    Some(set.unwrap_or(param.default).clamp(0.0, 1.0))
+    Some((set.unwrap_or(param.default).clamp(0.0, 1.0), param.default))
 }
 
 impl Column {

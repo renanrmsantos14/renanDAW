@@ -86,12 +86,16 @@ impl App {
     }
 }
 
+/// The device being carried: its track and its index.
+fn carried(ui: &Ui) -> Option<(TrackId, usize)> {
+    ui.data(|d| d.get_temp(Id::unique(drop::DEVICE_CARRYING)))
+}
+
 /// While one of `track`'s devices is carried over the rows: a line where it would go. The rows'
 /// places are noted for the drop (`device.move`).
 fn carried_line(ui: &Ui, track: TrackId, area: Rect, slots: Vec<(usize, Rect)>) {
     let clip = area.intersect(ui.clip_rect());
-    let carrying = ui.data(|d| d.get_temp::<(TrackId, usize)>(Id::unique(drop::DEVICE_CARRYING)));
-    if let Some((_, from)) = carrying.filter(|(t, _)| *t == track)
+    if let Some((_, from)) = carried(ui).filter(|(t, _)| *t == track)
         && let Some(pointer) = ui.ctx().pointer_latest_pos().filter(|p| clip.contains(*p))
         && let Some(to) = drop::device_slot_at(&slots, pointer.y, true)
         && to != from
@@ -114,7 +118,8 @@ fn carried_line(ui: &Ui, track: TrackId, area: Rect, slots: Vec<(usize, Rect)>) 
 }
 
 /// One effect: its on/off light, its name (a click opens it, a drag moves it, a right-click
-/// offers moving and removing it) and its dry/wet where it has one. Returns the row's place and
+/// offers moving and removing it), its dry/wet where it has one and a cross that removes it,
+/// drawn while the row is pointed at. Returns the row's place and
 /// whether it is to be opened. `places` are where moving it up and down puts it, as `device.move`
 /// counts.
 fn effect_row(
@@ -135,12 +140,13 @@ fn effect_row(
     };
 
     let switch = Rect::from_center_size(Pos2::new(rect.left() + ICON / 2.0, rect.center().y), Vec2::splat(ICON));
-    let mix = device.mix.map(|value| {
-        (value, Rect::from_center_size(Pos2::new(rect.right() - ICON / 2.0 - 2.0, rect.center().y), Vec2::splat(ICON)))
-    });
+    let cross = Rect::from_center_size(Pos2::new(rect.right() - ICON / 2.0, rect.center().y), Vec2::splat(ICON));
+    let mix = device
+        .mix
+        .map(|value| (value, Rect::from_center_size(cross.center() - vec2(ICON + 2.0, 0.0), Vec2::splat(ICON))));
     let name = Rect::from_min_max(
         Pos2::new(switch.right() + 4.0, rect.top()),
-        Pos2::new(mix.map_or(rect.right(), |(_, knob)| knob.left() - 4.0), rect.bottom()),
+        Pos2::new(mix.map_or(cross.left(), |(_, knob)| knob.left()) - 4.0, rect.bottom()),
     );
 
     let opened = ui.interact(name, Id::unique(("mixer-effect-name", track.0, device.at)), Sense::click_and_drag());
@@ -152,6 +158,9 @@ fn effect_row(
         .enter();
     ui.painter().rect_filled(rect, el.radius_or(6.0), el.background_or(Color32::TRANSPARENT));
     std::mem::drop(el);
+    if opened.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
+    }
     if opened.drag_started_by(egui::PointerButton::Primary) {
         drop::start_device_carry(ui.ctx(), track, device.at);
     }
@@ -178,6 +187,7 @@ fn effect_row(
     if let Some((value, knob)) = mix {
         mix_knob(ui, knob, track, device.at, value, &called, actions);
     }
+    remove_cross(ui, rect, cross, track, device.at, &called, actions);
 
     let open = opened.clicked();
     // The whole name on hover, only where the row cuts it: a tooltip would cover the row below.
@@ -210,41 +220,75 @@ fn effect_row(
     (rect, open || open_from_menu)
 }
 
+/// The cross at the end of an effect's row: `device.remove`. It is always there to be clicked or
+/// tabbed to, and drawn while the row is pointed at or it has the keys.
+fn remove_cross(ui: &Ui, row: Rect, cross: Rect, track: TrackId, at: usize, called: &str, actions: &mut Vec<Action>) {
+    let response = ui.interact(cross, Id::unique(("mixer-effect-remove", track.0, at)), Sense::click());
+    let says = format!("Remove {called}");
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &says));
+    let lit = response.hovered() || response.has_focus();
+    // Not while a device is carried: the rows under it are places to drop on.
+    if carried(ui).is_none() && (lit || ui.rect_contains_pointer(row)) {
+        let ink = if lit { accent_ink() } else { caption_ink() };
+        for half in [vec2(3.5, 3.5), vec2(3.5, -3.5)] {
+            ui.painter().line_segment([cross.center() - half, cross.center() + half], Stroke::new(1.5, ink));
+        }
+    }
+    if response.on_hover_text(says).clicked() {
+        actions.push(Action::new("device.remove", json!({ "track": track.0, "device": at })));
+    }
+}
+
 /// The dry/wet knob: a drag, the wheel or a typed number set it (`device.setParam`, one undo a
 /// drag), a double-click puts it back.
-fn mix_knob(ui: &Ui, rect: Rect, track: TrackId, at: usize, value: f64, called: &str, actions: &mut Vec<Action>) {
+fn mix_knob(
+    ui: &Ui,
+    rect: Rect,
+    track: TrackId,
+    at: usize,
+    (value, default): (f64, f64),
+    called: &str,
+    actions: &mut Vec<Action>,
+) {
     let id = Id::unique(("mixer-effect-mix", track.0, at));
     let shown = format!("{:.0}%", value * 100.0);
     let response = widgets::value_area(ui, rect, id, format!("{called} mix"), shown.clone());
     let mut preview = ui.data(|d| d.get_temp::<f64>(id));
+    // The knob works in percent, so a typed number reads as the percent it shows.
     let drag = widgets::drag_value_axis(
         ui,
         &response,
         &mut preview,
-        value,
-        0.005,
-        0.02,
-        (0.0, 1.0),
-        1.0,
+        value * 100.0,
+        0.5,
+        2.0,
+        (0.0, 100.0),
+        default * 100.0,
         widgets::DragAxis::Vertical,
     );
-    let send = |v: f64| {
-        Action::new(
-            "device.setParam",
-            json!({ "track": track.0, "device": at, "param": "mix", "value": v,
-                "gesture": commands::gesture(format_args!("param:{}:{at}:mix", track.0)) }),
-        )
+    // A drag's values are one undo step; a typed or reset value is sent as it is.
+    let send = |percent: f64, dragged: bool| {
+        let mut params = json!({ "track": track.0, "device": at, "param": "mix", "value": percent / 100.0 });
+        if dragged {
+            params["gesture"] = commands::gesture(format_args!("param:{}:{at}:mix", track.0));
+        }
+        Action::new("device.setParam", params)
     };
     let position = match drag {
         widgets::Drag::Moving(v) => {
             ui.data_mut(|d| d.insert_temp(id, v));
-            actions.push(send(v));
-            v
+            actions.push(send(v, true));
+            v / 100.0
         }
-        widgets::Drag::Done(v) | widgets::Drag::Set(v) => {
+        widgets::Drag::Done(v) => {
             ui.data_mut(|d| d.remove::<f64>(id));
-            actions.push(send(v));
-            v
+            actions.push(send(v, true));
+            v / 100.0
+        }
+        widgets::Drag::Set(v) => {
+            ui.data_mut(|d| d.remove::<f64>(id));
+            actions.push(send(v, false));
+            v / 100.0
         }
         widgets::Drag::None => {
             if !response.dragged() {

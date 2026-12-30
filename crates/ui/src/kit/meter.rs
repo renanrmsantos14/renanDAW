@@ -65,6 +65,12 @@ impl Meters {
     }
 }
 
+/// A held peak as a strip writes it over its meter: dB to a tenth,
+/// nothing below the scale, where a `−∞` would read as one of its marks.
+pub fn peak_text(peak: f32) -> String {
+    shown_db(peak).map_or_else(String::new, |db| format!("{db:.1}"))
+}
+
 /// A level in dB on the scale, `None` below its bottom (nothing drawn).
 fn shown_db(level: f32) -> Option<f64> {
     let db = 20.0 * f64::from(level.max(0.0)).log10();
@@ -140,8 +146,24 @@ pub fn show(
     level: &Level,
     actions: &mut Vec<Action>,
 ) {
+    show_tinted(ui, painter, rect, name, source, level, None, actions);
+}
+
+/// [`show`] with the bars below the hot stretch in `tint` (a track's color) where one is given.
+/// Returns the louder side's held peak, 0 for a meter that is not on screen.
+#[allow(clippy::too_many_arguments)]
+pub fn show_tinted(
+    ui: &Ui,
+    painter: &egui::Painter,
+    rect: Rect,
+    name: &str,
+    source: Source,
+    level: &Level,
+    tint: Option<egui::Color32>,
+    actions: &mut Vec<Action>,
+) -> f32 {
     if rect.width() <= 0.0 || rect.height() <= 0.0 || !rect.intersects(painter.clip_rect()) {
-        return;
+        return 0.0;
     }
     let id = Id::unique(("meter", source));
     let response = ui.interact(rect.intersect(painter.clip_rect()), id, Sense::click());
@@ -184,7 +206,7 @@ pub fn show(
             super::skin::State::Normal
         };
         if super::skin::meter_frame(&ink, bars, state, peak) {
-            return;
+            return hold[0].max(hold[1]);
         }
     }
     // The level's colors: `meter-level { color }` up to the top's last stretch, and
@@ -192,7 +214,7 @@ pub fn show(
     let (normal, hot) = {
         let level = super::element::METER_LEVEL.look();
         let hot = super::element::METER_LEVEL.attribute("kind", "hot").look();
-        (level.color(), hot.color())
+        (tint.unwrap_or_else(|| level.color()), hot.color())
     };
     let hot_from = ((HOT_DB - RANGE.0) / (RANGE.1 - RANGE.0)) as f32;
     let thickness = if upright { bars.width() } else { bars.height() };
@@ -285,6 +307,7 @@ pub fn show(
             native_ink.rect_filled(line, 0.0, color);
         }
     }
+    hold[0].max(hold[1])
 }
 
 #[cfg(test)]

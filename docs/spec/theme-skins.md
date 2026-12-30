@@ -241,7 +241,10 @@ height steps (`docs/design/components.md` › Height steps), a header's lines by
 height, a fader's length, a meter's width, a toggle's width from the strip's width. An `auto` size
 is that size plus the part's padding and border; a `width` or `height` the sheet gives wins. What
 the app knows is an attribute on the strip: `mixer[narrow]` at 96 points or less, Main's
-`mixer[kind="main"]`; `track-header[layout]` (`short`: one line; `narrow`: the name, then the
+`mixer[kind="main"]`; in the Mixer window of the pattern workspace a strip is `mixer[kind="card"]`
+(with `[selected]` and `[muted]`), the effects beside them `mixer[kind="panel"]` and each of their rows
+`mixer[kind="effect"]` (with `[selected]` under the pointer); `track-header[layout]` (`short`: one line;
+`narrow`: the name, then the
 buttons and the volume; `side`: the buttons with the volume and pan beside them, then the name and
 the sends; `stacked`: the buttons and the name, then the volume, the sends and the pan),
 `[name-first]` when the name's line comes first, and `[size]` (`tiny`, `small`, `normal`,
