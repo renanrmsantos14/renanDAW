@@ -1,0 +1,162 @@
+---
+description: Presets for built-in and SDK-authored devices - where stock presets live, their licence (CC0), contribution rules and the shared format
+read_when: preset, stock preset, factory preset, preset contribution, CC0, presets folder, preset format, preset licence, DX7 bank, .sd preset
+type: decision
+status: accepted
+built: partly
+last_verified: 2026-12-28
+covers:
+  - presets/**
+  - .github/PULL_REQUEST_TEMPLATE/preset.md
+  - .github/ISSUE_TEMPLATE/5-preset.yml
+  - crates/device-registry/src/lib.rs
+---
+
+# 0014: Presets for devices
+
+- **Date:** 2026-10-16
+
+## Context
+
+Built-in effects and instruments ([ADR 0004](0004-built-in-devices.md)) and SDK-authored `.sd`
+devices need starting points: presets that ship with renanDAW and presets users save themselves.
+The only preset renanDAW reads today is a DX7 voice for the FM synth
+(`device-registry::preset`). The shared preset loader and user preset saving are not implemented.
+
+Presets are data, not code: a device id and parameter values, a name and a few tags. Whether a
+contributor made a preset themselves cannot be checked, any more than for code. A plain list of
+parameter values has thin protection, if any; what can carry rights is a whole bank, its names
+and descriptions, and the files themselves.
+
+## Decision
+
+1. **Stock presets live in this repository under `presets/<device id>/`**, one file per preset,
+   so a device and its presets can change in one pull request and be tested by the same checks.
+   User-saved presets use the same format in the settings folder. The files can move to a
+   repository of their own later without changing the format.
+2. **Licence: CC0-1.0.** Everything under `presets/` is dedicated to the public domain, so music
+   and presets people make from them carry no conditions. GPL fits data like this badly.
+   `presets/README.md` says so and every pull request that adds a preset agrees to it.
+3. **What a contribution needs:**
+   - the contributor's sign-off ([DCO](../../CONTRIBUTING.md#developer-certificate-of-origin)),
+     which states they have the right to submit it under CC0;
+   - names, tags and descriptions that do not name or imitate commercial products or their
+     presets ("warm bass", not "<product> bass");
+   - no banks or files from commercial products, for example the factory voice banks of a
+     hardware synthesizer, even when renanDAW can read their format;
+   - parameter values inside each parameter's range, with every declared parameter given.
+
+   There is no clean-room review for presets: making a sound is not reimplementing a product. If
+   a report says a preset infringes, [`IP.md`](../../IP.md) applies like for code.
+4. **Format:** one versioned JSON format (at most 64 KiB) applies to built-in and `.sd` devices.
+   It stores a device id, role (`effect`, `midi_effect` or `instrument`) and plain values keyed by
+   stable parameter ids. For an `.sd` device, `device` is the graph's stable device id and
+   `device_version` is its revision; the preset does not contain or replace the `.sd` graph. Only
+   declared graph parameters are preset values; graph nodes and their internal state are not
+   exposed as preset controls.
+
+   A preset applies only to an existing device with the same id and role. For `.sd` devices, the
+   target must also have a revision equal to or newer than `device_version`. Applying an older
+   `.sd` preset uses the graph's declared parameter-id migrations from that revision. If there is
+   no migration, loading is refused. Unknown parameter ids are ignored and newly added parameters
+   take their defaults. Presets do not create a device on an empty track; resolving or installing
+   the `.sd` graph is a separate feature.
+
+   ```json
+   {
+     "format": "renandaw-preset",
+     "version": 1,
+     "device": "org.example.filter",
+     "role": "effect",
+     "device_version": 2,
+     "name": "Soft filter",
+     "author": "github-handle",
+     "tags": ["gentle", "filter"],
+     "file": "Sounds/NAM/Cabinets/Mine.wav",
+     "params": { "cutoff": 1800.0, "resonance": 0.7 }
+   }
+   ```
+
+   `device_version` is required for `.sd` presets and omitted for built-in devices. Readers check
+   known parameter ids and ranges; submitted presets include every parameter declared by their
+   device revision. Missing values use the target parameter's default so a preset remains usable
+   when a device adds parameters.
+
+5. **Tests:** every preset file is read and checked against the device's parameter descriptions
+   (known parameter ids, values in range). Loading a built-in preset with `device.add {preset}`
+   gives the same values; applying an `.sd` preset to a matching existing device gives its migrated
+   parameter values. A render of a short phrase through each preset is added when the device has
+   golden renders.
+
+## Amendment: established style names (2026-10-29)
+
+A name that several products use for a style of sound, and that no one holds as a mark for audio
+software, is a style name rather than an imitation of a product, as "Opto" or "Vari-mu" name a kind
+of compressor. Such a name may be a preset's or a quick preset's name. "OTT" (heavy upward and
+downward compression on three bands) is one: other multiband compressors offer an "OTT" quick
+setting, the name was checked in TMView on 2026-10-28 and is held by no one for audio software,
+and it is not renanDAW's branding. The preset's values are still renanDAW's own, and a style name is
+never a product's or a device's name.
+
+## Amendment: a preset's file name and the loader (2026-11-03)
+
+A preset file is named `<preset name>.<device id>.preset.renandaw`, as in
+`Warm FM Bass.fm-synth.preset.renandaw`, following `.theme.renandaw`: the name says in a folder what the
+sound is and what it is for, and the file can be dropped where any preset can. The `.preset` is what
+makes it one: a file is known by its name alone, so `Song.reverb.renandaw` stays a project, and the
+device the preset applies to is the one the file names inside. A file keeps the JSON format above.
+
+The stock presets are built into the executable from `presets/`, so nothing beside it is needed.
+`device-registry` reads them and a preset file by the same code, and they are added with
+`device.add {stock}` and `track.add {stock}`, or `{preset}` for a file. A preset holds one device's
+values: what a sound gets from effects after it is not in the preset. A test keeps every file in
+`presets/` built in, and every stock preset naming every parameter of its device.
+
+## Amendment: a preset may name a file (2026-11-08)
+
+A preset's format gains one optional field, `file`: a text, the file the preset's device runs,
+left out when the device runs none ([ADR 0036](0036-library-and-shipped-content.md) › 5). It is
+what `device.setNamFile` set on the device the preset was saved from: a shipped file's key
+(`builtin:<device id>/<file name>`) or the file's library-relative path ([ADR 0036](0036-library-and-shipped-content.md)
+› 4). Presets are the format people share, so an absolute, a UNC or a `..`-carrying text is
+refused at the read and the write (2026-11-10, the starter pack's review): a device added from
+a preset must not read another machine's — or another share's — file the moment the preset
+lands, and a preset saved from a device that runs a file outside the library is refused until
+the file is brought in. A preset of a device that runs no file names none, and a file that is
+another device's shipped key is refused at the read and the write. Adding a preset that names a
+file loads it — a stock preset's from the pack, a user's from their file — and when the user's
+file is not there, the device is still added without one and the answer says so.
+`device.savePreset` writes the field from the device's state; the names of a preset and its
+file's own page say what a preset may carry, the commands and the library's folders are
+[ADR 0036](0036-library-and-shipped-content.md)'s.
+
+## Consequences
+
+- `.github/PULL_REQUEST_TEMPLATE/preset.md` and the *Preset contribution* issue form ask for the
+  points in 3; [`CONTRIBUTING.md`](../../CONTRIBUTING.md) links them.
+- The browser lists the stock presets under *Stock presets*, in All and Presets.
+
+## Not decided yet
+
+- `.sd` preset application to an existing device.
+- Where the user's own presets save is [ADR 0036](0036-library-and-shipped-content.md)'s:
+  the library's `Presets/<device>/`, which `device.savePreset` writes.
+- CLAP preset discovery and VST3 presets for plug-ins.
+
+## Amendment: preset version 2 (2026-11-29)
+
+A preset file is written as version 2 from the built-in EQ's cut slopes on (#1745), and a reader
+takes versions 1 and 2. Only the EQ's values differ between them: its cuts were four types of
+fixed steepness, and an EQ preset of version 1 holds those types, which the reader moves onto
+the types as they are now and the cuts' `Slope` (`docs/spec/eq.md` › Projects saved before the cut
+slopes). Every other device's preset reads the same in either version; the stock presets of
+version 1 stay as they are.
+
+## Amendment: preset version 3 (2026-12-28)
+
+A preset file is written as version 3 from the bowed-string devices' compact articulation and
+harmonic controls on, and a reader takes versions 1 to 3. A Violin, Viola, Cello or Double Bass
+preset before version 3 holds the old articulation and harmonic choices, which the reader moves
+onto the compact controls by what each choice played (`docs/spec/violin.md` › Parameters). Every
+other device's preset reads the same in either version; the stock presets of version 1 stay as
+they are.

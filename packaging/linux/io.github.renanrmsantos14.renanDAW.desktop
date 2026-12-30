@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=renanDAW
+GenericName=Digital Audio Workstation
+Comment=Make music with clips, scenes and an arrangement
+Exec=renandaw %f
+Icon=io.github.renanrmsantos14.renanDAW
+Terminal=false
+Categories=AudioVideo;Audio;Midi;Sequencer;
+Keywords=daw;music;audio;midi;sequencer;
+MimeType=application/x-renandaw-project;
+StartupWMClass=io.github.renanrmsantos14.renanDAW

@@ -1,0 +1,16 @@
+[package]
+name = "renandaw-library"
+description = "The browser's library: added folders, an index of their files kept up to date, pins, recent items and color tags"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-fs.workspace = true
+renandaw-media.workspace = true
+serde_json.workspace = true
+notify-debouncer-full.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,22 @@
+[package]
+name = "renandaw-project-file"
+description = "Reads and writes renanDAW's own project files (.renandaw, versioned JSON)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-fs.workspace = true
+renandaw-model.workspace = true
+renandaw-device-api.workspace = true
+renandaw-device-registry.workspace = true
+renandaw-device-sdk.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+renandaw-test-support.workspace = true

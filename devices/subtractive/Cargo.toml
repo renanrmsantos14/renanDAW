@@ -1,0 +1,14 @@
+[package]
+name = "renandaw-device-subtractive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-device-api.workspace = true
+renandaw-device-sdk.workspace = true
+renandaw-dsp.workspace = true
+
+[lints]
+workspace = true

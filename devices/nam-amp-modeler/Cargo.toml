@@ -1,0 +1,15 @@
+[package]
+name = "renandaw-device-nam-amp-modeler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+nam-rs.workspace = true
+renandaw-dsp.workspace = true
+renandaw-device-api.workspace = true
+renandaw-fs.workspace = true
+
+[lints]
+workspace = true

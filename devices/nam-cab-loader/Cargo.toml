@@ -1,0 +1,15 @@
+[package]
+name = "renandaw-device-nam-cab-loader"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-dsp.workspace = true
+renandaw-device-api.workspace = true
+renandaw-fs.workspace = true
+hound.workspace = true
+
+[lints]
+workspace = true

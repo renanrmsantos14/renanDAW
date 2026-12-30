@@ -1,0 +1,34 @@
+[package]
+name = "renandaw-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# Laboratory only; does not enable render-ahead in the desktop application.
+render-path-prototype = []
+
+[[example]]
+name = "render_path_probe"
+required-features = ["render-path-prototype"]
+
+[dependencies]
+renandaw-model.workspace = true
+renandaw-stretch.workspace = true
+renandaw-device-api.workspace = true
+renandaw-device-sdk.workspace = true
+renandaw-dsp.workspace = true
+# Waiting for several plug-ins' answers at once (#1256).
+renandaw-ipc.workspace = true
+rtrb.workspace = true
+# Render workers join real-time priority as the render thread does.
+renandaw-realtime.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+allocation-counter = "0.8.1" # MIT OR Apache-2.0; the render thread allocates nothing (ADR 0038 › 2)
+renandaw-device-registry.workspace = true
+renandaw-test-support.workspace = true

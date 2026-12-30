@@ -1,0 +1,13 @@
+[package]
+name = "renandaw-device-sampler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-device-api.workspace = true
+renandaw-device-sdk.workspace = true
+
+[lints]
+workspace = true

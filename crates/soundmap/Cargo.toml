@@ -1,0 +1,21 @@
+[package]
+name = "renandaw-soundmap"
+description = "The sample map: analyses samples, lays them out by how they sound, finds similar ones"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-fs.workspace = true
+renandaw-media.workspace = true
+renandaw-dsp.workspace = true
+bhtsne = { version = "0.7", default-features = false }  # MIT
+realfft = "3.5"  # MIT
+
+[dev-dependencies]
+hound.workspace = true
+rayon = "1.12"  # MIT OR Apache-2.0; already in the tree through bhtsne
+
+[lints]
+workspace = true

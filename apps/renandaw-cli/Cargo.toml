@@ -1,0 +1,41 @@
+[package]
+name = "renandaw-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "renandaw-cli"
+path = "src/main.rs"
+
+[features]
+# ASIO on Windows (README › Building): needs libclang and a C++ compiler at build time.
+asio = ["renandaw-output/asio"]
+
+[dependencies]
+renandaw-engine.workspace = true
+renandaw-als.workspace = true
+renandaw-session.workspace = true
+renandaw-automation.workspace = true
+renandaw-media.workspace = true
+renandaw-library.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread"] }  # MIT
+renandaw-output.workspace = true
+renandaw-midi.workspace = true
+serde_json.workspace = true
+renandaw-device-api.workspace = true
+renandaw-device-registry.workspace = true
+renandaw-device-fm-synth.workspace = true
+renandaw-plugins.workspace = true
+hound.workspace = true
+renandaw-theme-package.workspace = true
+
+[dev-dependencies]
+renandaw-project-file.workspace = true
+
+[build-dependencies]
+winresource.workspace = true
+
+[lints]
+workspace = true

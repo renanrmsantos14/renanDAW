@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The .renandaw file type: renanDAW's icon, and renanDAW to open it (docs/decisions/0042-installers.md). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-renandaw-project">
+    <comment>renanDAW project</comment>
+    <comment xml:lang="fi">renanDAW-projekti</comment>
+    <icon name="io.github.renanrmsantos14.renanDAW"/>
+    <glob pattern="*.renandaw"/>
+  </mime-type>
+</mime-info>

@@ -1,0 +1,59 @@
+[package]
+name = "renandaw-session"
+description = "An open renanDAW project, its undo history and the command registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+# The tests are one binary, tests/main.rs (it says why).
+autotests = false
+
+[dependencies]
+renandaw-dsp.workspace = true
+renandaw-fs.workspace = true
+renandaw-model.workspace = true
+renandaw-engine.workspace = true
+renandaw-stretch.workspace = true
+renandaw-media.workspace = true
+renandaw-mp3.workspace = true
+renandaw-library.workspace = true
+renandaw-soundmap.workspace = true
+renandaw-instrument-analysis.workspace = true
+renandaw-als.workspace = true
+renandawproject.workspace = true
+renandaw-flp.workspace = true
+renandaw-project-file.workspace = true
+renandaw-plugins.workspace = true
+renandaw-device-api.workspace = true
+renandaw-device-sdk.workspace = true
+renandaw-device-registry.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+jiff.workspace = true
+hound.workspace = true
+zip.workspace = true
+# The manifests' checksums, and the supervisor's control sockets.
+sha2 = "0.11"  # MIT OR Apache-2.0
+interprocess = "2.4"  # 0BSD OR Apache-2.0
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Moving presets to the Trash, and putting one back if the next fails (#1870): safe Foundation calls.
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSError", "NSFileManager", "NSString", "NSURL"] }  # MIT
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+# Deleted user presets and their assets go to the system's Trash or Recycle Bin (#1870).
+trash = { version = "5.4", default-features = false, features = ["coinit_apartmentthreaded", "jiff", "freedesktop"] }  # MIT
+
+[dev-dependencies]
+renandaw-device-fm-synth.workspace = true
+renandaw-library.workspace = true
+renandaw-plugins.workspace = true
+rtrb.workspace = true
+renandaw-test-support.workspace = true
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true

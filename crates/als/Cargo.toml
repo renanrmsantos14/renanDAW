@@ -1,0 +1,28 @@
+[package]
+name = "renandaw-als"
+description = "Reads Live Sets (.als) into the renanDAW project model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# Runs the tests against the local, uncommitted corpus in corpus/als (see docs/spec/als-corpus.md).
+corpus = []
+
+[dependencies]
+renandaw-model.workspace = true
+# The VST2 bank format, shared with the plug-in hosts (ADR 0006 decision 8).
+renandaw-plugins.workspace = true
+renandaw-device-dj-eq.workspace = true
+flate2.workspace = true
+roxmltree.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+flate2.workspace = true
+renandaw-engine.workspace = true
+renandaw-device-registry.workspace = true
+renandaw-device-pitch.workspace = true

@@ -1,0 +1,39 @@
+[package]
+name = "renandaw-output"
+description = "Plays a renanDAW engine on an audio output device: lists the hosts and devices, opens the one chosen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# ASIO on Windows, through cpal's asio host. Building it compiles the Steinberg ASIO SDK
+# (GPL-3.0 since 2025, vendored in third_party/asiosdk) with a C++ compiler and generates its
+# bindings with bindgen, which needs libclang (README › Building).
+asio = ["cpal/asio"]
+
+[dependencies]
+renandaw-engine.workspace = true
+renandaw-session.workspace = true
+# The trace log (`renandaw --trace`): what an ASIO driver answers about its buffer sizes.
+renandaw-plugins.workspace = true
+cpal.workspace = true
+# The ring the engine renders ahead into, read by the device's callback.
+rtrb.workspace = true
+# Real-time priority for the render thread.
+renandaw-realtime.workspace = true
+
+[target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd"))'.dependencies]
+# PulseAudio and PipeWire's pipewire-pulse as a host beside ALSA, where Bluetooth headphones have a
+# device of their own. A Rust client of the server's protocol: no system library to link.
+cpal = { workspace = true, features = ["pulseaudio"] }
+
+[target.'cfg(windows)'.dependencies]
+# WASAPI in exclusive mode, which cpal does not open.
+wasapi = "0.28"  # MIT
+
+[dev-dependencies]
+renandaw-model.workspace = true
+
+[lints]
+workspace = true

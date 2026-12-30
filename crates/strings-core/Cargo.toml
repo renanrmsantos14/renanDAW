@@ -1,0 +1,18 @@
+[package]
+name = "renandaw-strings-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "strings_core"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+renandaw-dsp.workspace = true
+renandaw-ipc.workspace = true
+
+[lints]
+workspace = true

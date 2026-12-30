@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "name": "renanDAW Light",
+  "author": "The Suhina contributors",
+  "description": "renanDAW's warm grays turned light, for bright rooms.",
+  "swatch": "color-mix(in oklab, var(--panel-background), var(--accent) 35%)",
+  "color-scheme": "light"
+}

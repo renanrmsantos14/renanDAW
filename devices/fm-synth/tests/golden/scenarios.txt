@@ -1,0 +1,130 @@
+# Golden renders for the FM synth: each scenario is played by the original MSFA engine (the
+# reference renderer, see README.md here) and by the port, which must match it sample for sample.
+#
+# scenario <name> <sample rate> <frames> <keep every n-th frame>
+# patch <155 voice bytes, operator 6 first> <operator switch>
+# perf <bend range> <bend step> <portamento> <glissando> <portamento time 0-99>
+#      <wheel range> <wheel pitch> <wheel amp> <wheel eg> <pressure range> <pitch> <amp> <eg>
+# event <frame> on <key> <velocity 0-127> | off <key> | bend <0-16383> | wheel <0-127>
+#       | pressure <0-127> | sustain <0|1>
+# Voices are written for these tests; none comes from a product's library. `init` is the
+# FM synth's default voice, `Patch::default()` (docs/spec/dx7-voice-format.md › The default voice).
+
+scenario init 48000 24000 3
+patch 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 99 0 1 0 7 99 99 99 99 50 50 50 50 0 0 1 35 0 0 0 1 0 3 24 73 78 73 84 32 86 79 73 67 69 63
+perf 2 0 0 0 0 50 1 0 0 0 0 0 0
+event 0 on 69 100
+event 20000 off 69
+end
+
+scenario keys 48000 24000 3
+patch 88 40 32 45 99 80 40 0 45 20 35 2 1 4 0 5 72 0 7 0 11 90 55 25 38 99 70 0 0 39 0 0 0 0 2 0 3 85 0 1 0 4 85 35 28 52 99 85 60 0 60 45 10 3 0 5 1 7 64 0 2 13 12 92 48 30 55 99 88 0 0 39 0 0 0 0 3 0 2 97 0 1 0 3 78 62 41 33 99 92 55 0 33 12 50 1 3 1 0 6 80 0 5 7 8 84 33 22 60 99 82 0 0 48 0 25 0 2 2 0 1 95 0 0 0 9 70 55 80 45 54 48 50 50 8 4 0 28 10 6 12 0 4 2 24 75 69 89 83 32 84 69 83 84 32 63
+perf 2 0 0 0 0 50 1 0 0 0 0 0 0
+event 0 on 57 95
+event 300 on 62 45
+event 517 on 69 120
+event 9000 off 57
+event 9001 off 62
+event 12000 off 69
+end
+
+scenario lfo 48000 24000 3
+patch 60 45 70 50 99 90 75 0 51 0 22 0 2 2 2 2 78 0 3 0 5 75 60 35 65 99 78 60 0 35 18 0 3 0 4 1 4 66 1 2 31 7 55 66 90 40 99 94 85 0 44 6 30 1 1 6 3 1 83 0 2 0 10 66 70 44 58 99 96 90 0 39 0 12 0 3 3 0 5 99 0 1 4 13 58 62 85 48 92 99 88 0 55 25 8 2 0 1 2 3 74 0 4 50 1 68 72 77 55 99 97 92 0 39 0 0 0 0 5 1 0 99 0 1 0 7 85 40 65 30 62 45 52 50 17 6 1 42 25 35 45 1 1 6 24 76 70 79 32 84 69 83 84 32 32 63
+perf 3 0 0 0 0 70 1 1 0 45 0 1 1
+event 0 on 50 105
+event 1800 wheel 90
+event 5200 pressure 100
+event 7800 bend 11000
+event 11000 bend 4000
+event 15000 off 50
+end
+
+scenario sh16 44100 20000 3
+patch 99 50 40 60 99 80 70 0 39 0 0 0 0 0 0 0 80 0 3 0 7 99 50 40 60 99 80 70 0 39 0 0 0 0 0 0 0 75 0 5 0 7 99 50 40 60 99 80 70 0 39 0 0 0 0 0 0 0 70 0 2 0 7 99 50 40 60 99 80 70 0 39 0 0 0 0 0 0 0 85 0 7 0 7 99 50 40 60 99 80 70 0 39 0 0 0 0 0 0 0 60 0 1 50 7 99 60 40 60 99 90 80 0 39 0 0 0 0 0 0 5 99 0 1 0 7 99 99 99 99 50 50 50 50 15 5 1 70 0 40 0 1 5 7 24 83 72 32 65 76 71 32 49 54 32 45
+perf 12 2 0 0 0 50 1 0 0 0 0 0 0
+event 0 on 72 64
+event 3000 bend 16383
+event 6000 bend 0
+event 8000 bend 8192
+event 10000 off 72
+event 10500 on 72 64
+event 16000 off 72
+end
+
+scenario porta 48000 20000 3
+patch 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 70 0 1 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 60 0 2 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 50 0 3 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 40 0 4 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 30 0 5 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 90 0 1 0 7 99 99 99 99 50 50 50 50 31 3 1 35 0 0 0 1 0 3 24 80 79 82 84 65 32 84 69 83 84 63
+perf 2 0 1 0 60 50 1 0 0 0 0 0 0
+event 0 on 60 100
+event 4000 on 72 100
+event 4100 off 60
+event 9000 off 72
+event 9500 sustain 1
+event 10000 on 55 100
+event 10500 off 55
+event 14000 sustain 0
+end
+
+scenario glissando 48000 20000 3
+patch 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 70 0 1 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 60 0 2 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 50 0 3 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 40 0 4 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 30 0 5 0 7 99 70 50 60 99 95 90 0 39 0 0 0 0 0 0 0 90 0 1 0 7 99 99 99 99 50 50 50 50 31 3 1 35 0 0 0 1 0 3 24 80 79 82 84 65 32 84 69 83 84 63
+perf 2 0 1 1 60 50 1 0 0 0 0 0 0
+event 0 on 60 100
+event 4000 on 72 100
+event 4100 off 60
+event 9000 off 72
+end
+
+scenario lowrate 22050 12000 2
+patch 82 50 38 47 99 85 30 0 30 40 55 3 2 6 0 4 76 0 11 0 9 95 60 40 50 99 90 0 0 39 0 0 0 0 1 0 2 92 0 1 0 6 70 45 50 36 99 88 70 0 66 15 60 0 1 7 0 0 81 0 6 20 13 88 52 33 44 99 80 0 0 39 0 0 0 0 4 0 6 90 0 2 0 2 76 58 46 39 99 75 50 0 20 50 25 1 3 5 0 3 68 0 17 9 7 90 40 28 52 99 86 0 0 39 0 0 0 0 2 0 1 94 0 1 0 11 60 75 50 40 47 53 50 50 4 3 1 22 0 4 0 1 0 4 24 76 79 87 83 82 32 84 69 83 84 63
+perf 2 0 0 0 0 50 1 0 0 0 0 0 0
+event 0 on 96 100
+event 0 on 24 100
+event 8000 off 96
+event 8000 off 24
+end
+
+scenario steal 48000 16000 3
+patch 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 99 99 99 99 99 99 0 39 0 0 0 0 0 0 0 0 0 1 0 7 99 40 30 50 99 70 60 0 39 0 0 0 0 0 0 0 60 0 2 0 7 99 30 20 40 99 90 80 0 39 0 0 0 0 0 0 0 99 0 1 0 7 99 99 99 99 50 50 50 50 0 0 0 35 0 0 0 1 0 3 24 83 84 69 65 76 32 84 69 83 84 63
+perf 2 0 0 0 0 50 1 0 0 0 0 0 0
+event 0 on 40 100
+event 100 on 41 100
+event 200 on 42 100
+event 300 on 43 100
+event 400 on 44 100
+event 500 on 45 100
+event 600 on 46 100
+event 700 on 47 100
+event 800 on 48 100
+event 900 on 49 100
+event 1000 on 50 100
+event 1100 on 51 100
+event 1200 on 52 100
+event 1300 on 53 100
+event 1400 on 54 100
+event 1500 on 55 100
+event 1600 on 56 100
+event 1700 on 57 100
+event 1800 on 58 100
+event 1900 on 59 100
+event 2100 on 45 80
+event 6000 off 40
+event 6000 off 41
+event 6000 off 42
+event 6000 off 43
+event 6000 off 44
+event 6000 off 45
+event 6000 off 46
+event 6000 off 47
+event 6000 off 48
+event 6000 off 49
+event 6000 off 50
+event 6000 off 51
+event 6000 off 52
+event 6000 off 53
+event 6000 off 54
+event 6000 off 55
+event 6000 off 56
+event 6000 off 57
+event 6000 off 58
+event 6000 off 59
+event 7000 off 45
+end

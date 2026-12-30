@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "name": "renanDAW Studio",
+  "author": "The Suhina contributors",
+  "description": "renanDAW's own warm grays, with darker, light, blue and forest variants.",
+  "swatch": "var(--window-background)",
+  "color-scheme": "dark",
+  "default-variant": "Dark"
+}

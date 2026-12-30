@@ -1,0 +1,74 @@
+[package]
+name = "renandaw"
+description = "renanDAW, the desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "renandaw"
+path = "src/main.rs"
+
+[features]
+# ASIO on Windows (README › Building): needs libclang and a C++ compiler at build time.
+asio = ["renandaw-output/asio"]
+
+[dependencies]
+renandaw-fs.workspace = true
+# The main window's native handle, for plug-in editors to float above it.
+raw-window-handle = "0.6"  # MIT OR Apache-2.0 OR Zlib
+renandaw-engine.workspace = true
+renandaw-session.workspace = true
+renandaw-media.workspace = true
+renandaw-library.workspace = true
+renandaw-output.workspace = true
+renandaw-midi.workspace = true
+renandaw-plugins.workspace = true
+renandaw-device-registry.workspace = true
+renandaw-ui.workspace = true
+# The window's background fills and liquid backdrops (wgpu), shared with renandaw-theme-render.
+renandaw-ui-gpu.workspace = true
+# The build's endpoints: one instance per build, and agents working on the open projects (ADR 0028).
+renandaw-automation.workspace = true
+renandaw-update.workspace = true
+# The files Finder asks renanDAW to open (macOS); nothing on the other systems (ADR 0042).
+renandaw-mac-open.workspace = true
+renandaw-theme-package.workspace = true
+zip.workspace = true
+serde_json.workspace = true
+eframe = { version = "0.38", features = ["glow", "persistence"] }  # MIT OR Apache-2.0
+# The system's own file and folder dialogs (Browse… beside a path field); on Linux through the
+# desktop portal, in Rust, with no GTK.
+rfd = "0.18"  # MIT
+# Deleted themes and variants go to the system's Trash or Recycle Bin (#1022).
+trash = { version = "5.4", default-features = false, features = ["coinit_apartmentthreaded", "jiff", "freedesktop"] }  # MIT
+
+[target.'cfg(target_os = "windows")'.dependencies]
+# DWM's acrylic blur behind a see-through window, with no unsafe code here.
+window-vibrancy = "0.8"  # MIT OR Apache-2.0
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The system's menu bar on macOS (#650): AppKit's NSMenu, with no unsafe code here.
+muda = { version = "0.22", default-features = false }  # MIT OR Apache-2.0
+# The application's appearance, which the system's menus follow; these calls are safe ones.
+objc2 = "0.6"  # MIT
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAppearance", "NSApplication", "NSResponder", "NSView", "NSWindow", "objc2-quartz-core"] }  # MIT
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSArray", "NSEnumerator", "NSKeyValueCoding"] }  # MIT
+# The Metal layers of the windows of their own, pinned to their top left while they resize.
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "CALayer"] }  # MIT
+
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+# Samples dragged out of the window as files the file manager copies (#865): OLE DoDragDrop
+# with copy only on Windows, an NSDraggingSource on macOS; its unsafe stays in the crate.
+drag = "2.1"  # Apache-2.0 OR MIT
+
+[build-dependencies]
+winresource.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Opening the window as an X11 one when an X server is there (eframe's own winit).
+winit = { version = "0.30", default-features = false, features = ["x11"] }  # Apache-2.0
+
+[lints]
+workspace = true

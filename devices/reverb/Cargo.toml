@@ -1,0 +1,16 @@
+[package]
+name = "renandaw-device-reverb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-dsp.workspace = true
+renandaw-device-api.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+renandaw-test-support.workspace = true

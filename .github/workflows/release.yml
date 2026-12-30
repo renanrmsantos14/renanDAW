@@ -1,0 +1,771 @@
+name: Release
+
+# Builds the release binaries. A `v*` tag builds them and attaches them to a draft GitHub Release:
+# `v0.1.0-rc.1` for a release candidate, `v0.1.0` for the release. Running the workflow by hand
+# only builds the packages, as workflow artifacts, or with "nightly" builds main as the nightly: a
+# release under the tag `nightly` that each new one replaces, so people can try the current state,
+# and kept for NIGHTLY_KEEP_DAYS as its own pre-release `nightly-YYYYMMDD`, so a tester can go back
+# to an earlier night. The workflow has no schedule: the nightly is started from outside, by hand
+# or by a scheduled agent, and a second agent rewrites its notes and posts it to Discord. A
+# nightly is published without macOS when that build did not succeed, and release-macos-retry.yml
+# starts the build again when GitHub had no machine for it. See docs/releasing.md.
+# The binaries are not signed yet (ROADMAP, M8): macOS Gatekeeper and Windows SmartScreen warn
+# about them.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      nightly:
+        description: Publish the build as the nightly (from the default branch or main only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  BIN: renandaw-cli
+  # The desktop app.
+  APP: renandaw
+  # The process plug-ins run in (ADR 0006); renandaw-cli and renandaw look for it next to themselves.
+  HOST: renandaw-plugin-host
+  # The process a surface program's Lua script runs in; renandaw looks for it next to itself.
+  RUNNER: renandaw-lua-runner
+  # How long a night's own release, `nightly-YYYYMMDD`, is kept (docs/releasing.md › Nightly).
+  NIGHTLY_KEEP_DAYS: 30
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      nightly: ${{ steps.version.outputs.nightly }}
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/rust
+      - name: Read the version and check the tag
+        id: version
+        shell: bash
+        env:
+          NIGHTLY_INPUT: ${{ inputs.nightly }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "renandaw-cli") | .version')
+          if [ -z "$version" ]; then
+            echo "::error::could not read the renandaw-cli version"
+            exit 1
+          fi
+          # MAJOR.MINOR.PATCH, optionally with a release-candidate suffix: 0.1.0 or 0.1.0-rc.1.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$ ]]; then
+            echo "::error::version $version is not MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the workspace version $version"
+            exit 1
+          fi
+          nightly=false
+          if [ "$NIGHTLY_INPUT" = "true" ]; then
+            # From the default branch, where the pull requests merge (`next` once it is the
+            # default; job `promote` then moves main to the nightly's commit), or from main.
+            if [ "$GITHUB_REF" != "refs/heads/main" ] && [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+              echo "::error::the nightly is built from the default branch ($DEFAULT_BRANCH) or main only"
+              exit 1
+            fi
+            nightly=true
+            # The night's build of this commit: 0.1.0-nightly.20261013+a15ad35. The commit is
+            # build metadata, so a hash with a leading zero is still a valid version.
+            day=$(date -u +%Y%m%d)
+            version="${version%%-*}-nightly.$day+${GITHUB_SHA::7}"
+          fi
+          # Release candidates and nightlies are pre-releases; a release, 0.x included, is the latest.
+          if [[ "$version" == *-* ]]; then prerelease=true; else prerelease=false; fi
+          # Nightly packages keep one name, so a link to the latest one never changes.
+          if [ "$nightly" = "true" ]; then name=nightly; else name="$version"; fi
+          echo "Version $version, nightly $nightly"
+          {
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+            echo "nightly=$nightly"
+            echo "name=$name"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.name }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Ubuntu runner, so the binary runs on older glibc versions too.
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            targets: x86_64-unknown-linux-gnu
+          - name: windows-x86_64
+            os: windows-latest
+            targets: x86_64-pc-windows-msvc
+          # Both architectures, joined into one universal binary with lipo.
+          - name: macos-universal
+            os: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      NAME: ${{ needs.version.outputs.name }}
+      PACKAGE: renandaw-${{ needs.version.outputs.name }}-${{ matrix.name }}
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install ALSA headers (cpal)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - uses: ./.github/actions/rust
+        with:
+          targets: ${{ matrix.targets }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release-${{ matrix.name }}
+
+      # The nightly's version, in [workspace.package] and so in every crate and Cargo.lock, so
+      # `--version` and Help › About renanDAW show which night and commit it is.
+      - name: Set the nightly version
+        if: needs.version.outputs.nightly == 'true'
+        shell: bash
+        run: |
+          perl -pi -e '
+            $in = /^\[workspace\.package\]/ if /^\[/;
+            $done ||= $in && s/^version = "[^"]*"/version = "$ENV{VERSION}"/;
+          ' Cargo.toml
+          cargo update --workspace
+          set_to=$(cargo metadata --no-deps --format-version 1 --locked \
+            | jq -r '.packages[] | select(.name == "renandaw-cli") | .version')
+          if [ "$set_to" != "$VERSION" ]; then
+            echo "::error::the version is $set_to, not $VERSION"
+            exit 1
+          fi
+
+      - name: Build
+        shell: bash
+        env:
+          # Link the C runtime statically, so the Windows binary does not need the Visual C++
+          # redistributable.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          features=()
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            export LIBCLANG_PATH="C:/Program Files/LLVM/bin"
+            features=(--features renandaw/asio,renandaw-cli/asio)
+          fi
+          for target in ${TARGETS//,/ }; do
+            cargo build --release --locked -p renandaw-cli -p renandaw -p renandaw-plugin-host -p renandaw-lua-runner --target "$target" "${features[@]}"
+          done
+      # The 32-bit plug-in host, the bridge for 32-bit Windows plug-ins
+      # (docs/spec/plugin-hosting.md › 32-bit plug-ins on Windows), with the C runtime linked
+      # statically like the rest.
+      - name: Build the 32-bit plug-in host
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          rustup target add i686-pc-windows-msvc
+          cargo build --release --locked -p renandaw-plugin-host --target i686-pc-windows-msvc
+      - name: Collect the package
+        shell: bash
+        run: |
+          mkdir -p "dist/$PACKAGE"
+          case "$RUNNER_OS" in
+            Windows)
+              for bin in "$BIN" "$APP" "$HOST" "$RUNNER"; do
+                cp "target/x86_64-pc-windows-msvc/release/$bin.exe" "dist/$PACKAGE/"
+              done
+              cp "target/i686-pc-windows-msvc/release/$HOST.exe" "dist/$PACKAGE/$HOST-32.exe" ;;
+            macOS)
+              for bin in "$BIN" "$APP" "$HOST" "$RUNNER"; do
+                lipo -create -output "dist/$PACKAGE/$bin" \
+                  "target/aarch64-apple-darwin/release/$bin" \
+                  "target/x86_64-apple-darwin/release/$bin"
+                lipo -info "dist/$PACKAGE/$bin"
+              done
+              # renanDAW.app, which Finder opens and which goes to Applications; renandaw-cli beside
+              # it is a link into it (docs/releasing.md › Packages).
+              scripts/macos_app.sh "dist/$PACKAGE" "$VERSION" ;;
+            *)
+              for bin in "$BIN" "$APP" "$HOST" "$RUNNER"; do
+                cp "target/x86_64-unknown-linux-gnu/release/$bin" "dist/$PACKAGE/"
+              done ;;
+          esac
+          # The Faust libraries the host imports (docs/spec/faust-devices.md).
+          if [ "$RUNNER_OS" != "macOS" ]; then
+            cp -R third_party/faust-libraries "dist/$PACKAGE/faust"
+          fi
+          cp LICENSE NOTICE README.md ATTRIBUTION.md "dist/$PACKAGE/"
+          # Licences of the code ported from other projects: the FM synth (Apache-2.0) and the
+          # time stretcher (MIT).
+          cp devices/fm-synth/LICENSE-APACHE crates/stretch/LICENSE-signalsmith.txt "dist/$PACKAGE/"
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          exe="dist/$PACKAGE/$BIN"
+          app="dist/$PACKAGE/$APP"
+          host="dist/$PACKAGE/$HOST"
+          runner="dist/$PACKAGE/$RUNNER"
+          if [ "$RUNNER_OS" = "Windows" ]; then exe="$exe.exe"; app="$app.exe"; host="$host.exe"; runner="$runner.exe"; fi
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            app="dist/$PACKAGE/renanDAW.app/Contents/MacOS/$APP"
+            host="dist/$PACKAGE/renanDAW.app/Contents/MacOS/$HOST"
+            runner="dist/$PACKAGE/renanDAW.app/Contents/MacOS/$RUNNER"
+          fi
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            "$exe" audio devices > audio-devices.json
+            jq -e '.hosts | any(.name == "ASIO")' audio-devices.json
+            # The 32-bit host loads its built-in VST2 test plug-in.
+            "dist/$PACKAGE/$HOST-32.exe" --scan test:vst2 | grep -q '^RENANDAW-SCAN {"plugins"'
+          fi
+          # The Faust libraries travel in the package (the app's Resources on macOS).
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            test -f "dist/$PACKAGE/renanDAW.app/Contents/Resources/faust/stdfaust.lib"
+          else
+            test -f "dist/$PACKAGE/faust/stdfaust.lib"
+          fi
+          output=$("$exe" --version)
+          echo "$output"
+          if [ "$output" != "$BIN $VERSION" ]; then
+            echo "::error::expected '$BIN $VERSION', got '$output'"
+            exit 1
+          fi
+          # A plug-in through the plug-in host found next to the CLI: the VST3 gain built into
+          # the host, on a tenth of a second of silence.
+          "$exe" plugin run test:vst3 - smoke.wav --seconds 0.1 --tail 0
+          test -s smoke.wav
+          # The desktop app needs a window, so only its libraries are checked; the runner must be
+          # there too, or a surface program (and the controller it drives) never starts.
+          for binary in "$exe" "$app" "$host" "$runner"; do
+            if [ ! -f "$binary" ]; then
+              echo "::error::$binary is missing from the package"
+              exit 1
+            fi
+            case "$RUNNER_OS" in
+              Linux)
+                # Only system libraries: libasound is the one a user may have to install.
+                ldd "$binary"
+                if ldd "$binary" | grep -q "not found"; then exit 1; fi ;;
+              macOS)
+                otool -L "$binary"
+                lipo "$binary" -verify_arch arm64 x86_64 ;;
+              Windows)
+                # No dependency on the Visual C++ runtime: its DLL names would be in the import
+                # table.
+                if grep -qaiE "vcruntime140|msvcp140" "$binary"; then
+                  echo "::error::$binary needs the Visual C++ runtime"
+                  exit 1
+                fi ;;
+            esac
+          done
+
+      # The installers (docs/releasing.md › Installers, ADR 0042), made from the package folder
+      # and each installed and checked here: Windows' setup and macOS's disk image. Linux's come
+      # from the package in a job of their own (linux-installers).
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          # Inno Setup 7.1.1, pinned with GitHub's digest of the release's asset.
+          INNO_URL: https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+          INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          Invoke-WebRequest -Uri $env:INNO_URL -OutFile $setup
+          $hash = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLowerInvariant()
+          if ($hash -ne $env:INNO_SHA256) { throw "Inno Setup's checksum is $hash, not $env:INNO_SHA256" }
+          $dir = Join-Path $env:RUNNER_TEMP 'inno'
+          Start-Process -Wait -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', "/DIR=`"$dir`""
+          if (-not (Test-Path (Join-Path $dir 'ISCC.exe'))) { throw "Inno Setup did not install" }
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # Four numbers for the setup's own version information: 0.1.0.0 of 0.1.0-rc.1.
+          $numeric = ($env:VERSION -split '[-+]')[0] + '.0'
+          & (Join-Path $env:RUNNER_TEMP 'inno\ISCC.exe') /Q "/DAppVersion=$env:VERSION" "/DNumericVersion=$numeric" `
+            "/DPackageDir=$PWD\dist\$env:PACKAGE" "/DOutputDir=$PWD\dist" "/DOutputBaseName=$env:PACKAGE-setup" `
+            packaging\windows\renandaw.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # A folder name with a space, as most install folders have. Start-Process joins the
+          # arguments with spaces and quotes none, so the quotes Inno Setup needs are written in.
+          $dir = Join-Path $env:RUNNER_TEMP 'renanDAW installed'
+          Start-Process -Wait -FilePath "dist\$env:PACKAGE-setup.exe" `
+            -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=`"$dir`"", '/TASKS=fileassoc'
+          foreach ($exe in 'renandaw.exe', 'renandaw-cli.exe', 'renandaw-plugin-host.exe', 'renandaw-plugin-host-32.exe', 'renandaw-lua-runner.exe') {
+            if (-not (Test-Path (Join-Path $dir $exe))) { throw "$exe was not installed" }
+          }
+          if (-not (Test-Path (Join-Path $dir 'faust\stdfaust.lib'))) { throw "the Faust libraries were not installed" }
+          $version = & (Join-Path $dir 'renandaw-cli.exe') --version
+          if ($version -ne "renandaw-cli $env:VERSION") { throw "the installed CLI says '$version'" }
+          # The .renandaw file type, for the current user: renanDAW opens it, with renanDAW's icon.
+          $type = (Get-Item 'HKCU:\Software\Classes\.renandaw').GetValue('')
+          if ($type -ne 'renanDAW.Project') { throw ".renandaw is '$type', not renanDAW.Project" }
+          $open = (Get-Item 'HKCU:\Software\Classes\renanDAW.Project\shell\open\command').GetValue('')
+          if ($open -ne "`"$dir\renandaw.exe`" `"%1`"") { throw "renanDAW.Project opens with '$open'" }
+          # What the in-app updater leaves goes with the uninstall, and the folder with it.
+          Set-Content (Join-Path $dir 'renandaw.exe.old') 'old'
+          New-Item -ItemType Directory (Join-Path $dir '.renandaw-update') | Out-Null
+          Start-Process -Wait -FilePath (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          if (Test-Path $dir) { Get-ChildItem -Force -Recurse $dir; throw "the uninstall left $dir" }
+          if (Test-Path 'HKCU:\Software\Classes\renanDAW.Project') { throw "the uninstall left the file type" }
+          # For all users (the runner is an administrator): Program Files and the machine's file
+          # type. Then the setup again over it, as renanDAW's updater runs it (crates/update/src/setup.rs)
+          # but without /RELAUNCH=1, which would leave a renanDAW window open here.
+          $all = Join-Path $env:ProgramFiles 'renanDAW installer check'
+          foreach ($round in 'install', 'update') {
+            $setup = Start-Process -Wait -PassThru -FilePath "dist\$env:PACKAGE-setup.exe" `
+              -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ALLUSERS', "/DIR=`"$all`"", '/TASKS=fileassoc'
+            if ($setup.ExitCode) { throw "the $round for all users ended with $($setup.ExitCode)" }
+            $version = & (Join-Path $all 'renandaw-cli.exe') --version
+            if ($version -ne "renandaw-cli $env:VERSION") { throw "after the $round the CLI says '$version'" }
+          }
+          $open = (Get-Item 'HKLM:\Software\Classes\renanDAW.Project\shell\open\command').GetValue('')
+          if ($open -ne "`"$all\renandaw.exe`" `"%1`"") { throw "for all users renanDAW.Project opens with '$open'" }
+          if (Test-Path 'HKCU:\Software\Classes\renanDAW.Project') { throw "an install for all users wrote the user's file type" }
+          $entries = @(Get-ChildItem 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
+            Where-Object { $_.GetValue('DisplayName') -eq 'renanDAW' })
+          if ($entries.Count -ne 1) { throw "there are $($entries.Count) uninstall entries after the update, not 1" }
+          Start-Process -Wait -FilePath (Join-Path $all 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          if (Test-Path $all) { Get-ChildItem -Force -Recurse $all; throw "the uninstall left $all" }
+          if (Test-Path 'HKLM:\Software\Classes\renanDAW.Project') { throw "the uninstall left the machine's file type" }
+      - name: macOS disk image
+        if: runner.os == 'macOS'
+        run: |
+          image="dist/renanDAW-$NAME-macos-universal.dmg"
+          scripts/macos_dmg.sh "dist/$PACKAGE" "$image"
+          mount=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$image"
+          test -L "$mount/Applications"
+          codesign --verify --strict "$mount/renanDAW.app"
+          # The bundle declares the .renandaw type and opens it.
+          plist="$mount/renanDAW.app/Contents/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :UTExportedTypeDeclarations:0:UTTypeTagSpecification:public.filename-extension:0' "$plist")" = renandaw
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:LSItemContentTypes:0' "$plist")" = io.github.renandaw.renandaw.project
+          test "$("$mount/renanDAW.app/Contents/MacOS/renandaw-cli" --version)" = "$BIN $VERSION"
+          hdiutil detach "$mount"
+
+      - name: Archive
+        shell: bash
+        run: |
+          cd dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a -tzip "$PACKAGE.zip" "$PACKAGE" > /dev/null
+          else
+            tar -czf "$PACKAGE.tar.gz" "$PACKAGE"
+          fi
+          # A checksum beside the package and beside each installer.
+          for file in *.zip *.tar.gz *.exe *.dmg; do
+            [ -f "$file" ] || continue
+            if command -v sha256sum > /dev/null; then
+              sha256sum "$file" > "$file.sha256"
+            else
+              shasum -a 256 "$file" > "$file.sha256"
+            fi
+            cat "$file.sha256"
+          done
+
+      # The packages reach the publishing job through this artifact, and the release keeps them
+      # after that; a run by hand has a week to download them, as a test build does.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.PACKAGE }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.exe
+            dist/*.dmg
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  # Linux's installers, from the Linux package (scripts/linux_packages.sh): the deb, the AppImage
+  # and the Flatpak, each installed and checked. On a newer Ubuntu than the build, for a Flatpak
+  # that runs the runtime the manifest names; the deb's check there covers the renamed ALSA
+  # library (libasound2t64) as well.
+  linux-installers:
+    name: build (linux installers)
+    needs: [version, build]
+    # Also when another system's build did not succeed: a nightly goes out without macOS. Without
+    # the Linux package the download below fails.
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      NAME: ${{ needs.version.outputs.name }}
+      PACKAGE: renandaw-${{ needs.version.outputs.name }}-linux-x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: renandaw-${{ needs.version.outputs.name }}-linux-x86_64
+          path: package
+      - name: Install the packaging tools
+        env:
+          # Pinned with GitHub's digests of the releases' assets.
+          APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+          RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder dbus desktop-file-utils appstream
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          runtime=$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" packaging/flatpak/io.github.renanrmsantos14.renanDAW.yml)
+          flatpak install --user -y --noninteractive flathub "org.freedesktop.Platform//$runtime" "org.freedesktop.Sdk//$runtime"
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" "$APPIMAGETOOL_URL"
+          curl -fsSL -o "$RUNNER_TEMP/runtime-x86_64" "$RUNTIME_URL"
+          printf '%s  %s\n' "$APPIMAGETOOL_SHA256" "$RUNNER_TEMP/appimagetool" "$RUNTIME_SHA256" "$RUNNER_TEMP/runtime-x86_64" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          {
+            echo "APPIMAGETOOL=$RUNNER_TEMP/appimagetool"
+            echo "APPIMAGE_RUNTIME=$RUNNER_TEMP/runtime-x86_64"
+          } >> "$GITHUB_ENV"
+      - name: Build the installers
+        run: |
+          tar -xzf "package/$PACKAGE.tar.gz" -C package
+          scripts/linux_packages.sh "package/$PACKAGE" "$VERSION" "$NAME" dist
+      - name: Check the deb
+        run: |
+          sudo apt-get install -y "./dist/renandaw_${NAME}_amd64.deb"
+          test "$(renandaw-cli --version)" = "renandaw-cli $VERSION"
+          # The plug-in host is found beside the CLI, past the link in /usr/bin.
+          renandaw-cli plugin run test:vst3 - deb.wav --seconds 0.1 --tail 0
+          test -s deb.wav
+          test "$(cat /usr/lib/renandaw/package-manager)" = deb
+          test -f /usr/lib/renandaw/faust/stdfaust.lib
+          grep -q 'application/x-renandaw-project' /usr/share/mime/globs2
+          test -f /usr/share/icons/hicolor/256x256/apps/io.github.renanrmsantos14.renanDAW.png
+          desktop-file-validate /usr/share/applications/io.github.renanrmsantos14.renanDAW.desktop
+          appstreamcli validate --no-net /usr/share/metainfo/io.github.renanrmsantos14.renanDAW.metainfo.xml
+          sudo apt-get remove -y renandaw
+          test ! -e /usr/lib/renandaw
+      - name: Check the AppImage
+        run: |
+          image="$PWD/dist/renanDAW-$NAME-x86_64.AppImage"
+          test -x "$image"
+          cd "$RUNNER_TEMP"
+          "$image" --appimage-extract > /dev/null
+          test "$(ARGV0=renandaw-cli squashfs-root/AppRun --version)" = "renandaw-cli $VERSION"
+          test ! -e squashfs-root/usr/lib/renandaw/package-manager
+          test -f squashfs-root/io.github.renanrmsantos14.renanDAW.desktop
+      - name: Check the Flatpak
+        run: |
+          flatpak install --user -y --noninteractive "dist/renanDAW-$NAME-x86_64.flatpak"
+          test "$(dbus-run-session -- flatpak run --command=renandaw-cli io.github.renanrmsantos14.renanDAW --version)" = "renandaw-cli $VERSION"
+          flatpak uninstall --user -y --noninteractive io.github.renanrmsantos14.renanDAW
+      - name: Checksums
+        run: |
+          cd dist
+          for file in *.deb *.AppImage *.flatpak; do
+            sha256sum "$file" > "$file.sha256"
+            cat "$file.sha256"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: renandaw-${{ needs.version.outputs.name }}-linux-x86_64-installers
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.flatpak
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: draft release
+    needs: [version, build, linux-installers]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # The whole history and the tags, for the notes (scripts/release_notes.py).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      # A build re-run after the others' artifacts expired (7 days) would bring only its own
+      # package; the release is made only with all three.
+      - name: Check that every platform's package is here
+        env:
+          NAME: ${{ needs.version.outputs.name }}
+        run: scripts/release_packages_check.sh dist "$NAME" > "$RUNNER_TEMP/release-files"
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          mapfile -t assets < "$RUNNER_TEMP/release-files"
+          (( ${#assets[@]} == 16 )) || exit 1
+          # The release the notes count from: for a candidate the tag before it, for a release the
+          # previous release (its candidates' changes belong to it). None for the first.
+          previous=$(git tag --merged "$GITHUB_SHA^" --list 'v*' --sort=-v:refname \
+            | { if [[ "$VERSION" == *-* ]]; then cat; else grep -v -- '-' || true; fi; } | head -n 1)
+          echo "Notes count from ${previous:-the beginning}."
+          changes=$(python3 scripts/release_notes.py --repo "$GITHUB_REPOSITORY" \
+            --base "$previous" --head "$GITHUB_SHA" --style release)
+          notes=$(cat <<EOF
+          Pre-alpha build of the desktop app (\`$APP\`) and the command-line tool (\`$BIN\`). The binaries are not signed.
+
+          <!-- Generated from ROADMAP.md (What works now) and the changes since ${previous:-the beginning}. Edit before publishing. -->
+
+          $changes
+          EOF
+          )
+          flags=()
+          # A pre-release never becomes the "latest" release on the repository page.
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease --latest=false); fi
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            "${flags[@]}" \
+            --title "renanDAW $VERSION" \
+            --notes "$notes"
+
+  # Replaces the previous nightly: its release and its tag go, and the new one is published at once
+  # (no draft), on the commit it was built from. It needs Linux and Windows. Without macOS it is
+  # published with a paragraph saying why, and when the macOS build is started again and succeeds,
+  # this job adds the package to the nightly already published (docs/releasing.md › A nightly
+  # without macOS).
+  nightly:
+    name: nightly
+    needs: [version, build, linux-installers]
+    if: ${{ !cancelled() && needs.version.outputs.nightly == 'true' && needs.linux-installers.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # The run's jobs, for what became of the macOS build.
+      actions: read
+    outputs:
+      macos: ${{ steps.macos.outputs.state }}
+    # Shared with nightly-notes.yml's job, which writes the same releases' notes: one of the two
+    # runs at a time, so neither writes over what the other just wrote. `queue: max` lets every
+    # waiting job keep its place; without it a newer waiting job cancels an older one, and a notes
+    # run could cancel a waiting nightly.
+    concurrency:
+      group: nightly
+      cancel-in-progress: false
+      queue: max
+    steps:
+      # The whole history, for the list of changes (scripts/release_notes.py).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: See what became of the macOS build
+        id: macos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          state=$(python3 scripts/nightly_macos.py state)
+          echo "macOS: $state"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          # An earlier attempt's package may still be among the artifacts.
+          if [ "$state" != built ]; then rm -f dist/*-macos-universal.*; fi
+      # Before the previous nightly is deleted: a build re-run after the others' artifacts expired
+      # (7 days) would bring only its own package.
+      - name: Check that the packages are here
+        env:
+          NAME: ${{ needs.version.outputs.name }}
+          MACOS: ${{ steps.macos.outputs.state }}
+        run: |
+          if [ "$MACOS" = built ]; then without=(); else without=(--without-macos); fi
+          scripts/release_packages_check.sh dist "$NAME" "${without[@]}" > "$RUNNER_TEMP/release-files"
+      # The commit of the nightly being replaced; the changes are counted from it.
+      - name: Note the previous nightly
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/nightly" --jq .sha 2>/dev/null || true)
+          echo "Previous nightly: ${sha:-none}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Publish the nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PREVIOUS: ${{ steps.previous.outputs.sha }}
+          MACOS: ${{ steps.macos.outputs.state }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          mapfile -t assets < "$RUNNER_TEMP/release-files"
+          # Eight packages and installers with their checksums, or six without macOS.
+          if [ "$MACOS" = built ]; then verified=16; else verified=12; fi
+          (( ${#assets[@]} == verified )) || exit 1
+          # Why macOS is missing, as a paragraph of its own; empty when it is not.
+          macos_note=$(python3 scripts/nightly_macos.py note "$MACOS")
+          if [ -n "$macos_note" ]; then macos_note+=$'\n\n'; fi
+          changes=$(python3 scripts/release_notes.py --repo "$GITHUB_REPOSITORY" \
+            --base "$PREVIOUS" --head "$GITHUB_SHA" --style nightly)
+          notes=$(cat <<EOF
+          **A development build, not a release.** Built from \`$GITHUB_REF_NAME\` at $GITHUB_SHA: whatever works there today, unfinished parts and bugs included. Projects saved with it may not open in later builds.
+
+          ${macos_note}The desktop app is \`$APP\`; \`$BIN\` is the command-line tool, and \`$HOST\` is the process plug-ins run in, kept in the same folder. The binaries are not signed: macOS and Windows warn before running them. On Linux they need the ALSA library (\`libasound2\`).
+
+          Talk about it on Discord: https://discord.com/invite/e5JAZYMU. Bugs and ideas: https://github.com/$GITHUB_REPOSITORY/issues (say which nightly: \`$VERSION\`).
+
+          $changes
+
+          <!-- nightly-range: $PREVIOUS..$GITHUB_SHA -->
+          EOF
+          )
+          # The night's own tag, for the same packages as a pre-release that is never the latest.
+          # The name is chosen here, inside the `nightly` concurrency group, from the tags as they
+          # are now, so a rerun of this job or a second run on the same day never acts on a stale
+          # name: a dated tag already on this commit is replaced (a rerun), otherwise the day's
+          # first free name is taken (nightly-YYYYMMDD, then -2, -3 ...). Another build's dated
+          # release is never deleted. The lookup only reads tags and runs before any release
+          # changes, so a failed lookup fails the job with everything as it was.
+          day=${VERSION#*-nightly.}
+          day=${day%%+*}
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/nightly-$day" \
+            --jq '.[] | "\(.ref | ltrimstr("refs/tags/")) \(.object.sha)"') || {
+            echo "::error::could not list the tags of $day"
+            exit 1
+          }
+          tags=$(grep -E "^nightly-$day(-[0-9]+)? " <<<"$tags" || true)
+          replaced=$(grep " $GITHUB_SHA\$" <<<"$tags" | head -n 1 | cut -d' ' -f1 || true)
+          # This build is out already, without macOS, and the macOS build was started again: its
+          # package is added, or the reason it is missing brought up to date. The rest stays.
+          # Asked in an assignment, so a question GitHub did not answer fails the job here, with
+          # everything as it was.
+          if [ -n "$replaced" ]; then
+            lacks=$(python3 scripts/nightly_macos.py lacks "$replaced")
+            if [ "$lacks" = yes ]; then
+              python3 scripts/nightly_macos.py settle "$replaced" dist "$MACOS"
+              exit 0
+            fi
+          fi
+          dated=$replaced
+          if [ -z "$dated" ]; then
+            names=$(cut -d' ' -f1 <<<"$tags")
+            dated="nightly-$day"
+            n=2
+            while grep -qxF "$dated" <<<"$names"; do
+              dated="nightly-$day-$n"
+              n=$((n + 1))
+            done
+          fi
+          # Until renanDAW has a release of its own (published, not a candidate), the nightly is the
+          # repository's latest release, so the Releases box on the repository page offers it.
+          # From the first release on it is a pre-release that never becomes the latest.
+          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts \
+            --json tagName --jq '[.[] | select(.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | length')
+          if [ "$releases" = "0" ]; then flags=(--latest); else flags=(--prerelease --latest=false); fi
+          echo "Releases of renanDAW's own: $releases; nightly published with ${flags[*]}"
+          gh release delete nightly --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create nightly "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            "${flags[@]}" \
+            --title "renanDAW nightly $VERSION" \
+            --notes "$notes"
+          # The dated release goes after the rolling one, so a failed rolling publish leaves the
+          # day's dated releases as they were.
+          if [ -n "$replaced" ]; then
+            echo "Replacing $dated, already on this commit"
+            gh release delete "$dated" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          else
+            echo "Publishing $dated"
+          fi
+          gh release create "$dated" "${assets[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease --latest=false \
+            --title "renanDAW nightly $VERSION" \
+            --notes "$notes"
+      # Deletes the dated nightlies older than NIGHTLY_KEEP_DAYS, with their tags, so the list of
+      # releases stays readable. Only tags `nightly-YYYYMMDD` and `nightly-YYYYMMDD-N` are touched; a failure here leaves
+      # the new nightly published.
+      - name: Delete old dated nightlies
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cutoff=$(date -u -d "$NIGHTLY_KEEP_DAYS days ago" +%Y%m%d)
+          echo "Keeping the dated nightlies from $cutoff on"
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName' \
+            | { grep -E '^nightly-[0-9]{8}(-[0-9]+)?$' || true; } \
+            | while read -r tag; do
+                day=${tag#nightly-}
+                day=${day%%-*}
+                if [ "$day" -lt "$cutoff" ]; then
+                  echo "Deleting $tag"
+                  gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+                fi
+              done
+
+  # Once `next` is the default branch, the pull requests merge there and main follows the nightly:
+  # when the nightly is published, main moves to the commit it was built from, so main holds only
+  # code that built and packaged on Linux and Windows, and on macOS unless GitHub had no machine
+  # for it (docs/releasing.md › The next branch). A fast-forward only: if main is not an ancestor
+  # of that commit, GitHub refuses and main stays where it was. A build that broke, macOS included,
+  # or a publish that failed never gets here, and main waits for the next night. The docs bot's
+  # app pushes it, since main's ruleset lets only it bypass.
+  promote:
+    name: main to the nightly
+    needs: [version, nightly]
+    if: ${{ !cancelled() && needs.nightly.result == 'success' && needs.nightly.outputs.macos != 'failed' && github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment: docs-bot
+    steps:
+      - name: Token of the docs bot app
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.DOCS_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_BOT_PRIVATE_KEY }}
+          # Moving a branch only, not the app's other permissions (pull requests, issues).
+          permission-contents: write
+      - name: Move main to the nightly's commit
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          before=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$before" = "$GITHUB_SHA" ]; then
+            echo "main is already at ${GITHUB_SHA::7}."
+            exit 0
+          fi
+          # A macOS build started again days later finds main past its commit (docs/releasing.md ›
+          # A nightly without macOS): there is nothing to move. An unanswered question leaves the
+          # move below to GitHub, which refuses anything but a fast-forward.
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$before" --jq .status || true)
+          if [ "$status" = ahead ]; then
+            echo "main is already past ${GITHUB_SHA::7}."
+            exit 0
+          fi
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" \
+            -f sha="$GITHUB_SHA" -F force=false --jq .object.sha >/dev/null
+          echo "main moved from ${before::7} to ${GITHUB_SHA::7} ($GITHUB_REF_NAME's nightly)." >> "$GITHUB_STEP_SUMMARY"

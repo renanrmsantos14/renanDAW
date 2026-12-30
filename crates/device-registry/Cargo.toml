@@ -1,0 +1,46 @@
+[package]
+name = "renandaw-device-registry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-device-api.workspace = true
+renandaw-device-sdk.workspace = true
+renandaw-device-utility.workspace = true
+renandaw-device-auto-pan.workspace = true
+renandaw-device-lfo.workspace = true
+renandaw-device-dj-eq.workspace = true
+renandaw-device-eq.workspace = true
+renandaw-device-vinyl-distortion.workspace = true
+renandaw-device-overdrive.workspace = true
+renandaw-device-saturator.workspace = true
+renandaw-device-fm-synth.workspace = true
+renandaw-device-subtractive.workspace = true
+renandaw-device-violin.workspace = true
+renandaw-device-cello.workspace = true
+renandaw-device-viola.workspace = true
+renandaw-device-double-bass.workspace = true
+renandaw-device-compressor.workspace = true
+renandaw-device-multiband.workspace = true
+renandaw-device-limiter.workspace = true
+renandaw-device-nam-amp-modeler.workspace = true
+renandaw-device-nam-cab-loader.workspace = true
+renandaw-device-delay.workspace = true
+renandaw-device-reverb.workspace = true
+renandaw-dsp.workspace = true
+# The EQ's values as they were before its cut slopes, for a preset of version 1.
+renandaw-model.workspace = true
+nam-rs.workspace = true
+renandaw-device-pitch.workspace = true
+renandaw-device-sampler.workspace = true
+renandaw-device-instrument.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+allocation-counter = "0.8.1" # MIT OR Apache-2.0; checks that reset allocates nothing
+hound.workspace = true
+
+[lints]
+workspace = true

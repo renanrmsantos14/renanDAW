@@ -1,0 +1,21 @@
+/target
+target/
+/corpus
+/research
+/log
+*.log
+# Live project folders and files; test projects go to corpus/ (gitignored) until we publish them deliberately
+*.als
+*.alc
+*.adg
+*.adv
+*.asd
+Backup/
+__pycache__/
+*.pyc
+# Text read from another product's manual (the private parity measurement) is never committed,
+# even when it is run from a checkout of this repository.
+/.parity/
+/parity/
+# macOS Finder
+.DS_Store

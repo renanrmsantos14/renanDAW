@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream description of renanDAW for software centers; scripts/linux_packages.sh fills in the
+     release's version and date. -->
+<component type="desktop-application">
+  <id>io.github.renanrmsantos14.renanDAW</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>renanDAW</name>
+  <summary>Make music with clips, scenes and an arrangement</summary>
+  <developer id="io.github.renanrmsantos14">
+    <name>The Suhina contributors</name>
+  </developer>
+  <description>
+    <p>
+      renanDAW is a free, open-source digital audio workstation built around launching clips: tracks
+      of audio and MIDI clips, scenes that start them together, and an arrangement that records
+      what was played.
+    </p>
+    <p>
+      It hosts CLAP and VST3 plug-ins in processes of their own, so a plug-in that crashes does not
+      take the project with it, and comes with its own instruments and effects.
+    </p>
+    <p>renanDAW is pre-alpha: projects saved with one build may not open in a later one.</p>
+  </description>
+  <launchable type="desktop-id">io.github.renanrmsantos14.renanDAW.desktop</launchable>
+  <url type="homepage">https://github.com/renanrmsantos14/renanDAW</url>
+  <url type="bugtracker">https://github.com/renanrmsantos14/renanDAW/issues</url>
+  <url type="vcs-browser">https://github.com/renanrmsantos14/renanDAW</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <provides>
+    <binary>renandaw</binary>
+    <binary>renandaw-cli</binary>
+    <mediatype>application/x-renandaw-project</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

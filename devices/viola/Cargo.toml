@@ -1,0 +1,16 @@
+[package]
+name = "renandaw-device-viola"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+renandaw-device-api.workspace = true
+renandaw-device-sdk.workspace = true
+renandaw-strings-core.workspace = true
+renandaw-strings-fft.workspace = true
+renandaw-ipc.workspace = true
+
+[lints]
+workspace = true

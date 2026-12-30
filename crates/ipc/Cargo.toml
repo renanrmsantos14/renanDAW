@@ -1,0 +1,34 @@
+[package]
+name = "renandaw-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+# Shared memory is mapped with memmap2 everywhere but on Windows, where `shm.rs` maps it with
+# windows-sys; the cfg matches the one on `Shared::map`.
+[target.'cfg(not(windows))'.dependencies]
+memmap2 = "0.9"  # MIT OR Apache-2.0
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"  # MIT OR Apache-2.0
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Memory", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }  # MIT OR Apache-2.0
+
+# The workspace lints, except that this crate may use `unsafe` (ADR 0006). It cannot inherit
+# them with `workspace = true` and change one, so they are repeated here; keep them in step.
+[lints.rust]
+unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
