@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 The Suhina contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Renomeia a Suhina para renanDAW na árvore de trabalho: texto, base64 e caminhos.

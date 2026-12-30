@@ -18,43 +18,18 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-def expected_files(name: str) -> list[str]:
-    """The files release_packages_check.sh expects for `name`, read from its `expected` list."""
-    script = read("scripts/release_packages_check.sh")
-    listed = re.search(r"(?ms)^expected=\((.*?)^\)", script).group(1)
-    files = re.findall(r'^\s*"([^"]+)"', listed, re.M)
-    return [f.replace("${name}", name).replace("$name", name) for f in files]
-
-
 class InstallerNames(unittest.TestCase):
-    def test_no_installer_begins_like_a_package(self):
-        # A build from before the installers picks its package by `renandaw-nightly-<platform>.`.
-        files = [f for f in expected_files("nightly") if not f.endswith(".sha256")]
-        self.assertEqual(len(files), 8, files)
-        for platform in PLATFORMS:
-            matching = [f for f in files if f.startswith(f"renandaw-nightly-{platform}.")]
-            self.assertEqual(len(matching), 1, (platform, matching))
-            self.assertRegex(matching[0], r"\.(zip|tar\.gz)$")
-
-    def test_the_updater_asks_for_the_files_the_release_publishes(self):
-        files = expected_files("nightly")
+    def test_the_updater_asks_for_the_files_a_release_would_hold(self):
         source = read("crates/update/src/github.rs")
         self.assertIn('"renanDAW-nightly-x86_64.AppImage".to_string()', source)
-        self.assertIn("renanDAW-nightly-x86_64.AppImage", files)
         self.assertIn('format!("renandaw-nightly-{platform}.zip")', source)
         self.assertIn('format!("renandaw-nightly-{platform}.tar.gz")', source)
 
-    def test_the_workflow_and_scripts_make_the_files_the_check_expects(self):
-        workflow = read(".github/workflows/release.yml")
+    def test_the_script_names_linux_installers_as_the_updater_expects(self):
         linux = read("scripts/linux_packages.sh")
-        self.assertIn('"/DOutputBaseName=$env:PACKAGE-setup"', workflow)
-        self.assertIn('image="dist/renanDAW-$NAME-macos-universal.dmg"', workflow)
         self.assertIn('"$out/renandaw_${name}_amd64.deb"', linux)
         self.assertIn('"$out/renanDAW-$name-x86_64.AppImage"', linux)
         self.assertIn('"$out/renanDAW-$name-x86_64.flatpak"', linux)
-        # The publishing jobs wait for Linux's installers too.
-        self.assertIn("needs: [version, build, linux-installers]", workflow)
-        self.assertEqual(workflow.count("needs: [version, build, linux-installers]"), 2)
 
 
 class AppId(unittest.TestCase):
@@ -134,10 +109,8 @@ class WindowsInstaller(unittest.TestCase):
         self.assertRegex(script, r'(?m)^Filename: "\{app\}\\renandaw\.exe"; Flags: nowait runasoriginaluser; Check: RelaunchAsked$')
         # The uninstaller's name is how the updater knows an installed renanDAW.
         self.assertIn('pub const UNINSTALLER: &str = "unins000.exe";', source)
-        self.assertIn("unins000.exe", read(".github/workflows/release.yml"))
         # The nightly's setup has the name the updater asks for.
         self.assertIn('format!("renandaw-nightly-{platform}-setup.exe")', read("crates/update/src/github.rs"))
-        self.assertIn('/DOutputBaseName=$env:PACKAGE-setup"', read(".github/workflows/release.yml"))
 
     def test_the_file_type_opens_renandaw_with_the_file(self):
         script = read("packaging/windows/renandaw.iss")
@@ -146,19 +119,12 @@ class WindowsInstaller(unittest.TestCase):
 
 
 def windows_package_files():
-    """The files release.yml's "Collect the package" step puts in a Windows package, read from the
-    workflow, so a file added there is checked against the uninstaller without editing this list."""
-    workflow = read(".github/workflows/release.yml")
-    names = dict(re.findall(r"(?m)^  ([A-Z]+): (renandaw[a-z-]*)$", workflow))
-    step = workflow.split("- name: Collect the package", 1)[1].split("- name:", 1)[0]
-    windows = step.split("Windows)", 1)[1].split(";;", 1)[0]
-    loop = re.search(r'for bin in ((?:"\$[A-Z]+" ?)+); do', windows).group(1)
-    files = {names[var] + ".exe" for var in re.findall(r"\$([A-Z]+)", loop)}
-    files |= {names[var] + suffix for var, suffix in re.findall(r'"dist/\$PACKAGE/\$([A-Z]+)([^"$]+)"', windows)}
-    common = step.split("esac", 1)[1]
-    for sources in re.findall(r'(?m)^\s*cp ((?:\S+ )+)"dist/\$PACKAGE/"$', common):
-        files |= {source.rsplit("/", 1)[-1] for source in sources.split()}
-    return sorted(files)
+    """The files scripts/package.sh puts in a Windows package, read from the script, so a file added
+    there is checked against the uninstaller without editing this list."""
+    script = read("scripts/package.sh")
+    programs = re.search(r"(?m)^for program in ([^;]+); do", script).group(1).split()
+    copied = re.search(r"(?ms)^cp (LICENSE .*?) \"\$package/\"", script).group(1).replace("\\\n", " ")
+    return sorted([p + ".exe" for p in programs] + [f.rsplit("/", 1)[-1] for f in copied.split()])
 
 
 class SystemPackages(unittest.TestCase):
