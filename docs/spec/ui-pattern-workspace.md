@@ -97,7 +97,9 @@ meaning, and letters being notes while the computer keyboard plays. Everything u
   Dragging a block's left edge does not reach before the start of a pattern that does not repeat.
   While the Playlist has the focus, P is Draw rather than the key map's plug-in editor, and the
   tool letters cannot be changed in Settings.
-- Slip moves by the snap, or by sixteenths when the snap is as long as the pattern.
+- Slip moves by the snap, or by sixteenths when the snap is as long as the pattern. Slice cuts at
+  the snap, or at a sixteenth when no snap line lies inside the clip.
+- A drag straight up or down changes a clip's row and keeps its start, on the snap or not.
 
 ## Mixer
 

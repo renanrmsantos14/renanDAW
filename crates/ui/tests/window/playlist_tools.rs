@@ -187,6 +187,39 @@ fn slice_cuts_a_block_at_the_pointer() {
 }
 
 #[test]
+fn slice_cuts_at_a_snap_with_no_line_inside_the_block() {
+    let mut h = with_one();
+    key(&mut h, Key::C);
+    let p = at(&h, 0, 2.1);
+    click(&mut h, p);
+    assert_eq!(places(&h), [(0, 0.0, 2.0, 0.0, true), (0, 2.0, 2.0, 2.0, true)]);
+}
+
+#[test]
+fn a_slip_that_moves_nothing_keeps_an_offset_past_the_last_step() {
+    let mut h = with_one();
+    key(&mut h, Key::S);
+    // Dragged far left: as late as a slip goes.
+    let (from, to) = (at(&h, 0, 3.0), at(&h, 0, -3.0));
+    left(&mut h, from, to);
+    assert_eq!(places(&h)[0].3, 3.75, "a sixteenth before the pattern's end");
+    snap(&mut h, "Beat");
+    let from = at(&h, 0, 2.0);
+    left(&mut h, from, from + egui::vec2(5.0, 0.0));
+    assert_eq!(places(&h)[0].3, 3.75);
+}
+
+#[test]
+fn a_drag_straight_down_keeps_a_start_off_the_snap() {
+    let mut h = with_one();
+    let (from, to) = (at(&h, 0, 1.0), at(&h, 0, 2.5));
+    drag(&mut h, from, to, egui::PointerButton::Primary, Modifiers::ALT);
+    let (from, to) = (at(&h, 0, 2.0), at(&h, 1, 2.0));
+    left(&mut h, from, to);
+    assert_eq!(stands(&h), [(1, 1.5)]);
+}
+
+#[test]
 fn a_selection_moves_and_is_deleted_together() {
     let mut h = playlist();
     for (row, beat) in [(0, 1.0), (1, 5.0)] {

@@ -332,7 +332,9 @@ impl App {
                     return;
                 }
                 if action != "selection.delete" {
-                    self.status = Status::Hint("In the Playlist, click a row to place the chosen pattern".into());
+                    let hint =
+                        "In the Playlist, Delete removes picked patterns, Mute (T) silences them, Shift+drag copies";
+                    self.status = Status::Hint(hint.into());
                 } else if let Some(unplace) = self.unplace_selected() {
                     actions.push(unplace);
                 }

@@ -339,6 +339,9 @@ fn begin(
         (Tool::Mute, Some(c)) => Some(Gesture::Mute { clips: group(state, c.clip), enabled: !c.enabled, last: at }),
         (Tool::Slip, Some(c)) => Some(Gesture::Slip { clip: c.clip, from: at, was: c.offset, offset: c.offset }),
         (Tool::Slice, Some(c)) => {
+            // A snap with no line inside the block would never cut it: sixteenths then.
+            let inside = floor(c.start, step) + step < c.end() - 1e-6;
+            let step = if inside { step } else { SIXTEENTH.min(c.length / 2.0) };
             let cut = round(geo.beat(at.x), step);
             if cut > c.start + 1e-6 && cut < c.end() - 1e-6 {
                 actions.push(Action::new("clip.split", json!({ "clip": c.clip.0, "at": cut })));
@@ -387,7 +390,12 @@ fn follow(
             let first = held.iter().map(|c| c.start).fold(lead.start, f64::min);
             let top = held.iter().map(|c| c.row).min().unwrap_or(lead.row);
             let bottom = held.iter().map(|c| c.row).max().unwrap_or(lead.row);
-            let beats = (round(lead.start + geo.beat(at.x) - geo.beat(from.x), step) - lead.start).max(-first);
+            // A drag straight up or down changes the row only: a start off the snap stays.
+            let beats = if (at.x - from.x).abs() <= SLOP {
+                0.0
+            } else {
+                (round(lead.start + geo.beat(at.x) - geo.beat(from.x), step) - lead.start).max(-first)
+            };
             let rows = (geo.row(at.y) as isize - geo.row(from.y) as isize)
                 .clamp(-(top as isize), (MAX_ROWS - 1).saturating_sub(bottom) as isize);
             let copy = mods.shift;
@@ -436,9 +444,14 @@ fn follow(
             }
             // A snap as long as the pattern would leave one place to start at: sixteenths then.
             let step = if step < p.length { step } else { SIXTEENTH.min(p.length / 2.0) };
-            // Dragging the contents right starts the place earlier in the pattern.
-            let by = round(geo.beat(at.x) - geo.beat(from.x), step);
-            *offset = (*was - by).clamp(0.0, (p.length - step).max(0.0));
+            // Dragging the contents right starts the place earlier in the pattern. The distance
+            // dragged counts, also past the song's start, where no beat lies under the pointer.
+            let by = round(f64::from((at.x - from.x) / geo.zoom), step);
+            // An offset past the last step, left by a cut or a command, is not pulled back by a
+            // drag that moves nothing.
+            let last = (p.length - step).max(0.0);
+            let last = if *was < p.length { last.max(*was) } else { last };
+            *offset = (*was - by).clamp(0.0, last);
         }
         Gesture::Select { from, to, at: origin, base, on } => {
             *to = (geo.beat(at.x), (at.y - geo.top) / ROW);
