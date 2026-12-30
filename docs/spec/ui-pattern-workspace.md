@@ -69,12 +69,21 @@ copies and removes patterns.
 ## Piano Roll
 
 - A window of its own: title with a track menu (tracks holding notes are marked), tools, keyboard,
-  grid, and a lane below for velocity, pan and the other note properties.
+  grid, and a lane below for velocity and the other note properties.
 - Draw: left click adds a note as long as the last one touched, a drag moves it, its right edge
-  resizes it, right click deletes. Ctrl+drag selects. Alt+wheel over a note changes its property.
+  resizes it, right click deletes. Ctrl+drag selects. Alt+wheel over a note changes its velocity, or its release
+  velocity while that lane shows alone: of the selected notes when the note is one of them; one turn
+  is one undo step, sent when Alt is let go or the pointer leaves the note. With Zoom, a click
+  zooms in twice, a drag zooms to the stretch and right click shows the whole length. A faint note
+  of another track of the pattern, double-clicked with the right button, opens that track.
 - Tools: Draw P, Paint B, Delete D, Mute T, Slice C, Select E, Zoom Z.
 - The other tracks' notes of the same pattern show faintly, and the scale is highlighted. Every
   function of today's editor stays.
+- The tools sit in the window's title bar; in a narrower window they, and then the other controls,
+  move into menus. The lane's chooser sits at its left: velocity, release velocity, slide and
+  pressure (a note has no pan).
+- A pattern never placed in the Playlist takes every note edit; the loop, crop and split controls,
+  which act on a placed clip, are hidden or grayed there.
 
 ## Playlist
 

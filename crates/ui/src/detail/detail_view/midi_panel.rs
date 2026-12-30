@@ -177,7 +177,21 @@ pub(super) fn midi_panel(
             Pos2::new((left + tools_width()).min(area.right()), area.bottom()),
         )
     };
-    tools_part(ui, painter, part, panel, midi, actions);
+    tools_part(ui, painter, part, panel, true, midi, actions);
+}
+
+/// How wide the note tools are beside the Piano Roll window's editor.
+pub(crate) fn window_tools_width() -> f32 {
+    tools_width() + 16.0
+}
+
+/// The note tools beside the Piano Roll window's editor, in `area`: the same part the detail area
+/// shows, without the clip's swing, which the clip's own panel holds.
+pub(crate) fn window_tools(ui: &mut Ui, area: Rect, midi: MidiTools<'_, '_>, actions: &mut Vec<Action>) {
+    let painter = ui.painter_at(area);
+    painter.rect_filled(area, 0.0, crate::detail::detail_fill("panel"));
+    painter.vline(area.left() + 0.5, area.y_range(), theme::hairline(crate::kit::element::row_line()));
+    tools_part(ui, &painter, area.shrink(8.0), &AudioPanel::default(), false, midi, actions);
 }
 
 /// The Swing row at the foot of the Notes tab (#1221, `docs/spec/swing.md`): its name says whose swing the
@@ -253,6 +267,7 @@ fn tools_part(
     painter: &egui::Painter,
     part: Rect,
     panel: &AudioPanel,
+    swing: bool,
     midi: MidiTools<'_, '_>,
     actions: &mut Vec<Action>,
 ) {
@@ -285,7 +300,7 @@ fn tools_part(
     }
     // The clip's swing, under the Notes tab's tools: the clip's own, so it works whatever the
     // tools act on.
-    if let Some(end) = notes_end {
+    if let Some(end) = notes_end.filter(|_| swing) {
         swing_row(ui, painter, body, end + spacing.gap, tools.address, panel, spacing.field, actions);
     }
     // Escape leaves Quantise for the Notes tab, as it closed the quantise block before (Escape also

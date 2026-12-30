@@ -50,16 +50,20 @@ pub enum Tool {
     /// A click mutes a note, or unmutes it; a drag sets every note it passes over to the state the
     /// first note the stroke touched takes (› Muting in `docs/spec/ui-clip-editor.md`).
     Mute,
+    /// A click zooms in at the pointer; dragging a stretch zooms to it; the right button shows
+    /// the whole clip.
+    Zoom,
 }
 
 impl Tool {
-    pub const ALL: [(Self, &'static str); 6] = [
+    pub const ALL: [(Self, &'static str); 7] = [
         (Self::Select, "Select"),
         (Self::Draw, "Draw"),
         (Self::Paint, "Paint"),
-        (Self::Erase, "Erase"),
+        (Self::Erase, "Delete"),
         (Self::Slice, "Slice"),
         (Self::Mute, "Mute"),
+        (Self::Zoom, "Zoom"),
     ];
 }
 
@@ -124,6 +128,8 @@ pub(super) enum Gesture {
     VelocityLine { from: Pos2 },
     /// A rectangle selects the notes it touches; `add` keeps the selection.
     Select { from: Pos2, add: bool },
+    /// The Zoom tool's drag: the stretch of time it covers fills the grid.
+    Zoom { from: Pos2 },
     /// The selection's velocities follow the grabbed stem.
     Velocity { from: Pos2, grabbed: usize },
     /// Ctrl and a drag on a stem: the selection's velocity range follows the pointer, from the
@@ -178,6 +184,10 @@ impl Gesture {
         }
     }
 }
+
+/// What the other place the editor shows keeps: the tool, whether the note tools show, the MPE
+/// mode and its lanes.
+pub(crate) type Other = (Tool, bool, Option<ExpressionKind>, [bool; 4]);
 
 /// What the piano roll keeps between frames.
 #[derive(Debug, Clone, PartialEq)]
@@ -240,6 +250,10 @@ pub struct PianoRollState {
     pub transform: Transform,
     /// The toolbar's tool.
     pub tool: Tool,
+    /// Whether the editor is the Piano Roll window's, and the tool and note tools part of the
+    /// other place, which it goes back to ([`Self::set_window`]).
+    pub(super) in_window: bool,
+    pub(crate) other: Other,
     /// Notes placed over others of their key replace them: Allow stacked notes off (Settings; the
     /// window sets it each frame).
     pub notes_replace: bool,
@@ -360,6 +374,9 @@ pub struct PianoRollState {
     /// double-click time has passed with no second click (› Right-click menu).
     pub(super) menu: Option<MenuAt>,
     pub(super) menu_waiting: Option<(f64, MenuAt)>,
+    /// The note the pointer was over last frame, where Alt and the wheel change its value.
+    pub(super) hover_note: Option<usize>,
+    pub(super) wheel_edit: Option<super::wheel::WheelEdit>,
 }
 
 impl PianoRollState {
@@ -382,6 +399,8 @@ impl Default for PianoRollState {
             scroll: Vec2::ZERO,
             beat_width: 40.0,
             zoom_reach: 0.0,
+            hover_note: None,
+            wheel_edit: None,
             key_height: DEFAULT_KEY_HEIGHT,
             selected: BTreeSet::new(),
             expression: None,
@@ -405,6 +424,9 @@ impl Default for PianoRollState {
             tools_tab: ToolsTab::default(),
             transform: Transform::default(),
             tool: Tool::Select,
+            in_window: false,
+            // The window starts drawing, its note tools put away (› Piano Roll).
+            other: (Tool::Draw, false, None, [true, true, true, false]),
             notes_replace: true,
             covered_whole: true,
             highlight_scale: true,
@@ -659,7 +681,7 @@ impl PianoRollState {
                 return None;
             }
             "pianoRoll.tool1" | "pianoRoll.tool2" | "pianoRoll.tool3" | "pianoRoll.tool4" | "pianoRoll.tool5"
-            | "pianoRoll.tool6" => {
+            | "pianoRoll.tool6" | "pianoRoll.tool7" => {
                 if let Some(tool) = tool_of(action) {
                     self.tool = tool;
                 }
@@ -974,6 +996,29 @@ impl PianoRollState {
         self.scroll.x = (start.max(0.0) as f32 * self.beat_width).max(0.0);
     }
 
+    /// Says where the editor is shown. The window and the detail area each keep their tool and
+    /// whether the note tools show: the window draws, the detail area selects, as before.
+    pub fn set_window(&mut self, window: bool) {
+        if self.in_window != window {
+            self.in_window = window;
+            let now = (self.tool, self.tools_open, self.expression, self.mpe.lanes);
+            (self.tool, self.tools_open, self.expression, self.mpe.lanes) = std::mem::replace(&mut self.other, now);
+        }
+    }
+
+    /// Whether the detail area's note tools show, wherever the editor is now.
+    pub fn detail_tools_open(&self) -> bool {
+        if self.in_window { self.other.1 } else { self.tools_open }
+    }
+
+    pub fn set_detail_tools_open(&mut self, open: bool) {
+        if self.in_window {
+            self.other.1 = open;
+        } else {
+            self.tools_open = open;
+        }
+    }
+
     /// Forgets the clip, so the next one shown is fitted to the view again. The window's tools
     /// tab and quantise settings stay as they are.
     pub fn hide(&mut self) {
@@ -1161,6 +1206,9 @@ pub struct Context<'a> {
     pub start_marker: Option<f64>,
     /// The clip is on the arrangement: a click on the ruler sets where playback starts (#951).
     pub seeks: bool,
+    /// In the Piano Roll window, the room in its title bar for the toolbar, which the editor
+    /// then does without; `None` in the detail area.
+    pub header: Option<egui::Rect>,
 }
 
 /// The most cuts Chop on grid makes in one go.

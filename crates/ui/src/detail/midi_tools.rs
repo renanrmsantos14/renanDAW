@@ -11,6 +11,8 @@ use std::collections::BTreeSet;
 use renandaw_engine::model::Note;
 use serde_json::{Value, json};
 
+use crate::detail::piano_roll::PianoClip;
+
 /// The tools part's width in a row, beside the Clip part.
 pub const TOOLS_WIDTH: f32 = 128.0;
 
@@ -99,7 +101,20 @@ pub struct Tools<'a> {
     pub nothing: bool,
 }
 
-impl Tools<'_> {
+impl<'a> Tools<'a> {
+    /// The tools on `piano`'s notes, `selected` of them; `span` says a time selection is up.
+    pub(crate) fn of(piano: &'a PianoClip, selected: &'a BTreeSet<usize>, span: bool) -> Self {
+        Self {
+            address: &piano.address,
+            notes: &piano.notes,
+            selected,
+            length: piano.length,
+            bar_beats: piano.bar_beats,
+            // A time selection with no note in it gives the tools nothing to act on.
+            nothing: selected.is_empty() && span,
+        }
+    }
+
     /// The params a tool's command takes: the clip's address and, with notes selected, their
     /// indices (`notes` left out means the whole clip, as the commands take it).
     pub(crate) fn params(&self) -> Value {

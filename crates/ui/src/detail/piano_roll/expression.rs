@@ -275,6 +275,11 @@ pub(super) fn lanes_height(state: &PianoRollState) -> f32 {
     HEADER + LANE_START * state.mpe.lanes.iter().filter(|on| **on).count().max(1) as f32
 }
 
+/// The lanes MPE shows, in their order.
+pub(super) fn shown_lanes(state: &PianoRollState) -> Vec<Lane> {
+    Lane::ALL.iter().zip(state.mpe.lanes).filter(|(_, on)| *on).map(|(l, _)| *l).collect()
+}
+
 /// Splits `room`, the space below the notes, into the lanes shown while MPE is on, and returns
 /// the velocity lane's part (empty at the room's foot when it is hidden). With MPE off the room
 /// is the velocity lane's.
@@ -286,7 +291,7 @@ pub(super) fn split_lanes(state: &mut PianoRollState, room: Rect) -> Rect {
     }
     let header = Rect::from_min_max(room.min, Pos2::new(room.right(), (room.top() + HEADER).min(room.bottom())));
     state.mpe.header = Some(header);
-    let shown: Vec<Lane> = Lane::ALL.iter().zip(state.mpe.lanes).filter(|(_, on)| *on).map(|(l, _)| *l).collect();
+    let shown = shown_lanes(state);
     let body = Rect::from_min_max(Pos2::new(room.left(), header.bottom()), room.max);
     let each = body.height() / shown.len().max(1) as f32;
     let mut velocity = Rect::from_min_max(room.left_bottom(), room.right_bottom());
@@ -990,17 +995,14 @@ pub(super) fn band_width(layout: &Layout) -> f32 {
     ((layout.key_height - 2.0) * share).min(MAX_BAND * share / 0.5).max(2.0)
 }
 
-/// The middle line of `note`'s band while pitch bends are drawn as bent notes and its curve is
-/// `curve`; empty when they are not. A note without a pitch curve is a band too, straight along
-/// the middle of its row, so every note is drawn at one thickness while bends are drawn as bent
-/// notes, bent or not.
+/// The line a note with a pitch curve is drawn along while bends are drawn as bent notes
+/// (› MPE › Bent notes). Empty otherwise: a note without a bend fills its row, as any block.
 pub(super) fn band_line(layout: &Layout, note: &Note, curve: &[ExpressionPoint]) -> Vec<Pos2> {
     if !layout.bent {
         return Vec::new();
     }
     if curve.is_empty() && !has_curve(note, ExpressionKind::Pitch) {
-        let rect = layout.note_rect(note);
-        return vec![rect.left_center(), rect.right_center()];
+        return Vec::new();
     }
     curve_line(layout, note, ExpressionKind::Pitch, layout.grid, curve)
 }

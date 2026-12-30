@@ -1442,16 +1442,9 @@ impl App {
                 // tools beside them while they are shown (the toolbar's three-slider button;
                 // › Note tools).
                 let selected = piano_roll.acting().clone();
-                // A time selection with no note in it gives the tools nothing to act on.
-                let nothing = selected.is_empty() && piano_roll.span_end().is_some();
-                let tools = crate::detail::midi_tools::Tools {
-                    address: &piano.address,
-                    notes: &piano.notes,
-                    selected: &selected,
-                    length: piano.length,
-                    bar_beats: piano.bar_beats,
-                    nothing,
-                };
+                let span = piano_roll.span_end().is_some();
+                let tools = crate::detail::midi_tools::Tools::of(piano, &selected, span);
+                piano_roll.set_window(false);
                 let show_tools = piano_roll.tools_open;
                 let midi = (!info.audio).then_some(detail_view::MidiTools {
                     tools: &tools,
@@ -1461,7 +1454,15 @@ impl App {
                 let (rest, picked) = detail_view::show_clip_column(ui, &editor, info, stacked, midi, actions);
                 let picked = detail_view::Picked { showing: picked.showing, ..detail_view::Picked::default() };
                 let seeks = matches!(piano.address.get("clip"), Some(serde_json::Value::Number(_)));
-                let cx = piano_roll::Context { options, keymap: &keymap, copied, playhead, start_marker, seeks };
+                let cx = piano_roll::Context {
+                    options,
+                    keymap: &keymap,
+                    copied,
+                    playhead,
+                    start_marker,
+                    seeks,
+                    header: None,
+                };
                 piano_roll::show(ui, rest, piano, piano_roll, cx, actions);
                 // A press anywhere in a MIDI clip's detail area, its panel and note tools too,
                 // keeps the keys with the piano roll: Ctrl+X, Ctrl+D and the others go on acting
@@ -1600,7 +1601,10 @@ impl App {
         }
         // A ghost note double-clicked with the right button: its clip takes over the editor.
         if let Some(clip) = self.piano_roll.open_ghost.take() {
+            // A pattern's ghost is another of its tracks, on no clip: that track is edited.
+            let placed = |s: &Session| crate::detail::piano_roll_ghosts::clip_at(s.project(), clip).is_some();
             match clip {
+                ClipRef::Arrangement(track, _) if !self.session().is_some_and(placed) => self.pick_channel(track),
                 ClipRef::Arrangement(track, id) => {
                     if !self.in_workspace() {
                         self.show_view(View::Arrangement, false);

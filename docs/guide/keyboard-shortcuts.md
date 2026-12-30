@@ -90,7 +90,7 @@ The project you leave stops playing.
 | Ctrl+P | `view.quickAdd` | Anywhere, with a project open | Opens the quick-add palette in the middle of the window. The buttons along its bottom (Instruments, Effects, Samples, Presets) narrow what it lists, and with Instruments or Effects on, buttons under the field narrow plug-ins to VST2, VST3 or CLAP; each plug-in shows its format at the right. Type part of a name: Up and Down move through what it finds, and Enter (or a click) adds the lit effect or instrument to the selected track, or puts the lit sample or MIDI file on that track (on a new track below it when the track cannot hold the file), at the beat under the pointer or at the play start marker. With no track selected, a device gets a new track of its own. Escape or a click outside closes it. |
 | Ctrl+Alt+Shift+M | `view.sampleMap` | Anywhere | Shows or hides the sample map in the main area. The sample map places your samples on a map by how they sound, so similar sounds are close together. Escape on the map closes it too. |
 | Ctrl+Alt+M | `view.sampleMapWindow` | Anywhere | Opens the sample map in a window of its own, or puts it back in the main window. |
-| 1 to 6 | `arrangement.tool1` … `arrangement.tool6` | Arrangement | With the Arrangement's toolbar on (Settings › Arrangement › Toolbar) and the Arrangement clicked last, choose its Select, Range, Split, Erase, Draw and Mute tools. With the piano roll clicked last, the same keys choose the piano roll's tools. |
+| 1 to 6 | `arrangement.tool1` … `arrangement.tool6` | Arrangement | With the Arrangement's toolbar on (Settings › Arrangement › Toolbar) and the Arrangement clicked last, choose its Select, Range, Split, Erase, Draw and Mute tools. With the piano roll clicked last, the number keys choose the piano roll's tools. |
 | Ctrl+1, Ctrl+2, Ctrl+3, Ctrl+4 | `arrangement.gridNarrow`, `arrangement.gridWiden`, `arrangement.gridTriplet`, `arrangement.gridSnap` | Arrangement | With the Arrangement clicked last, make its grid finer or coarser, turn triplets on or off, or turn snapping on or off. With the piano roll clicked last, the same keys change the piano roll's grid. |
 | Alt+Up, Alt+Down | `selection.takeUp`, `selection.takeDown` | Arrangement | Swaps each selected part of a comp (a part put on the track from a take lane) for the same span of the take above or below it, going round the takes. |
 | Ctrl+K | `view.computerKeyboard` | Anywhere | Turns the computer keyboard's notes on or off. While on, A W S E D F T G Y H U J K (and O L P ;) play the armed tracks like a piano's keys, Z and X move the octave and C and V the velocity, and those keys run no shortcut. The control bar's button with a small piano on it does the same. |
@@ -174,13 +174,14 @@ Settings go on working. Click in the Arrangement or the Launcher to give the key
 
 | Key | Action | Where | What it does |
 |---|---|---|---|
-| 1 | `pianoRoll.tool1` | Piano roll | Chooses the **Select** tool: click a note to select it, drag to move it or to draw a selection box. |
-| 2 | `pianoRoll.tool2` | Piano roll | Chooses the **Draw** tool: click to add a note, drag to set its length. |
-| 3 | `pianoRoll.tool3` | Piano roll | Chooses the **Paint** tool: drag to add a note on every grid step you pass over. |
-| 4 | `pianoRoll.tool4` | Piano roll | Chooses the **Erase** tool: click or drag over notes to delete them. |
-| 5 | `pianoRoll.tool5` | Piano roll | Chooses the **Slice** tool: click a note to cut it in two at that point. |
-| 6 | `pianoRoll.tool6` | Piano roll | Chooses the **Mute** tool: click or drag over notes to mute or unmute them. |
-| B | `pianoRoll.draw` | Piano roll | Switches between the Select and Draw tools. |
+| E, 1 | `pianoRoll.tool1` | Piano roll | Chooses the **Select** tool: click a note to select it, drag to move it or to draw a selection box. |
+| P, 2 | `pianoRoll.tool2` | Piano roll | Chooses the **Draw** tool: click to add a note, drag to set its length. |
+| B, 3 | `pianoRoll.tool3` | Piano roll | Chooses the **Paint** tool: drag to add a note on every grid step you pass over. |
+| D, 4 | `pianoRoll.tool4` | Piano roll | Chooses the **Delete** tool: click or drag over notes to delete them. |
+| C, 5 | `pianoRoll.tool5` | Piano roll | Chooses the **Slice** tool: click a note to cut it in two at that point. |
+| T, 6 | `pianoRoll.tool6` | Piano roll | Chooses the **Mute** tool: click or drag over notes to mute or unmute them. |
+| Z, 7 | `pianoRoll.tool7` | Piano roll | Chooses the **Zoom** tool: drag over a stretch of time to zoom to it. |
+| none | `pianoRoll.draw` | Piano roll | Switches between the Select and Draw tools. No key by default: give it one in Settings. |
 | Ctrl+A | `pianoRoll.selectAll` | Piano roll | Selects every note in the clip. |
 | Escape | `pianoRoll.deselect` | Piano roll | Clears the note selection. |
 | Left | `pianoRoll.earlier` | Piano roll | Moves the selected notes to the previous grid line: the first of them lands on it, and the others keep their distance to it. |
