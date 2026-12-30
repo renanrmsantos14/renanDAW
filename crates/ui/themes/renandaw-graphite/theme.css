@@ -51,6 +51,9 @@
   menu-bar, project-tabs, toolbar, status-bar { background-color: color-mix(in oklab, var(--ground), var(--surface) 65%); }
   browser { background-color: color-mix(in oklab, var(--ground), var(--surface) 45%); }
   dialog, popup, menu, tooltip { border-radius: 10px; }
+  workspace-window { border-radius: 10px; padding: 0 2px 2px; }
+  workspace-window[filled] { border-radius: 0; padding: 0; }
+  window-switch { border-radius: 8px; }
   mixer, device-panel, theme-card, drop-target[kind="append"] { border-radius: 8px; }
   button, dropdown, text-input, value { border-radius: 6px; }
 }

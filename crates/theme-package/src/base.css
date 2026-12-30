@@ -149,6 +149,20 @@ dialog-actions { gap: 4px; }
 /* What floats over the window takes the panel color over the user-agent sheet's plain one, so a
    theme's text stays readable on it. */
 menu, popup, dialog { background-color: var(--panel-background); }
+
+/* The pattern workspace: its windows, each a surface with a hairline edge and a shadow, or a part of
+   the window with neither while it fills the workspace; a title bar a step lighter, its title bright
+   on the window in use; and the control bar's group of buttons that open and close them. */
+workspace-window { background-color: var(--panel-background); border-width: 1px; border-color: var(--border-strong); border-radius: 6px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.67); }
+workspace-window[filled] { border-width: 0; border-radius: 0; box-shadow: none; padding: 0; }
+workspace-window-title { background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 4%); color: var(--text-secondary); border-width: 0 0 1px; border-color: var(--border); }
+workspace-window-title[checked] { color: var(--text-primary); }
+button[kind="window-tool"] { background-color: transparent; color: var(--text-secondary); }
+button[kind="window-tool"]:hover { background-color: var(--control-background); color: var(--text-primary); }
+window-switch { background-color: color-mix(in srgb, var(--panel-background), var(--text-primary) 5%); border-radius: 6px; }
+button[kind="window"] { background-color: transparent; color: var(--text-secondary); }
+button[kind="window"]:hover { background-color: var(--control-background); color: var(--text-primary); }
+button[kind="window"][checked] { background-color: var(--control-activeBackground); color: var(--text-primary); }
 list-row { color: var(--text-secondary); }
 list-row[selected] { color: var(--text-primary); }
 
