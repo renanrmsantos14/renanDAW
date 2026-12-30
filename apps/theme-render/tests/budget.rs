@@ -138,42 +138,48 @@ use renandaw_theme_render::{Subject, scenes};
 /// the styles worked out after a theme or color change by the same: the new module and its field
 /// each read once a frame (489 and 468; 504 and 483 on Windows, where the same was added but was
 /// not measured).
+///
+/// The pattern workspace's windows on the control bar (`window-switch`, a group of four
+/// `button[kind="window"]`, where the view switch painted its names without an element) raised every
+/// scene by 6 nodes (the group, its buttons and the ink of their keys) and 2 identities, and the
+/// styles worked out after a theme or color change by 2 (495 and 470, 755 and 730; 510 and 485, 770
+/// and 745 on Windows, where the same was added but was not measured).
 #[cfg(not(windows))]
 const RECORDED: [(&str, Counts); 2] = [
     (
         "launcher",
         Counts {
-            nodes: 489,
-            identities: 468,
+            nodes: 495,
+            identities: 470,
             unstyled: 0,
             fresh: 0,
             paint_callbacks: 0,
             theme_change_frames: 2,
             theme_change_style_frames: 0,
-            theme_change_fresh: 468,
+            theme_change_fresh: 470,
             hover_frames: 3,
             hover_style_frames: 0,
             hover_fresh: 1,
             color_change_frames: 2,
-            color_change_fresh: 469,
+            color_change_fresh: 471,
         },
     ),
     (
         "expanded-fm-synth",
         Counts {
-            nodes: 749,
-            identities: 728,
+            nodes: 755,
+            identities: 730,
             unstyled: 0,
             fresh: 0,
             paint_callbacks: 0,
             theme_change_frames: 2,
             theme_change_style_frames: 0,
-            theme_change_fresh: 728,
+            theme_change_fresh: 730,
             hover_frames: 4,
             hover_style_frames: 0,
             hover_fresh: 1,
             color_change_frames: 2,
-            color_change_fresh: 729,
+            color_change_fresh: 731,
         },
     ),
 ];
@@ -185,37 +191,37 @@ const RECORDED: [(&str, Counts); 2] = [
     (
         "launcher",
         Counts {
-            nodes: 504,
-            identities: 483,
+            nodes: 510,
+            identities: 485,
             unstyled: 0,
             fresh: 0,
             paint_callbacks: 0,
             theme_change_frames: 2,
             theme_change_style_frames: 0,
-            theme_change_fresh: 483,
+            theme_change_fresh: 485,
             hover_frames: 3,
             hover_style_frames: 0,
             hover_fresh: 1,
             color_change_frames: 2,
-            color_change_fresh: 484,
+            color_change_fresh: 486,
         },
     ),
     (
         "expanded-fm-synth",
         Counts {
-            nodes: 764,
-            identities: 743,
+            nodes: 770,
+            identities: 745,
             unstyled: 0,
             fresh: 0,
             paint_callbacks: 0,
             theme_change_frames: 2,
             theme_change_style_frames: 0,
-            theme_change_fresh: 743,
+            theme_change_fresh: 745,
             hover_frames: 4,
             hover_style_frames: 0,
             hover_fresh: 1,
             color_change_frames: 2,
-            color_change_fresh: 744,
+            color_change_fresh: 746,
         },
     ),
 ];
