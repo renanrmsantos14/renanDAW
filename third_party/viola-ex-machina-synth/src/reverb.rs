@@ -12,7 +12,7 @@
 //
 // You should have received a copy of the GNU Lesser General Public License along with Viola Ex Machina.
 // If not, see <https://www.gnu.org/licenses/>.
-// Modified by renanDAW contributors on 2026-12-25; see ../VENDORED.md for the change list.
+// Modified by renanDAW contributors on 2026-12-25 and 2026-12-30; see ../VENDORED.md for the change list.
 
 use realfft::{ComplexToReal, RealFftPlanner, RealToComplex};
 use rustfft::num_complex::Complex;
@@ -99,9 +99,7 @@ impl Reverb {
 
         let mask = self.output_ring.len() - 1;
         self.input_ring[self.position] = input;
-        for i in 0..self.ir.len() {
-            self.output_ring[(self.position + i) & mask] += input * self.ir[i];
-        }
+        add_to_ring(&mut self.output_ring, self.position, self.ir.iter().map(|tap| input * tap));
 
         // Process the blocks.
 
@@ -112,9 +110,7 @@ impl Reverb {
 
                 self.real_temp[..half_width]
                     .copy_from_slice(&self.input_ring[self.position + 1 - half_width..self.position + 1]);
-                for i in half_width..block.width {
-                    self.real_temp[i] = 0.0;
-                }
+                self.real_temp[half_width..block.width].fill(0.0);
                 let spectrum_width = half_width + 1;
                 if block
                     .fft_forward
@@ -125,13 +121,13 @@ impl Reverb {
                     )
                     .is_err()
                 {
-                    self.real_temp[..block.width].fill(0.0);
+                    self.complex_temp[..spectrum_width].fill(Complex::<f32>::new(0.0, 0.0));
                 }
 
                 // Perform the convolution in frequency space by multiplying the transformed input and IR.
 
-                for i in 0..block.ir.len() {
-                    self.complex_temp[i] *= block.ir[i];
+                for (bin, ir) in self.complex_temp.iter_mut().zip(&block.ir) {
+                    *bin *= ir;
                 }
 
                 // Transform back and add it to the output buffer.
@@ -148,9 +144,8 @@ impl Reverb {
                     self.real_temp[..block.width].fill(0.0);
                 }
                 let scale = 1.0 / block.width as f32;
-                for i in 0..block.width {
-                    self.output_ring[(self.position + 1 + i) & mask] += scale * self.real_temp[i];
-                }
+                let start = (self.position + 1) & mask;
+                add_to_ring(&mut self.output_ring, start, self.real_temp[..block.width].iter().map(|x| scale * x));
             }
         }
 
@@ -160,6 +155,17 @@ impl Reverb {
         self.output_ring[self.position] = 0.0;
         self.position = (self.position + 1) & mask;
         result
+    }
+}
+
+/// Adds `samples` to `ring` from `start` on, going around at the end.
+fn add_to_ring(ring: &mut [f32], start: usize, mut samples: impl Iterator<Item = f32>) {
+    let (head, tail) = ring.split_at_mut(start);
+    for (out, sample) in tail.iter_mut().zip(&mut samples) {
+        *out += sample;
+    }
+    for (out, sample) in head.iter_mut().zip(samples) {
+        *out += sample;
     }
 }
 

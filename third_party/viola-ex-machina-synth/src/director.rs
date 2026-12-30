@@ -12,12 +12,13 @@
 //
 // You should have received a copy of the GNU Lesser General Public License along with Viola Ex Machina.
 // If not, see <https://www.gnu.org/licenses/>.
-// Modified by renanDAW contributors on 2026-12-25 and 2026-12-28; see ../VENDORED.md for the change list.
+// Modified by renanDAW contributors on 2026-12-25, 2026-12-28 and 2026-12-30; see ../VENDORED.md for the change list.
 
 use crate::filter::{Filter, LowpassFilter, ResonantFilter};
-use crate::instrument::{max_output_size, Instrument};
+use crate::instrument::{max_output_size, spectrum_profile, Instrument};
 use crate::random::Random;
 use crate::reverb::Reverb;
+use crate::spectral::Spectral;
 use crate::{Articulation, InstrumentType, SAMPLE_RATE};
 use realfft::RealFftPlanner;
 use std::cell::RefCell;
@@ -69,7 +70,7 @@ pub struct Director {
     pub instrument_count: usize,
     pub articulation: Articulation,
     pub random: Random,
-    pub fft_planner: RefCell<RealFftPlanner<f32>>,
+    spectral: RefCell<Spectral>,
     left_mute_filter: LowpassFilter,
     right_mute_filter: LowpassFilter,
     apply_filter: bool,
@@ -111,7 +112,8 @@ pub struct Division {
     tremolo_down_bow: Vec<bool>,
     envelope_after_transitions: f32,
     frequency_after_transitions: f32,
-    instrument_pan: Vec<f32>,
+    /// The left and right gain of each instrument.
+    instrument_pan: Vec<(f32, f32)>,
     bow_position_shift: Vec<f32>,
     noise_position: Vec<usize>,
     noise_filter: Vec<ResonantFilter>,
@@ -148,13 +150,14 @@ impl Director {
             divisions.push(division);
         }
 
+        let (coeff, phase_shift) = spectrum_profile(instrument_type);
         let mut result = Self {
             divisions: RefCell::new(divisions),
             instrument_type: instrument_type,
             instrument_count: instrument_count,
             articulation: Articulation::Arco,
             random: Random::seeded(DIRECTOR_SEED),
-            fft_planner: RefCell::new(planner),
+            spectral: RefCell::new(Spectral::new(planner, max_output_size / 2 + 1, coeff, phase_shift)),
             left_mute_filter: LowpassFilter::new(1200.0),
             right_mute_filter: LowpassFilter::new(1200.0),
             apply_filter: true,
@@ -455,7 +458,7 @@ impl Division {
             })
             .collect();
         self.instrument_delays = vec![0; instrument_count];
-        self.instrument_pan = vec![0.0; instrument_count];
+        self.instrument_pan = vec![pan_gains(0.0); instrument_count];
         self.bow_position_shift = vec![0.0; instrument_count];
         self.envelope = vec![0.0; instrument_count];
         self.frequency = vec![440.0; instrument_count];
@@ -484,7 +487,7 @@ impl Division {
         self.current_note_articulation = Articulation::Arco;
         self.steps_until_off = 0;
         self.instrument_delays.fill(0);
-        self.instrument_pan.fill(0.0);
+        self.instrument_pan.fill(pan_gains(0.0));
         self.bow_position_shift.fill(0.0);
         self.envelope.fill(0.0);
         self.frequency.fill(440.0);
@@ -726,14 +729,19 @@ impl Division {
             Articulation::Tremolo => 1.5 * director.bow_noise_scale * director.bow_noise,
             _ => director.bow_noise_scale * director.bow_noise,
         };
+        let spectral = &mut *director.spectral.borrow_mut();
         for i in 0..self.instruments.len() {
             let mut noise =
                 noise_scale * self.instruments[i].get_volume() * director.noise_buffer[self.noise_position[i]];
             noise += 5e-5 * self.frequency[i] * self.noise_filter[i].process(noise);
-            let signal = self.instruments[i].generate(&mut director.fft_planner.borrow_mut()) + noise;
-            self.noise_position[i] = (self.noise_position[i] + 1) % director.noise_buffer.len();
-            left += self.instrument_pan[i].cos() * signal;
-            right += self.instrument_pan[i].sin() * signal;
+            let signal = self.instruments[i].generate(spectral) + noise;
+            self.noise_position[i] += 1;
+            if self.noise_position[i] >= director.noise_buffer.len() {
+                self.noise_position[i] = 0;
+            }
+            let (pan_left, pan_right) = self.instrument_pan[i];
+            left += pan_left * signal;
+            right += pan_right * signal;
         }
         if self.steps_until_off < 100 && (left.abs() > 0.001 || right.abs() > 0.001) {
             self.steps_until_off = 100;
@@ -892,11 +900,12 @@ impl Division {
     fn update_pan_positions(&mut self, director: &Director) {
         let instrument_count = self.instruments.len();
         if instrument_count == 1 {
-            self.instrument_pan[0] = 0.25 * PI;
+            self.instrument_pan[0] = pan_gains(0.25 * PI);
         } else {
             for i in 0..instrument_count {
-                self.instrument_pan[i] =
-                    0.5 * PI * (0.5 + director.stereo_width * (i as f32 / (instrument_count - 1) as f32 - 0.5));
+                self.instrument_pan[i] = pan_gains(
+                    0.5 * PI * (0.5 + director.stereo_width * (i as f32 / (instrument_count - 1) as f32 - 0.5)),
+                );
             }
         }
     }
@@ -913,6 +922,11 @@ impl Division {
             }
         }
     }
+}
+
+/// The left and right gain of an instrument panned to `angle`, from 0 (left) to PI/2 (right).
+fn pan_gains(angle: f32) -> (f32, f32) {
+    (angle.cos(), angle.sin())
 }
 
 /// Convert a FLAC encoded sample to raw audio data. Malformed or unexpected embedded data yields a
