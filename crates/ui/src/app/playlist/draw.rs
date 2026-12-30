@@ -136,7 +136,7 @@ fn block(ui: &Ui, painter: &Painter, rect: Rect, pattern: &Pattern, c: &Placed, 
     let strength = if look.ghost { 0.5 } else { 1.0 };
     let behind = ui.visuals().panel_fill;
     painter.rect_filled(rect, radius, behind.gamma_multiply(strength));
-    let wash = if look.muted { 0.14 } else { 0.24 + 0.2 * look.playing };
+    let wash = if look.muted { 0.14 } else { 0.24 + 0.1 * look.playing };
     painter.rect_filled(rect, radius, fill.gamma_multiply(wash * strength));
     if look.playing > 0.0 {
         let lit = element::PLAYLIST_CLIP.attr(element::Playing, true).look().background();
