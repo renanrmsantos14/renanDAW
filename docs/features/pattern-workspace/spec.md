@@ -20,10 +20,10 @@ Comportamento completo: [`docs/spec/ui-pattern-workspace.md`](../../spec/ui-patt
 |---|---|---|---|
 | C1 | Abrir projeto novo → Playlist ocupa a área; F6, F7 e F9 abrem as outras por cima | passou | app aberto com ajustes novos, print; `crates/ui/tests/workspace.rs` |
 | C2 | Mover, redimensionar e fechar janelas, reabrir o app → tudo volta onde estava; Ctrl+Shift+H restaura | passou | app fechado e reaberto, prints; `crates/ui/tests/workspace.rs` |
-| C3 | Trocar Pattern/Song (L) → toca só o pattern escolhido em loop, ou a Playlist | em andamento | motor e comando com teste; falta a tela |
-| C4 | F4, F2, + e − → cria, renomeia e troca o pattern, sem abrir menu | pendente | — |
+| C3 | Trocar Pattern/Song (L) → toca só o pattern escolhido em loop, ou a Playlist | em andamento | motor, comando e tela com teste; falta ouvir num computador com som |
+| C4 | F4, F2, + e − → cria, renomeia e troca o pattern, sem abrir menu | passou | app aberto, print; `crates/ui/tests/pattern_workspace.rs` |
 | C14 | Criar pattern com F4 e abrir com F7, sem colocar na Playlist → desenha e ouve as notas | pendente | — |
-| C5 | Clicar passos no Channel Rack → esquerdo liga, direito desliga, arrastar pinta | pendente | — |
+| C5 | Clicar passos no Channel Rack → esquerdo liga, direito desliga, arrastar pinta | passou | `crates/ui/tests/pattern_workspace.rs` |
 | C6 | Desenhar no Piano Roll → esquerdo cria com o último comprimento, borda estica, direito apaga | pendente | — |
 | C7 | Piano Roll aberto em janela própria → grade e velocity inteiros; notas das outras faixas ao fundo; nenhuma função atual some | pendente | — |
 | C8 | Na Playlist, pintar, cortar, deslizar, mutar, selecionar e apagar patterns → muda e soa igual ao que se vê; um desfazer por gesto | pendente | — |

@@ -234,3 +234,34 @@ fn a_rack_without_patterns_offers_a_new_one() {
     assert_eq!(patterns(&h).len(), 1);
     assert!(has(&h, &format!("{} step 16", first(&h))));
 }
+
+#[test]
+fn a_click_on_a_name_shows_the_tracks_instrument() {
+    let mut h = rack();
+    let track = &project(&h).tracks[1];
+    let (id, name) = (track.id, track.name.clone());
+    click(&mut h, &format!("Channel {name}"));
+    assert_eq!(h.state().selected_tracks(), [id]);
+}
+
+#[test]
+fn the_names_menu_opens_the_color_window() {
+    let mut h = rack();
+    let name = first(&h);
+    h.get_by_label(&format!("Channel {name}")).click_secondary();
+    h.run();
+    click(&mut h, "Color…");
+    assert!(has(&h, "Hex color"));
+}
+
+#[test]
+fn a_drag_on_swing_is_one_undo_step() {
+    let mut h = rack();
+    let before = project(&h).transport.swing;
+    let slider = h.get_by_label_contains("Swing: ").rect();
+    drag(&mut h, PointerButton::Primary, slider.left_center() + egui::vec2(4.0, 0.0), slider.right_center());
+    assert!(project(&h).transport.swing > before);
+    h.state_mut().run(&Action::new("edit.undo", json!({})));
+    h.run();
+    assert_eq!(project(&h).transport.swing, before);
+}

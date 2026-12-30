@@ -135,9 +135,7 @@ impl App {
     /// The patterns to pick, where no control bar picker is shown.
     fn pattern_list(&mut self, ui: &mut Ui, actions: &mut Vec<Action>) {
         let current = self.current_pattern();
-        let Some(project) = self.session().map(|s| s.project()) else { return };
-        let patterns: Vec<(ContentId, String)> =
-            project.contents.iter().filter(|c| c.is_pattern()).map(|c| (c.id, c.name.clone())).collect();
+        let patterns = self.pattern_names();
         ui.horizontal_wrapped(|ui| {
             for (id, name) in patterns {
                 if controls::button(ui, &name).clicked() && current != Some(id) {
@@ -154,11 +152,8 @@ impl App {
     /// The header and the channel rows of the current pattern.
     pub(super) fn pattern_rack(&mut self, ui: &mut Ui, actions: &mut Vec<Action>) {
         let Some(pattern) = self.current_pattern() else { return };
-        let index = {
-            let Some(project) = self.session().map(|s| s.project()) else { return };
-            project.contents.iter().filter(|c| c.is_pattern()).position(|c| c.id == pattern)
-        };
         let Some(project) = self.session().map(|s| s.project()) else { return };
+        let index = project.contents.iter().filter(|c| c.is_pattern()).position(|c| c.id == pattern);
         let Some(content) = project.content(pattern) else { return };
         let (name, length) = (content.name.clone(), content.length);
         let swing = (project.transport.swing * 100.0).round();

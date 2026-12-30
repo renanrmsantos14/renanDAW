@@ -55,7 +55,7 @@ impl WindowKind {
     fn home(self) -> [f32; 4] {
         match self {
             Self::Playlist => [190.0, 0.0, 1250.0, 812.0],
-            Self::ChannelRack => [565.0, 252.0, 800.0, 302.0],
+            Self::ChannelRack => [565.0, 212.0, 800.0, 342.0],
             Self::PianoRoll => [540.0, 292.0, 880.0, 500.0],
             Self::Mixer => [200.0, 422.0, 1230.0, 380.0],
         }

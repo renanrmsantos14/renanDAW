@@ -13,7 +13,7 @@ last_verified: 2026-12-30
 - Fora do escopo: comandos da IA que já existem, confirmação "Allow this action?", workflows, scripts de pacote, Cargo.lock, Launcher e Arrangement
 - Nível: 2 (várias telas)
 - Etapa: 5 de 7 Construir
-- Próximo passo: tarefa 5 · comigo
+- Próximo passo: qualidade e PR Patterns; em paralelo, tarefas 6 e 8 · comigo
 - Branch e PR: `claude/patterns-workspace` (construção) · plano em [renanDAW#3](https://github.com/renanrmsantos14/renanDAW/pull/3)
 - Protótipo: [`prototipo.html`](prototipo.html)
 - Conceito: mesmo mapa, outra pintura · o pattern é a peça central: escolhe, desenha, espalha, mixa
@@ -38,13 +38,13 @@ last_verified: 2026-12-30
 |---|---|---|---|---|---|
 | 1 | PR Patterns: emenda da ADR 0009 e brief; tema novo | — | C11, C12 | Opus | tema no app, print; testes de tema e Configurações passam |
 | 2 | PR Patterns: janelas soltas e atalhos (tela: design-ui) | 1 | C1, C2 | Opus | app aberto: abre na Playlist, F6/F7/F9, mover, redimensionar e reabrir, com prints; 16 testes em `workspace.rs`; suíte da UI passa |
-| 3 | PR Patterns: tocar só o pattern (motor e `transport.setPatternMode`) | — | C3, C13 | Opus | testes novos em `pattern_mode.rs` (sessão) e `pattern_mode` (motor) passam; falta o botão na tela (tarefa 5) |
+| 3 | PR Patterns: tocar só o pattern (motor e `transport.setPatternMode`) | — | C3, C13 | Opus | testes novos em `pattern_mode.rs` (sessão) e `pattern_mode` (motor) passam; o botão entrou na tarefa 5 |
 | 4 | PR Patterns: `pattern.rename`, `pattern.setLength`, `note.*` por pattern | — | C4, C13, C14 | Sonnet | `cargo test -p renandaw-session` passa, com testes novos em `pattern_notes.rs` |
-| 5 | PR Patterns: seletor, Pattern/Song e Channel Rack (tela: design-ui) | 2, 3, 4 | C3, C4, C5 | Sonnet | — |
+| 5 | PR Patterns: seletor, Pattern/Song e Channel Rack (tela: design-ui) | 2, 3, 4 | C3, C4, C5 | Sonnet | app aberto com ajustes novos, prints; `crates/ui/tests/pattern_workspace.rs`; suíte da UI passa |
 | 6 | PR Piano Roll: janela própria e gestos (tela: design-ui) | 2, 4 | C6, C7, C14 | Sonnet | — |
 | 7 | PR Playlist: `pattern.setEnabled` e `lane.rename` | — | C8, C13 | Sonnet | pronta em `wip/playlist-commands`, entra no PR Playlist; testes da sessão passam |
 | 8 | PR Playlist: ferramentas, seletor lateral, clips (tela: design-ui) | 2, 7 | C8, C9 | Sonnet | — |
-| 9 | PR Mixer: faixas altas e painel de efeitos (tela: design-ui) | 2 | C10 | Sonnet | — |
+| 9 | PR Mixer: faixas altas e painel de efeitos (tela: design-ui) | 2 | C10 | Sonnet | construída em `wip/mixer`, entra no PR Mixer; falta revisar |
 
 Prova de cada tela: app aberto na VM com o projeto demo, print antes/depois, e testes de `crates/ui/tests`.
 

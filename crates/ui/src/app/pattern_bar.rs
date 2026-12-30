@@ -6,6 +6,7 @@
 
 use egui::{Color32, Id, Pos2, Rect, Ui, Vec2};
 use renandaw_engine::model::{Clip, ClipId, ContentId, LaneData, Project, TrackId};
+use renandaw_session::colors::PATTERNS;
 
 use super::*;
 use crate::kit::widgets;
@@ -20,11 +21,9 @@ const PAD: f32 = 2.0;
 const GAP: f32 = 2.0;
 const HEIGHT: f32 = 24.0;
 
-/// A color per pattern, by its place among the patterns.
-const FILLS: [u32; 8] = [0x5b8fc9, 0xc98a4b, 0x6aa56a, 0xb573a8, 0xc26a63, 0x4fa3a0, 0xa39a4c, 0x8a80c9];
-
+/// The color of the pattern at `index` among the patterns.
 pub(super) fn pattern_color(index: usize) -> Color32 {
-    crate::kit::theme::rgb(FILLS[index % FILLS.len()])
+    crate::interaction::color_picker::color32(PATTERNS[index % PATTERNS.len()])
 }
 
 /// A pattern being renamed in the control bar.
@@ -89,7 +88,7 @@ fn group(painter: &egui::Painter, rect: Rect, width: f32) -> Rect {
 
 impl App {
     /// The project's patterns, in order, by id and name.
-    fn pattern_names(&self) -> Vec<(ContentId, String)> {
+    pub(super) fn pattern_names(&self) -> Vec<(ContentId, String)> {
         let Some(project) = self.session().map(|s| s.project()) else { return Vec::new() };
         project.contents.iter().filter(|c| c.is_pattern()).map(|c| (c.id, c.name.clone())).collect()
     }
