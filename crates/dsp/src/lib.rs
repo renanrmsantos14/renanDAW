@@ -61,7 +61,7 @@ pub use analyser::Analyser;
 pub use band_dynamics::BandDynamics;
 pub use biquad::{Biquad, BiquadBank, Coefficients};
 pub use convolver::{Convolver, Ir, MAX_FRAMES as IR_MAX_FRAMES, PARTITION};
-pub use crossover::{LinkwitzRiley, Slope};
+pub use crossover::{LinkwitzRiley, Slope, ThreeBandSplit};
 pub use dc::DcBlocker;
 pub use delay::{Allpass, DelayLine};
 pub use emphasis::Emphasis;

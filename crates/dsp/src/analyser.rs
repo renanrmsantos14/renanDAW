@@ -5,7 +5,7 @@
 //! a mean-square follower that rises fast and falls slowly, read as levels in decibels. It is a
 //! display, not a measurement: the bands overlap as their width says.
 
-use crate::biquad::{Biquad, Coefficients};
+use crate::biquad::{BiquadBank, Coefficients};
 use crate::follower::AttackRelease;
 
 /// Levels under this read as this, in decibels.
@@ -14,7 +14,7 @@ pub const FLOOR_DB: f64 = -100.0;
 /// `N` bands from `low` to `high` hertz, each with its level.
 #[derive(Debug, Clone)]
 pub struct Analyser<const N: usize> {
-    filters: [Biquad; N],
+    filters: BiquadBank<N>,
     power: [f64; N],
     follower: AttackRelease,
 }
@@ -34,14 +34,16 @@ impl<const N: usize> Analyser<N> {
         let (low, high) = range(low, high);
         let octaves = (high / low).log2() / N.max(1) as f64;
         let q = Coefficients::q_for_octaves(octaves);
-        let filters = std::array::from_fn(|i| {
+        let mut filters = BiquadBank::default();
+        for i in 0..N {
             let center = Self::center(i, low, high);
-            if center < 0.45 * sample_rate {
-                Biquad::new(Coefficients::bandpass(sample_rate, center, q))
+            let coefficients = if center < 0.45 * sample_rate {
+                Coefficients::bandpass(sample_rate, center, q)
             } else {
-                Biquad::new(Coefficients { b0: 0.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0 })
-            }
-        });
+                Coefficients { b0: 0.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0 }
+            };
+            filters.set(i, coefficients);
+        }
         Self { filters, power: [0.0; N], follower: AttackRelease::new(rise, fall, sample_rate) }
     }
 
@@ -55,12 +57,10 @@ impl<const N: usize> Analyser<N> {
     #[inline]
     pub fn process(&mut self, x: f64) {
         let x = if x.is_finite() { x } else { 0.0 };
-        for (filter, power) in self.filters.iter_mut().zip(&mut self.power) {
-            let y = filter.process(x);
-            *power = self.follower.rise(*power, y * y);
-            if !power.is_finite() || *power < 1e-30 {
-                *power = 0.0;
-            }
+        for (power, y) in self.power.iter_mut().zip(self.filters.process(&[x; N])) {
+            let next = self.follower.rise(*power, y * y);
+            // One range, false for NaN too, so the bands are worked out together.
+            *power = if (1e-30..f64::INFINITY).contains(&next) { next } else { 0.0 };
         }
     }
 
@@ -70,9 +70,7 @@ impl<const N: usize> Analyser<N> {
     }
 
     pub fn reset(&mut self) {
-        for filter in &mut self.filters {
-            filter.reset();
-        }
+        self.filters.reset();
         self.power = [0.0; N];
     }
 }
@@ -80,6 +78,7 @@ impl<const N: usize> Analyser<N> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::biquad::Biquad;
 
     const SR: f64 = 48_000.0;
 
@@ -138,9 +137,47 @@ mod tests {
     fn below_a_khz_uses_the_same_rate_as_the_bands_and_center_falls_back() {
         let low_rate = Analyser::<8>::new(500.0, 20.0, 20_000.0, (0.05, 0.05));
         let normal = Analyser::<8>::new(48_000.0, 20.0, 20_000.0, (0.05, 0.05));
-        for (a, b) in low_rate.filters.iter().zip(&normal.filters) {
-            assert_eq!(a.coefficients(), b.coefficients());
-        }
+        assert_eq!(low_rate.filters, normal.filters);
         assert_eq!(Analyser::<8>::center(3, -1.0, 0.0), Analyser::<8>::center(3, 20.0, 20_000.0));
+    }
+
+    #[test]
+    fn the_bands_match_one_filter_at_a_time() {
+        // The top bands are past what this rate can hold, so they stay silent.
+        const RATE: f64 = 8_000.0;
+        let (low, high) = (20.0, 20_000.0);
+        let mut together = Analyser::<8>::new(RATE, low, high, (0.001, 0.005));
+        let q = Coefficients::q_for_octaves((high / low).log2() / 8.0);
+        let mut alone: [Biquad; 8] = std::array::from_fn(|i| {
+            let center = Analyser::<8>::center(i, low, high);
+            Biquad::new(if center < 0.45 * RATE {
+                Coefficients::bandpass(RATE, center, q)
+            } else {
+                Coefficients { b0: 0.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0 }
+            })
+        });
+        let follower = AttackRelease::new(0.001, 0.005, RATE);
+        let mut power = [0.0f64; 8];
+        for n in 0..12_000u32 {
+            // Noise, broken samples, and a tail long enough for every level to reach zero.
+            let x = match n {
+                500 => f64::NAN,
+                501 => 1e200,
+                0..1_000 => f64::from(n * 7_919 % 1_009) / 504.5 - 1.0,
+                _ => 0.0,
+            };
+            together.process(x);
+            let x = if x.is_finite() { x } else { 0.0 };
+            for (filter, power) in alone.iter_mut().zip(&mut power) {
+                let y = filter.process(x);
+                *power = follower.rise(*power, y * y);
+                if !power.is_finite() || *power < 1e-30 {
+                    *power = 0.0;
+                }
+            }
+            assert_eq!(together.power.map(f64::to_bits), power.map(f64::to_bits), "frame {n}");
+            assert!(n != 499 || power[..5].iter().all(|p| *p > 0.0), "{power:?}");
+        }
+        assert_eq!(power, [0.0; 8]);
     }
 }

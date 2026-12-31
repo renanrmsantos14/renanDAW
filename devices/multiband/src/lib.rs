@@ -20,7 +20,7 @@ use renandaw_device_api::{
     check_sample_rate,
 };
 use renandaw_dsp::gain::db_to_gain_f64;
-use renandaw_dsp::{Analyser, AttackRelease, LinkwitzRiley, Smoother};
+use renandaw_dsp::{Analyser, AttackRelease, Smoother, ThreeBandSplit};
 
 /// How long a gain or threshold change takes to arrive.
 pub const RAMP_SECONDS: f64 = 0.02;
@@ -38,6 +38,9 @@ pub const BELOW_KNEE_DB: f64 = 16.3;
 pub const GAIN_LIMIT_DB: f64 = 36.0;
 /// How sharply a stage's gain bends into [`GAIN_LIMIT_DB`].
 const LIMIT_SHARPNESS: f64 = 7.04;
+/// Under this many decibels the bend is less than `f64` can tell from none (`(0.18 / 36)^7.04` is
+/// under half the step above 1), so [`limit`] gives its input back without working it out.
+const LIMIT_STRAIGHT_DB: f64 = 0.18;
 /// Levels under this count as this, in decibels.
 pub const LEVEL_FLOOR_DB: f64 = -100.0;
 
@@ -174,6 +177,9 @@ pub fn knee(u: f64, width: f64) -> f64 {
 /// A stage's gain change in decibels, bent so it never passes [`GAIN_LIMIT_DB`] either way.
 #[inline]
 pub fn limit(gain_db: f64) -> f64 {
+    if gain_db.abs() < LIMIT_STRAIGHT_DB {
+        return gain_db;
+    }
     let ratio = (gain_db / GAIN_LIMIT_DB).abs();
     gain_db / (1.0 + ratio.powf(LIMIT_SHARPNESS)).powf(1.0 / LIMIT_SHARPNESS)
 }
@@ -195,35 +201,22 @@ pub struct Stage {
     pub below_slope: f64,
 }
 
-/// The two crossovers and the all-pass of one side.
+/// The gain of the last decibels asked for, worked out again only when they change.
 #[derive(Clone, Copy)]
-struct Side {
-    low_split: LinkwitzRiley,
-    high_split: LinkwitzRiley,
-    low_allpass: LinkwitzRiley,
+struct HeldGain {
+    db: f64,
+    gain: f64,
 }
 
-impl Side {
-    fn new(sample_rate: f64, low: f64, high: f64) -> Self {
-        Self {
-            low_split: LinkwitzRiley::new(sample_rate, low),
-            high_split: LinkwitzRiley::new(sample_rate, high),
-            low_allpass: LinkwitzRiley::new(sample_rate, high),
-        }
-    }
+impl HeldGain {
+    const UNITY: Self = Self { db: 0.0, gain: 1.0 };
 
-    fn tune(&mut self, sample_rate: f64, low: f64, high: f64) {
-        self.low_split.set_frequency(sample_rate, low);
-        self.high_split.set_frequency(sample_rate, high);
-        self.low_allpass.set_frequency(sample_rate, high);
-    }
-
-    /// The (low, mid, high) bands of `x`, the low band phase-aligned with the others.
     #[inline]
-    fn bands(&mut self, x: f64) -> [f64; 3] {
-        let (low, rest) = self.low_split.split(x);
-        let (mid, high) = self.high_split.split(rest);
-        [self.low_allpass.allpass(low), mid, high]
+    fn at(&mut self, db: f64) -> f64 {
+        if db != self.db {
+            *self = Self { db, gain: db_to_gain_f64(db) };
+        }
+        self.gain
     }
 }
 
@@ -237,6 +230,9 @@ struct Band {
     follower: AttackRelease,
     /// The follower's value: mean `|x|` (Peak) or mean `x²` (RMS).
     level: f64,
+    /// The gains the band last ran at: its input's, and its stages' with its own.
+    input_gain: HeldGain,
+    output_gain: HeldGain,
 }
 
 pub struct Multiband {
@@ -244,9 +240,10 @@ pub struct Multiband {
     params: ParamBank<{ param::COUNT }>,
     bands: [Band; 3],
     output: Smoother,
+    output_gain: HeldGain,
     /// Crossovers, smoothed as log2 of hertz.
     frequencies: [Smoother; 2],
-    sides: [Side; 2],
+    crossovers: ThreeBandSplit,
     frame: u64,
     /// What the panel shows, from the block's last frame: per band its level in dB as the
     /// follower reads it and the gain change of its stages in dB (low, mid, high).
@@ -299,14 +296,17 @@ impl Multiband {
             below_threshold: Smoother::new(0.0, 1),
             follower: AttackRelease::default(),
             level: 0.0,
+            input_gain: HeldGain::UNITY,
+            output_gain: HeldGain::UNITY,
         };
         let mut device = Self {
             sample_rate,
             params: ParamBank::new(&PARAMS),
             bands: [band; 3],
             output: Smoother::new(0.0, 1),
+            output_gain: HeldGain::UNITY,
             frequencies: [Smoother::new(0.0, 1); 2],
-            sides: [Side::new(sample_rate, 120.0, 2_500.0); 2],
+            crossovers: ThreeBandSplit::new(sample_rate, 120.0, 2_500.0),
             frame: 0,
             readouts: idle_readouts(),
             spectrum: Analyser::new(
@@ -412,7 +412,7 @@ impl Multiband {
         self.frequencies.iter_mut().for_each(|f| f.set_ramp(frequency_ramp));
         self.set_targets(true);
         let (low, high) = self.current_frequencies();
-        self.sides = [Side::new(self.sample_rate, low, high); 2];
+        self.crossovers = ThreeBandSplit::new(self.sample_rate, low, high);
         self.tune_followers();
         self.frame = 0;
         self.spectrum = Analyser::new(
@@ -485,15 +485,12 @@ impl Device for Multiband {
             if moving && (self.frame.is_multiple_of(RETUNE_FRAMES) || self.frequencies.iter().all(Smoother::is_settled))
             {
                 let (low, high) = self.current_frequencies();
-                for side in &mut self.sides {
-                    side.tune(sample_rate, low, high);
-                }
+                self.crossovers.tune(sample_rate, low, high);
             }
             self.frame = self.frame.wrapping_add(1);
             let [left, right] = frame.map(|s| if s.is_finite() { f64::from(s) } else { 0.0 });
             self.spectrum.process(0.5 * (left + right));
-            let [left_side, right_side] = &mut self.sides;
-            let (lefts, rights) = (left_side.bands(left), right_side.bands(right));
+            let [lefts, rights] = self.crossovers.bands(left, right);
             let mut sum = [0.0f64; 2];
             for (index, (((((band, l), r), on), (above_slope, below_slope)), heard)) in
                 self.bands.iter_mut().zip(lefts).zip(rights).zip(on).zip(slopes).zip(heard).enumerate()
@@ -504,7 +501,7 @@ impl Device for Multiband {
                 let gain_db = f64::from(band.gain.next_value());
                 let above_threshold = f64::from(band.above_threshold.next_value());
                 let below_threshold = f64::from(band.below_threshold.next_value());
-                let input = db_to_gain_f64(input_db * amount);
+                let input = band.input_gain.at(input_db * amount);
                 let (scaled_left, scaled_right) = (l * input, r * input);
                 // Follow even while the band is off, so switching it back on starts from the
                 // level the signal has now rather than the level it had before the bypass.
@@ -542,7 +539,7 @@ impl Device for Multiband {
                     *level = level_db as f32 + (*level - level_db as f32) * k;
                     *change = (change_db * amount) as f32 + (*change - (change_db * amount) as f32) * k;
                 }
-                let gain = db_to_gain_f64((change_db + gain_db) * amount);
+                let gain = band.output_gain.at((change_db + gain_db) * amount);
                 sum[0] += l * gain * audible;
                 sum[1] += r * gain * audible;
                 if let Some(meter) = self.band_meters.get_mut(index) {
@@ -550,7 +547,7 @@ impl Device for Multiband {
                     *meter = if peak > *meter { peak } else { *meter * self.meter_fall };
                 }
             }
-            let output = db_to_gain_f64(f64::from(self.output.next_value()) * amount);
+            let output = self.output_gain.at(f64::from(self.output.next_value()) * amount);
             for ((sample, x), meter) in frame.iter_mut().zip(sum).zip(&mut self.meter) {
                 let y = x * output;
                 *meter = if y.abs() > *meter { y.abs() } else { *meter * self.meter_fall };

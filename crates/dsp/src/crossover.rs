@@ -3,7 +3,7 @@
 
 //! Band splitting.
 
-use crate::biquad::{BUTTERWORTH_Q, Biquad, Coefficients};
+use crate::biquad::{BUTTERWORTH_Q, Biquad, BiquadBank, Coefficients};
 
 /// Steepness of a [`LinkwitzRiley`] crossover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,6 +115,55 @@ impl LinkwitzRiley {
     }
 }
 
+/// Three bands of a stereo signal, split by two 24 dB/octave crossovers: the same samples as three
+/// [`LinkwitzRiley`]s per side (the low split, the high split of the rest, and the low band's
+/// all-pass at the high frequency). Each filter is two Butterworth sections in a row, and the
+/// filters that do not wait for each other run together.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ThreeBandSplit {
+    /// The low crossover: left low, left rest, right low, right rest.
+    low: [BiquadBank<4>; 2],
+    /// The high crossover, per side: mid and high from the rest, then the two halves of the low
+    /// band's all-pass.
+    high: [BiquadBank<8>; 2],
+}
+
+impl ThreeBandSplit {
+    /// Splits at `low` and `high` hertz.
+    pub fn new(sample_rate: f64, low: f64, high: f64) -> Self {
+        let mut split = Self { low: Default::default(), high: Default::default() };
+        split.tune(sample_rate, low, high);
+        split
+    }
+
+    /// Moves the crossover frequencies; the filters' state is kept.
+    pub fn tune(&mut self, sample_rate: f64, low: f64, high: f64) {
+        tune_pairs(&mut self.low, sample_rate, low);
+        tune_pairs(&mut self.high, sample_rate, high);
+    }
+
+    /// The (low, mid, high) bands of each side, the low band phase-aligned with the others.
+    #[inline]
+    pub fn bands(&mut self, left: f64, right: f64) -> [[f64; 3]; 2] {
+        let [first, second] = &mut self.low;
+        let [ll, lr, rl, rr] = second.process(&first.process(&[left, left, right, right]));
+        let [first, second] = &mut self.high;
+        let [lm, lh, la, lb, rm, rh, ra, rb] = second.process(&first.process(&[lr, lr, ll, ll, rr, rr, rl, rl]));
+        [[la + lb, lm, lh], [ra + rb, rm, rh]]
+    }
+}
+
+/// Tunes every (low-pass, high-pass) pair of `sections` to a crossover at `frequency`.
+fn tune_pairs<const N: usize>(sections: &mut [BiquadBank<N>; 2], sample_rate: f64, frequency: f64) {
+    let low = Coefficients::lowpass(sample_rate, frequency, BUTTERWORTH_Q);
+    let high = Coefficients::highpass(sample_rate, frequency, BUTTERWORTH_Q);
+    for section in sections {
+        for k in 0..N {
+            section.set(k, if k % 2 == 0 { low } else { high });
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -172,5 +221,30 @@ mod tests {
         crossover.set_slope(Slope::Db24);
         let gain = measured_gain(500.0, |x| crossover.allpass(x));
         assert!((gain - 1.0).abs() < 0.01, "{gain}");
+    }
+
+    #[test]
+    fn three_bands_match_one_crossover_at_a_time() {
+        let mut together = ThreeBandSplit::new(SR, 120.0, 2_500.0);
+        let side = [120.0, 2_500.0, 2_500.0].map(|hz| LinkwitzRiley::new(SR, hz));
+        let mut alone = [side; 2];
+        for n in 0..4_000u32 {
+            if n == 2_000 {
+                together.tune(SR, 300.0, 5_000.0);
+                for side in &mut alone {
+                    for (filter, hz) in side.iter_mut().zip([300.0, 5_000.0, 5_000.0]) {
+                        filter.set_frequency(SR, hz);
+                    }
+                }
+            }
+            let input = [f64::from(n * 7_919 % 1_009) / 504.5 - 1.0, f64::from(n * 104_729 % 2_003) / 1_001.5 - 1.0];
+            let bands = together.bands(input[0], input[1]);
+            for ((x, [low_split, high_split, low_allpass]), bands) in input.into_iter().zip(&mut alone).zip(bands) {
+                let (low, rest) = low_split.split(x);
+                let (mid, high) = high_split.split(rest);
+                let expected = [low_allpass.allpass(low), mid, high];
+                assert_eq!(bands.map(f64::to_bits), expected.map(f64::to_bits), "frame {n}");
+            }
+        }
     }
 }
