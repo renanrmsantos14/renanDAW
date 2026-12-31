@@ -9,18 +9,20 @@ use crate::{Coefficients, flush};
 /// (-140 dB of full scale).
 const TRANSPARENT: f64 = 1e-7;
 
-/// The last two inputs and outputs of a filter in direct form I.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-struct History {
-    x: [f64; 2],
-    y: [f64; 2],
+/// The last two inputs and outputs of a filter in direct form I, for `N` channels.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct History<const N: usize> {
+    x: [[f64; N]; 2],
+    y: [[f64; N]; 2],
 }
 
-impl History {
+impl<const N: usize> History<N> {
+    const SILENT: Self = Self { x: [[0.0; N]; 2], y: [[0.0; N]; 2] };
+
     #[inline]
-    fn push(&mut self, x: f64, y: f64) {
-        self.x = [flush(x), self.x[0]];
-        self.y = [flush(y), self.y[0]];
+    fn push(&mut self, x: [f64; N], y: [f64; N]) {
+        self.x = [x.map(flush), self.x[0]];
+        self.y = [y.map(flush), self.y[0]];
     }
 }
 
@@ -33,16 +35,24 @@ impl History {
 /// sample, even while the coefficients change; two [`Biquad`](crate::Biquad)s with inverse
 /// responses cancel only while their coefficients hold still.
 ///
+/// `N` channels share the coefficients and are worked out together.
+///
 /// [`emphasise`]: Emphasis::emphasise
 /// [`deemphasise`]: Emphasis::deemphasise
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Emphasis {
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Emphasis<const N: usize> {
     c: Coefficients,
-    forward: History,
-    inverse: History,
+    forward: History<N>,
+    inverse: History<N>,
 }
 
-impl Emphasis {
+impl<const N: usize> Default for Emphasis<N> {
+    fn default() -> Self {
+        Self { c: Coefficients::default(), forward: History::SILENT, inverse: History::SILENT }
+    }
+}
+
+impl<const N: usize> Emphasis<N> {
     pub fn new(coefficients: Coefficients) -> Self {
         let mut emphasis = Self::default();
         emphasis.set(coefficients);
@@ -60,21 +70,27 @@ impl Emphasis {
 
     /// The forward filter.
     #[inline]
-    pub fn emphasise(&mut self, x: f64) -> f64 {
+    pub fn emphasise(&mut self, x: [f64; N]) -> [f64; N] {
         let Coefficients { b0, b1, b2, a1, a2 } = self.c;
         let History { x: [x1, x2], y: [y1, y2] } = self.forward;
-        let y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        let mut y = [0.0; N];
+        for k in 0..N {
+            y[k] = b0 * x[k] + b1 * x1[k] + b2 * x2[k] - a1 * y1[k] - a2 * y2[k];
+        }
         self.forward.push(x, y);
         y
     }
 
     /// The inverse: the input the forward filter would have needed to give `y`.
     #[inline]
-    pub fn deemphasise(&mut self, y: f64) -> f64 {
+    pub fn deemphasise(&mut self, y: [f64; N]) -> [f64; N] {
         let Coefficients { b0, b1, b2, a1, a2 } = self.c;
         // Here the history's x is what comes out (the forward filter's input) and y what goes in.
         let History { x: [x1, x2], y: [y1, y2] } = self.inverse;
-        let x = (y + a1 * y1 + a2 * y2 - b1 * x1 - b2 * x2) / b0;
+        let mut x = [0.0; N];
+        for k in 0..N {
+            x[k] = (y[k] + a1 * y1[k] + a2 * y2[k] - b1 * x1[k] - b2 * x2[k]) / b0;
+        }
         self.inverse.push(x, y);
         x
     }
@@ -84,13 +100,16 @@ impl Emphasis {
     /// then can a caller stop running the pair without a jump in what lies between them.
     pub fn is_transparent(&self) -> bool {
         let Coefficients { b0, b1, b2, a1, a2 } = self.c;
-        let settled = |h: &History| h.x.iter().zip(&h.y).all(|(x, y)| (x - y).abs() <= TRANSPARENT * x.abs().max(1.0));
+        let settled = |h: &History<N>| {
+            let (x, y) = (h.x.as_flattened(), h.y.as_flattened());
+            x.iter().zip(y).all(|(x, y)| (x - y).abs() <= TRANSPARENT * x.abs().max(1.0))
+        };
         b0 == 1.0 && b1 == a1 && b2 == a2 && settled(&self.forward) && settled(&self.inverse)
     }
 
     pub fn reset(&mut self) {
-        self.forward = History::default();
-        self.inverse = History::default();
+        self.forward = History::SILENT;
+        self.inverse = History::SILENT;
     }
 }
 
@@ -110,8 +129,8 @@ mod tests {
             Coefficients { a2: f64::NAN, ..good },
             Coefficients { b1: f64::INFINITY, ..good },
         ] {
-            assert_eq!(Emphasis::new(bad), Emphasis::default());
-            let mut e = Emphasis::new(good);
+            assert_eq!(Emphasis::<1>::new(bad), Emphasis::default());
+            let mut e = Emphasis::<1>::new(good);
             e.set(bad);
             assert_eq!(e, Emphasis::new(good));
         }
@@ -138,8 +157,8 @@ mod tests {
                 unbell.set(Coefficients::peak(SR, 41.4, 0.103, -db));
             }
             let x = noise(n);
-            let driven = 0.5 * pair.emphasise(x);
-            exact = exact.max((pair.deemphasise(driven) - 0.5 * x).abs());
+            let driven = pair.emphasise([x]).map(|v| 0.5 * v);
+            exact = exact.max((pair.deemphasise(driven)[0] - 0.5 * x).abs());
             separate = separate.max((unbell.process(0.5 * bell.process(x)) - 0.5 * x).abs());
         }
         assert!(exact < 1e-9, "{exact}");
@@ -152,7 +171,7 @@ mod tests {
         let (mut pair, mut biquad) = (Emphasis::new(c), Biquad::new(c));
         for n in 0..4_800 {
             let x = noise(n);
-            assert!((pair.emphasise(x) - biquad.process(x)).abs() < 1e-12);
+            assert!((pair.emphasise([x])[0] - biquad.process(x)).abs() < 1e-12);
         }
     }
 
@@ -163,7 +182,7 @@ mod tests {
         pair.set(Coefficients::peak(SR, 41.4, 0.103, 36.0));
         assert!(!pair.is_transparent());
         for n in 0..4_800 {
-            let y = pair.emphasise(noise(n));
+            let y = pair.emphasise([noise(n)]);
             pair.deemphasise(y);
         }
         assert!(!pair.is_transparent());
@@ -171,7 +190,7 @@ mod tests {
         pair.set(Coefficients::peak(SR, 41.4, 0.103, 0.0));
         let mut settled = None;
         for n in 0..48_000 {
-            let y = pair.emphasise(noise(n));
+            let y = pair.emphasise([noise(n)]);
             pair.deemphasise(y);
             if settled.is_none() && pair.is_transparent() {
                 settled = Some(n);
@@ -185,13 +204,29 @@ mod tests {
         let mut pair = Emphasis::new(Coefficients::peak(SR, 100.0, 0.5, 24.0));
         pair.set(Coefficients { b0: 0.0, ..Coefficients::default() });
         let mut round_trip = |x| {
-            let y = pair.emphasise(x);
-            pair.deemphasise(y)
+            let y = pair.emphasise([x]);
+            pair.deemphasise(y)[0]
         };
         for x in [f64::NAN, f64::INFINITY, 1e30] {
             round_trip(x);
         }
         let out: Vec<f64> = (0..4_800).map(|n| round_trip(noise(n))).collect();
         assert!(out[4_000..].iter().all(|v| v.is_finite() && v.abs() < 1.0));
+    }
+
+    #[test]
+    fn channels_run_together_as_they_do_alone() {
+        let c = Coefficients::peak(SR, 1_000.0, 0.7, 12.0);
+        let mut both = Emphasis::new(c);
+        let mut alone = [Emphasis::<1>::new(c); 2];
+        for n in 0..1_000 {
+            let x = [noise(n), noise(n + 5_000)];
+            let y = both.emphasise(x);
+            let back = both.deemphasise(y.map(f64::tanh));
+            for (side, pair) in alone.iter_mut().enumerate() {
+                assert_eq!(pair.emphasise([x[side]]), [y[side]], "frame {n}");
+                assert_eq!(pair.deemphasise([y[side].tanh()]), [back[side]], "frame {n}");
+            }
+        }
     }
 }

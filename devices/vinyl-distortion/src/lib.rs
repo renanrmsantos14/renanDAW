@@ -22,10 +22,10 @@ use renandaw_device_api::{
 };
 use renandaw_dsp::gain::{SILENCE_DB, db_to_gain_or_silence};
 use renandaw_dsp::shape::Curve;
-use renandaw_dsp::{Biquad, Coefficients, DcBlocker, Oversampler2x, Smoother, time_constant};
+use renandaw_dsp::{BiquadBank, Coefficients, DcBlocker, Oversampler2x, Smoother, time_constant};
 
 /// Delay the device adds, in frames.
-pub const LATENCY: u32 = Oversampler2x::LATENCY;
+pub const LATENCY: u32 = Oversampler2x::<2>::LATENCY;
 /// Ramp for drive and crackle level changes.
 pub const RAMP_SECONDS: f64 = 0.02;
 /// How long one crackle click takes to fade to about a third.
@@ -101,41 +101,49 @@ pub static INFO: DeviceInfo = DeviceInfo::new("vinyl-distortion", "Vinyl Distort
 const SEED: u32 = 0x1234_5678;
 const DELAY: usize = LATENCY as usize;
 
-/// One distortion effect on one signal (a channel, or mid or side).
-#[derive(Clone, Copy)]
-struct Band {
-    filter: Biquad,
-    oversampler: Oversampler2x,
-    dc: DcBlocker,
+/// One distortion effect on `N` signals (both channels, or one channel or the mid), which share its
+/// settings.
+struct Band<const N: usize> {
+    filter: BiquadBank<N>,
+    oversampler: Oversampler2x<N>,
+    dc: [DcBlocker; N],
 }
 
-impl Band {
+impl<const N: usize> Band<N> {
     fn new(sample_rate: f64, frequency: f64, octaves: f64) -> Self {
-        Self {
-            filter: Biquad::new(Coefficients::bandpass(sample_rate, frequency, Coefficients::q_for_octaves(octaves))),
+        let mut band = Self {
+            filter: BiquadBank::default(),
             oversampler: Oversampler2x::new(),
-            dc: DcBlocker::new(sample_rate),
-        }
+            dc: [DcBlocker::new(sample_rate); N],
+        };
+        band.tune(sample_rate, frequency, octaves);
+        band
     }
 
     fn tune(&mut self, sample_rate: f64, frequency: f64, octaves: f64) {
-        self.filter.set(Coefficients::bandpass(sample_rate, frequency, Coefficients::q_for_octaves(octaves)));
+        let bandpass = Coefficients::bandpass(sample_rate, frequency, Coefficients::q_for_octaves(octaves));
+        for channel in 0..N {
+            self.filter.set(channel, bandpass);
+        }
     }
 
     fn reset(&mut self) {
         self.filter.reset();
         self.oversampler.reset();
-        self.dc.reset();
+        self.dc.iter_mut().for_each(DcBlocker::reset);
     }
 
     /// What distortion adds to the band of `x` at `drive` (0..1), delayed by [`LATENCY`].
     /// `added` gets the band and the drive gain and returns what to add to the band.
     #[inline]
-    fn difference(&mut self, x: f64, drive: f64, max_gain: f64, added: impl Fn(f64, f64) -> f64) -> f64 {
-        let band = self.filter.process(x);
+    fn difference(&mut self, x: [f64; N], drive: f64, max_gain: f64, added: impl Fn(f64, f64) -> f64) -> [f64; N] {
+        let band = self.filter.process(&x);
         let gain = 1.0 + drive * (max_gain - 1.0);
-        let added = self.oversampler.process(band, |v| added(v, gain));
-        self.dc.process(added) * drive
+        let mut added = self.oversampler.process(band, |frame| frame.map(|v| added(v, gain)));
+        for (dc, added) in self.dc.iter_mut().zip(&mut added) {
+            *added = dc.process(*added) * drive;
+        }
+        added
     }
 }
 
@@ -145,9 +153,9 @@ pub struct VinylDistortion {
     tracing_drive: Smoother,
     pinch_drive: Smoother,
     crackle_gain: Smoother,
-    tracing: [Band; 2],
+    tracing: Band<2>,
     /// Pinch per side (stereo mode); mono mode uses the first on the mid signal.
-    pinch: [Band; 2],
+    pinch: [Band<1>; 2],
     /// The input, delayed to line up with the oversampled differences.
     dry: [[f32; DELAY]; 2],
     dry_at: usize,
@@ -185,8 +193,8 @@ impl VinylDistortion {
             tracing_drive: Smoother::new(0.0, ramp),
             pinch_drive: Smoother::new(0.0, ramp),
             crackle_gain: Smoother::new(0.0, ramp),
-            tracing: [Band::new(sr, 2_500.0, 1.0); 2],
-            pinch: [Band::new(sr, 5_000.0, 1.0); 2],
+            tracing: Band::new(sr, 2_500.0, 1.0),
+            pinch: std::array::from_fn(|_| Band::new(sr, 5_000.0, 1.0)),
             dry: [[0.0; DELAY]; 2],
             dry_at: 0,
             seed: SEED,
@@ -221,7 +229,7 @@ impl VinylDistortion {
     fn tune(&mut self) {
         let sr = self.sample_rate;
         let (frequency, width) = (self.value(param::TRACING_FREQUENCY), self.value(param::TRACING_WIDTH));
-        self.tracing.iter_mut().for_each(|band| band.tune(sr, frequency, width));
+        self.tracing.tune(sr, frequency, width);
         let (frequency, width) = (self.value(param::PINCH_FREQUENCY), self.value(param::PINCH_WIDTH));
         self.pinch.iter_mut().for_each(|band| band.tune(sr, frequency, width));
     }
@@ -235,8 +243,8 @@ impl VinylDistortion {
             smoother.set_ramp(ramp);
             smoother.reset(target);
         }
-        self.tracing = [Band::new(sr, 2_500.0, 1.0); 2];
-        self.pinch = [Band::new(sr, 5_000.0, 1.0); 2];
+        self.tracing = Band::new(sr, 2_500.0, 1.0);
+        self.pinch = std::array::from_fn(|_| Band::new(sr, 5_000.0, 1.0));
         self.tune();
         self.dry = [[0.0; DELAY]; 2];
         self.dry_at = 0;
@@ -270,7 +278,7 @@ impl VinylDistortion {
 }
 
 /// Starts `band` from silence if its effect is about to come on after being fully off.
-fn wake(band: &mut Band, smoother: &Smoother, target: f32) {
+fn wake<const N: usize>(band: &mut Band<N>, smoother: &Smoother, target: f32) {
     if target > 0.0 && smoother.current() == 0.0 && smoother.is_settled() {
         band.reset();
     }
@@ -296,9 +304,7 @@ impl Device for VinylDistortion {
             return;
         }
         let [tracing, pinch, crackle] = self.targets();
-        for band in &mut self.tracing {
-            wake(band, &self.tracing_drive, tracing);
-        }
+        wake(&mut self.tracing, &self.tracing_drive, tracing);
         for band in &mut self.pinch {
             wake(band, &self.pinch_drive, pinch);
         }
@@ -332,11 +338,12 @@ impl Device for VinylDistortion {
 
             let tracing = f64::from(self.tracing_drive.next_value());
             if tracing > 0.0 {
-                for ((band, x), y) in self.tracing.iter_mut().zip(input).zip(&mut out) {
-                    // The band times its own shaped copy: an even function, so even harmonics
-                    // only, at a level that follows the band.
-                    *y += band
-                        .difference(x, tracing, TRACING_MAX_GAIN, |v, gain| TRACING_BIAS * v * curve.apply(gain * v));
+                // The band times its own shaped copy: an even function, so even harmonics only, at
+                // a level that follows the band.
+                let traced = |v: f64, gain: f64| TRACING_BIAS * v * curve.apply(gain * v);
+                let added = self.tracing.difference(input, tracing, TRACING_MAX_GAIN, traced);
+                for (y, added) in out.iter_mut().zip(added) {
+                    *y += added;
                 }
             }
 
@@ -346,10 +353,10 @@ impl Device for VinylDistortion {
                 let [l, r] = input;
                 let [left_band, right_band] = &mut self.pinch;
                 if stereo_pinch {
-                    out[0] += left_band.difference(l, pinch, PINCH_MAX_GAIN, pinched);
-                    out[1] -= right_band.difference(r, pinch, PINCH_MAX_GAIN, pinched);
+                    out[0] += left_band.difference([l], pinch, PINCH_MAX_GAIN, pinched)[0];
+                    out[1] -= right_band.difference([r], pinch, PINCH_MAX_GAIN, pinched)[0];
                 } else {
-                    let added = left_band.difference((l + r) / 2.0, pinch, PINCH_MAX_GAIN, pinched);
+                    let [added] = left_band.difference([(l + r) / 2.0], pinch, PINCH_MAX_GAIN, pinched);
                     out[0] += added;
                     out[1] += added;
                 }

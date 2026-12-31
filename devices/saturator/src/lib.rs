@@ -21,7 +21,7 @@ use renandaw_dsp::shape::{Waveshaper, arctan_curve, knee_clip, quadratic_clip, s
 use renandaw_dsp::{Coefficients, DcBlocker, Emphasis, FirstOrder, FirstOrderCoefficients, IirOversampler4x, Smoother};
 
 /// Delay the device adds, in frames.
-pub const LATENCY: u32 = IirOversampler4x::LATENCY + 1;
+pub const LATENCY: u32 = IirOversampler4x::<2>::LATENCY + 1;
 /// How many times the sample rate the curve and the Color filters run at.
 const OVERSAMPLING: f64 = 4.0;
 /// The oversampler delays the audio band by 3.29 frames; this many frames at the high rate (0.75
@@ -272,30 +272,29 @@ mod smoothed {
 /// response and magnitude.
 const DC_FILTER_HZ: f64 = 27.0;
 
-/// The signal path of one side.
-#[derive(Clone, Copy)]
+/// The signal path of both sides, worked out together.
 struct Path {
-    /// The DC filter: two identical one-pole high-passes at `DC_FILTER_HZ`.
-    dc: [FirstOrder; 2],
+    /// The DC filter of each side: two identical one-pole high-passes at `DC_FILTER_HZ`.
+    dc: [[FirstOrder; 2]; 2],
     /// Takes the offset of the Waveshaper's squared term out, at four times the rate.
-    shaper_dc: DcBlocker,
-    oversampler: IirOversampler4x,
-    /// The last [`ALIGN`] samples at the high rate, and where the next goes.
-    align: [f64; ALIGN],
+    shaper_dc: [DcBlocker; 2],
+    oversampler: IirOversampler4x<2>,
+    /// The last [`ALIGN`] frames at the high rate, and where the next goes.
+    align: [[f64; 2]; ALIGN],
     align_at: usize,
     /// The Color filters before the curve and their exact inverses after it, at four times the
     /// rate: the inverses undo them sample for sample even while they glide.
-    shelf: Emphasis,
-    bell: Emphasis,
+    shelf: Emphasis<2>,
+    bell: Emphasis<2>,
 }
 
 impl Path {
     fn new(sample_rate: f64) -> Self {
         Self {
-            dc: [FirstOrder::new(FirstOrderCoefficients::highpass(sample_rate, DC_FILTER_HZ)); 2],
-            shaper_dc: DcBlocker::new(OVERSAMPLING * sample_rate),
+            dc: [[FirstOrder::new(FirstOrderCoefficients::highpass(sample_rate, DC_FILTER_HZ)); 2]; 2],
+            shaper_dc: [DcBlocker::new(OVERSAMPLING * sample_rate); 2],
             oversampler: IirOversampler4x::new(),
-            align: [0.0; ALIGN],
+            align: [[0.0; 2]; ALIGN],
             align_at: 0,
             shelf: Emphasis::default(),
             bell: Emphasis::default(),
@@ -338,7 +337,7 @@ pub struct Saturator {
     retune_in: u32,
     /// Whether the Color controls were moving at the last frame.
     gliding: bool,
-    paths: [Path; 2],
+    path: Path,
     dry: [[f32; DELAY]; 2],
     dry_at: usize,
 }
@@ -378,7 +377,7 @@ impl Saturator {
             color_idle: true,
             retune_in: 0,
             gliding: false,
-            paths: [Path::new(sr); 2],
+            path: Path::new(sr),
             dry: [[0.0; DELAY]; 2],
             dry_at: 0,
         };
@@ -432,10 +431,8 @@ impl Saturator {
         let q = COLOR_NARROW_Q - COLOR_WIDER_Q * width.clamp(0.0, 1.0);
         let shelf = Coefficients::peak(sr, COLOR_LOW_HZ, COLOR_LOW_Q, COLOR_LOW_DB * low);
         let bell = Coefficients::peak(sr, frequency, q, COLOR_HIGH_DB * high);
-        for path in &mut self.paths {
-            path.shelf.set(shelf);
-            path.bell.set(bell);
-        }
+        self.path.shelf.set(shelf);
+        self.path.bell.set(bell);
         let settled = [smoothed::COLOR_LOW, smoothed::COLOR_HIGH]
             .iter()
             .all(|&i| self.smoothers.get(i).is_some_and(|s| s.is_settled() && s.target() == 0.0));
@@ -445,7 +442,7 @@ impl Saturator {
 
     /// Whether every Color filter passes the signal unchanged, with nothing left ringing.
     fn color_transparent(&self) -> bool {
-        self.paths.iter().all(|path| path.shelf.is_transparent() && path.bell.is_transparent())
+        self.path.shelf.is_transparent() && self.path.bell.is_transparent()
     }
 
     /// Smoothers and filters for the current sample rate, every state cleared.
@@ -465,7 +462,7 @@ impl Saturator {
         self.post = post;
         self.post_next = post;
         self.pending = None;
-        self.paths = [Path::new(sr); 2];
+        self.path = Path::new(sr);
         self.tune();
         self.retune_in = 0;
         self.gliding = false;
@@ -514,28 +511,30 @@ impl Saturator {
     }
 }
 
-/// One sample of one side through the oversampled stage.
+/// One sample of each side through the oversampled stage.
 #[inline]
-fn shape_sample(path: &mut Path, x: f64, f: &Frame) -> f64 {
+fn shape_frame(path: &mut Path, x: [f64; 2], f: &Frame) -> [f64; 2] {
     let Path { oversampler, align, align_at, shelf, bell, shaper_dc, .. } = path;
+    let (before, now) = f.shapes;
+    let fading = f.fade < 1.0;
+    if now != Shape::Waveshaper && !(fading && before == Shape::Waveshaper) {
+        shaper_dc.iter_mut().for_each(DcBlocker::reset);
+    }
     let y = oversampler.process(x, |v| {
-        let v = if f.color { bell.emphasise(shelf.emphasise(v)) } else { v };
-        let u = f.drive * v;
-        let (before, now) = f.shapes;
-        let fading = f.fade < 1.0;
-        if now != Shape::Waveshaper && !(fading && before == Shape::Waveshaper) {
-            shaper_dc.reset();
-        }
-        // The Waveshaper's squared term leaves an offset; the original's output has none.
-        let mut branch = |shape: Shape| {
-            let y = shape.apply(u, f.knee, &f.shaper);
-            if shape == Shape::Waveshaper { shaper_dc.process(y) } else { y }
-        };
-        let mut y = branch(now);
-        if fading {
-            // Both are the Waveshaper only when its own fade-in is still running: nothing to blend.
-            let old = if before == now { y } else { branch(before) };
-            y = old + (y - old) * f.fade;
+        let mut y = if f.color { bell.emphasise(shelf.emphasise(v)) } else { v };
+        for (y, shaper_dc) in y.iter_mut().zip(shaper_dc.iter_mut()) {
+            let u = f.drive * *y;
+            // The Waveshaper's squared term leaves an offset; the original's output has none.
+            let mut branch = |shape: Shape| {
+                let y = shape.apply(u, f.knee, &f.shaper);
+                if shape == Shape::Waveshaper { shaper_dc.process(y) } else { y }
+            };
+            *y = branch(now);
+            if fading {
+                // Both are the Waveshaper only when its own fade-in is still running: nothing to blend.
+                let old = if before == now { *y } else { branch(before) };
+                *y = old + (*y - old) * f.fade;
+            }
         }
         let y = if f.color { shelf.deemphasise(bell.deemphasise(y)) } else { y };
         let slot = align.get_mut(*align_at).map_or(y, |slot| std::mem::replace(slot, y));
@@ -545,13 +544,10 @@ fn shape_sample(path: &mut Path, x: f64, f: &Frame) -> f64 {
     // The post clip runs at the base rate, after the downsampler, so it also holds the
     // downsampler's overshoot (the original's hard clip peaks at exactly 1).
     let (from, to) = f.posts;
-    if from == to {
-        post_clip(from, y)
-    } else {
+    y.map(|y| {
         let a = post_clip(from, y);
-        let b = post_clip(to, y);
-        a + (b - a) * f.fade
-    }
+        if from == to { a } else { a + (post_clip(to, y) - a) * f.fade }
+    })
 }
 
 impl Device for Saturator {
@@ -663,19 +659,19 @@ impl Device for Saturator {
                 posts: (self.post, self.post_next),
             };
             let (dc, output, mix) = (get(smoothed::DC), get(smoothed::OUTPUT), get(smoothed::MIX));
-            for (side, sample) in frame.iter_mut().enumerate() {
-                let x = f64::from(*sample);
+            let mut input = frame.map(f64::from);
+            for (x, [first, second]) in input.iter_mut().zip(&mut self.path.dc) {
+                let filtered = second.process(first.process(*x));
+                *x += (filtered - *x) * dc;
+            }
+            let wets = shape_frame(&mut self.path, input, &f);
+            for (side, (sample, wet)) in frame.iter_mut().zip(wets).enumerate() {
                 let mut dry = 0.0;
                 if let Some(slot) = self.dry.get_mut(side).and_then(|d| d.get_mut(self.dry_at)) {
                     dry = f64::from(*slot);
                     *slot = *sample;
                 }
-                let wet = self.paths.get_mut(side).map_or(0.0, |path| {
-                    let first = path.dc[0].process(x);
-                    let filtered = path.dc[1].process(first);
-                    let input = x + (filtered - x) * dc;
-                    shape_sample(path, input, &f) * output
-                });
+                let wet = wet * output;
                 let mixed = if mix == 0.0 { dry } else { dry + (wet - dry) * mix };
                 *sample = mixed as f32;
             }

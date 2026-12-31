@@ -20,97 +20,119 @@ const COEFFICIENTS: [[f64; 2]; PAIRS] =
 /// Allpasses per chain.
 const PAIRS: usize = 2;
 
-/// First-order allpasses `(c + z^-1) / (1 + c z^-1)` at the base rate, one per coefficient;
-/// the first of each pair is in one chain, the second in the other.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-struct Chains {
-    x: [[f64; 2]; PAIRS],
-    y: [[f64; 2]; PAIRS],
+/// First-order allpasses `(c + z^-1) / (1 + c z^-1)` at the base rate, one per coefficient and
+/// channel; the first of each pair is in one chain, the second in the other.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Chains<const N: usize> {
+    x: [[[f64; N]; 2]; PAIRS],
+    y: [[[f64; N]; 2]; PAIRS],
 }
 
-impl Chains {
+impl<const N: usize> Chains<N> {
+    fn new() -> Self {
+        let zero = [[[0.0; N]; 2]; PAIRS];
+        Self { x: zero, y: zero }
+    }
+
     /// Runs `a` through the first chain and `b` through the second.
     #[inline]
-    fn process(&mut self, a: f64, b: f64) -> (f64, f64) {
+    fn process(&mut self, a: [f64; N], b: [f64; N]) -> [[f64; N]; 2] {
         let mut v = [a, b];
         for ((c, x), y) in COEFFICIENTS.iter().zip(&mut self.x).zip(&mut self.y) {
             for (((v, c), x), y) in v.iter_mut().zip(c).zip(x).zip(y) {
-                let out = flush(c * (*v - *y) + *x);
-                *x = *v;
-                *y = out;
-                *v = out;
+                for ((v, x), y) in v.iter_mut().zip(x).zip(y) {
+                    let out = flush(c * (*v - *y) + *x);
+                    *x = *v;
+                    *y = out;
+                    *v = out;
+                }
             }
         }
-        (v[0], v[1])
+        v
     }
 }
 
-/// Runs a per-sample process at twice the sample rate for one channel, with an IIR half-band
-/// filter on the way up and on the way down.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct IirOversampler2x {
-    up: Chains,
-    down: Chains,
+/// Runs a per-sample process at twice the sample rate for `N` channels, filtered together with an
+/// IIR half-band filter on the way up and on the way down.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IirOversampler2x<const N: usize> {
+    up: Chains<N>,
+    down: Chains<N>,
     /// The second high-rate sample of the previous frame, which the odd chain takes on the way
     /// down.
-    last: f64,
+    last: [f64; N],
 }
 
-impl IirOversampler2x {
+impl<const N: usize> Default for IirOversampler2x<N> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<const N: usize> IirOversampler2x<N> {
     /// Delay of the round trip through the audio band, in frames at the base rate (the exact
     /// group delay at low frequencies is 2.19 frames).
     pub const LATENCY: u32 = 2;
 
     pub fn new() -> Self {
-        Self::default()
+        Self { up: Chains::new(), down: Chains::new(), last: [0.0; N] }
     }
 
-    /// Feeds one sample, runs `process` on the two samples at the high rate, and returns one
-    /// sample at the base rate.
+    /// Feeds one sample of each channel, runs `process` on the two samples at the high rate, and returns one
+    /// sample of each at the base rate.
     #[inline]
-    pub fn process(&mut self, x: f64, mut process: impl FnMut(f64) -> f64) -> f64 {
-        let x = flush(x);
-        let (first, second) = self.up.process(x, x);
-        let first = flush(process(first));
-        let second = flush(process(second));
-        let (a, b) = self.down.process(first, self.last);
+    pub fn process(&mut self, x: [f64; N], mut process: impl FnMut([f64; N]) -> [f64; N]) -> [f64; N] {
+        let x = x.map(flush);
+        let [first, second] = self.up.process(x, x);
+        let first = process(first).map(flush);
+        let second = process(second).map(flush);
+        let [mut out, odd] = self.down.process(first, self.last);
         self.last = second;
-        0.5 * (a + b)
+        for (out, odd) in out.iter_mut().zip(odd) {
+            *out = 0.5 * (*out + odd);
+        }
+        out
     }
 
     pub fn reset(&mut self) {
-        *self = Self::default();
+        *self = Self::new();
     }
 }
 
-/// Runs a per-sample process at four times the sample rate for one channel: two
+/// Runs a per-sample process at four times the sample rate for `N` channels: two
 /// [`IirOversampler2x`] in series, the inner one at twice the rate. The inner stage's delay is
 /// half the outer one's in base frames, and its phase turn starts an octave higher.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct IirOversampler4x {
-    outer: IirOversampler2x,
-    inner: IirOversampler2x,
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IirOversampler4x<const N: usize> {
+    outer: IirOversampler2x<N>,
+    inner: IirOversampler2x<N>,
 }
 
-impl IirOversampler4x {
+impl<const N: usize> Default for IirOversampler4x<N> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<const N: usize> IirOversampler4x<N> {
     /// Delay of the round trip through the audio band, in frames at the base rate (the exact
     /// group delay at low frequencies is 3.29 frames).
     pub const LATENCY: u32 = 3;
 
     pub fn new() -> Self {
-        Self::default()
+        Self { outer: IirOversampler2x::new(), inner: IirOversampler2x::new() }
     }
 
-    /// Feeds one sample, runs `process` on the four samples at the high rate, and returns one
-    /// sample at the base rate.
+    /// Feeds one sample of each channel, runs `process` on the four samples at the high rate, and returns one
+    /// sample of each at the base rate.
     #[inline]
-    pub fn process(&mut self, x: f64, mut process: impl FnMut(f64) -> f64) -> f64 {
+    pub fn process(&mut self, x: [f64; N], mut process: impl FnMut([f64; N]) -> [f64; N]) -> [f64; N] {
         let Self { outer, inner } = self;
         outer.process(x, |v| inner.process(v, &mut process))
     }
 
     pub fn reset(&mut self) {
-        *self = Self::default();
+        *self = Self::new();
     }
 }
 
@@ -139,7 +161,7 @@ mod tests {
     fn passes_the_audio_band_at_full_level() {
         for hz in [50.0, 1_000.0, 10_000.0, 18_000.0, 21_000.0] {
             let mut o = IirOversampler2x::new();
-            let out: Vec<f64> = (0..48_000).map(|n| o.process(sine(hz, n), |x| x)).collect();
+            let out: Vec<f64> = (0..48_000).map(|n| o.process([sine(hz, n)], |x| x)[0]).collect();
             let gain = 20.0 * level(&out[4_800..], hz).log10();
             assert!(gain.abs() < 0.02, "{hz} Hz: {gain} dB");
         }
@@ -149,8 +171,8 @@ mod tests {
     fn delays_the_audio_band_by_its_latency() {
         // A 1 kHz sine comes out LATENCY frames later, to within a quarter of a frame.
         let mut o = IirOversampler2x::new();
-        let out: Vec<f64> = (0..4_800).map(|n| o.process(sine(1_000.0, n), |x| x)).collect();
-        let lag = IirOversampler2x::LATENCY as usize;
+        let out: Vec<f64> = (0..4_800).map(|n| o.process([sine(1_000.0, n)], |x| x)[0]).collect();
+        let lag = IirOversampler2x::<1>::LATENCY as usize;
         let worst = (1_000..4_800).map(|n| (out[n] - sine(1_000.0, n - lag)).abs()).fold(0.0, f64::max);
         assert!(worst < 0.25 * std::f64::consts::TAU * 1_000.0 / SR, "{worst}");
     }
@@ -160,17 +182,17 @@ mod tests {
         // Squaring a 15 kHz sine makes 30 kHz, which at 48 kHz without oversampling would fold
         // back to 18 kHz.
         let mut o = IirOversampler2x::new();
-        let out: Vec<f64> = (0..48_000).map(|n| o.process(sine(15_000.0, n), |x| x * x)).collect();
+        let out: Vec<f64> = (0..48_000).map(|n| o.process([sine(15_000.0, n)], |[x]| [x * x])[0]).collect();
         assert!(level(&out[1_000..], 18_000.0) < 1e-3, "{}", level(&out[1_000..], 18_000.0));
         // Turning the high-rate signal upside down every other sample moves 1 kHz to 47 kHz,
         // all of which the way down removes.
         let mut sign = 1.0;
         let out: Vec<f64> = (0..48_000)
             .map(|n| {
-                o.process(sine(1_000.0, n), |x| {
+                o.process([sine(1_000.0, n)], |[x]| {
                     sign = -sign;
-                    sign * x
-                })
+                    [sign * x]
+                })[0]
             })
             .collect();
         let rest = out[4_800..].iter().fold(0.0f64, |m, v| m.max(v.abs()));
@@ -180,10 +202,10 @@ mod tests {
     #[test]
     fn broken_input_does_not_stick() {
         let mut o = IirOversampler2x::new();
-        o.process(f64::NAN, |x| x);
-        o.process(f64::INFINITY, |x| x);
-        o.process(1.0, |_| f64::NAN);
-        let out: Vec<f64> = (0..200).map(|n| o.process(sine(1_000.0, n), |x| x)).collect();
+        o.process([f64::NAN], |x| x);
+        o.process([f64::INFINITY], |x| x);
+        o.process([1.0], |_| [f64::NAN]);
+        let out: Vec<f64> = (0..200).map(|n| o.process([sine(1_000.0, n)], |x| x)[0]).collect();
         assert!(out[150..].iter().all(|v| v.is_finite() && v.abs() < 1.1));
     }
 
@@ -191,7 +213,7 @@ mod tests {
     fn four_times_passes_the_audio_band_at_full_level() {
         for hz in [50.0, 1_000.0, 10_000.0, 18_000.0, 21_000.0] {
             let mut o = IirOversampler4x::new();
-            let out: Vec<f64> = (0..48_000).map(|n| o.process(sine(hz, n), |x| x)).collect();
+            let out: Vec<f64> = (0..48_000).map(|n| o.process([sine(hz, n)], |x| x)[0]).collect();
             let gain = 20.0 * level(&out[4_800..], hz).log10();
             assert!(gain.abs() < 0.04, "{hz} Hz: {gain} dB");
         }
@@ -202,8 +224,8 @@ mod tests {
         // As the 2x test: a 1 kHz sine comes out LATENCY frames later, to within a third of a
         // frame (the exact delay is 3.29 frames).
         let mut o = IirOversampler4x::new();
-        let out: Vec<f64> = (0..4_800).map(|n| o.process(sine(1_000.0, n), |x| x)).collect();
-        let lag = IirOversampler4x::LATENCY as usize;
+        let out: Vec<f64> = (0..4_800).map(|n| o.process([sine(1_000.0, n)], |x| x)[0]).collect();
+        let lag = IirOversampler4x::<1>::LATENCY as usize;
         let worst = (1_000..4_800).map(|n| (out[n] - sine(1_000.0, n - lag)).abs()).fold(0.0, f64::max);
         assert!(worst < 0.34 * std::f64::consts::TAU * 1_000.0 / SR, "{worst}");
     }
@@ -223,11 +245,23 @@ mod tests {
                 .fold(f64::NEG_INFINITY, f64::max)
         };
         let mut two = IirOversampler2x::new();
-        let out: Vec<f64> = (0..48_000).map(|n| two.process(sine(10_000.0, n), clip)).collect();
+        let out: Vec<f64> = (0..48_000).map(|n| two.process([sine(10_000.0, n)], |x| x.map(clip))[0]).collect();
         let at_two = worst(&out[4_800..]);
         let mut four = IirOversampler4x::new();
-        let out: Vec<f64> = (0..48_000).map(|n| four.process(sine(10_000.0, n), clip)).collect();
+        let out: Vec<f64> = (0..48_000).map(|n| four.process([sine(10_000.0, n)], |x| x.map(clip))[0]).collect();
         let at_four = worst(&out[4_800..]);
         assert!(at_four < -30.0 && at_four < at_two - 10.0, "2x {at_two} dB, 4x {at_four} dB");
+    }
+
+    #[test]
+    fn channels_run_together_as_they_do_alone() {
+        let mut both = IirOversampler4x::new();
+        let mut alone = [IirOversampler4x::<1>::new(); 2];
+        for n in 0..1_000 {
+            let x = [sine(1_000.0, n), sine(7_000.0, n)];
+            let [left, right] = &mut alone;
+            let expected = [left.process([x[0]], |[v]| [v * v])[0], right.process([x[1]], |[v]| [v * v])[0]];
+            assert_eq!(both.process(x, |v| v.map(|v| v * v)), expected, "frame {n}");
+        }
     }
 }

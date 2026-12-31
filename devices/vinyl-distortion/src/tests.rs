@@ -128,3 +128,28 @@ fn crackle_clicks_at_its_density_and_repeats_after_reset() {
     run(&mut vinyl(&[(param::TRACING, 0.0), (param::CRACKLE_DENSITY, 200.0)]), &mut quiet);
     assert!(quiet.iter().all(|&x| x == 0.0));
 }
+
+#[test]
+fn each_side_sounds_the_same_whatever_the_other_plays() {
+    let render = |left: f32, right: f32| {
+        let mut device = vinyl(&[
+            (param::TRACING, 1.0),
+            (param::TRACING_DRIVE, 0.7),
+            (param::PINCH, 1.0),
+            (param::PINCH_DRIVE, 0.7),
+        ]);
+        let mut signal: Vec<f32> = (0..4_800)
+            .flat_map(|n| {
+                let t = n as f32 / SR as f32;
+                [left * (2_500.0 * t).sin(), right * (17_000.0 * t).sin()]
+            })
+            .collect();
+        device.process(&ProcessContext::default(), &mut signal);
+        signal
+    };
+    let (both, left, right) = (render(0.5, 0.3), render(0.5, 0.0), render(0.0, 0.3));
+    assert!(both.iter().any(|v| v.abs() > 0.01));
+    for ((both, left), right) in both.chunks(2).zip(left.chunks(2)).zip(right.chunks(2)) {
+        assert_eq!(both, [left[0], right[1]]);
+    }
+}
