@@ -25,7 +25,8 @@ last_verified: 2026-12-30
 | C7 | Limitar um áudio num Limiter novo → o true peak medido não passa do teto | pendente | — |
 | C8 | Usar o Reverb → menos CPU, com áudio de antes e depois | em andamento | −30% de CPU na bancada (10 ajustes) e som idêntico bit a bit em 400 configurações; falta o áudio de antes e depois |
 | C9 | Tocar Violin, Viola, Cello ou Double Bass → menos CPU, com o som idêntico | em andamento | −17% a −19% de CPU na bancada (17 casos) e som idêntico bit a bit em 240 sequências; mergeado no #11; falta usar no app |
-| C10 | Usar o Multiband → menos CPU, com o som idêntico | em andamento | −31% de CPU na bancada com os ajustes de fábrica, −5% com compressão pesada para cima e para baixo; som e medidores idênticos bit a bit em 400 configurações; falta usar no app |
+| C10 | Usar o Multiband → menos CPU, com o som idêntico | em andamento | −31% de CPU na bancada com os ajustes de fábrica, −5% com compressão pesada para cima e para baixo; som e medidores idênticos bit a bit em 400 configurações; mergeado no #12; falta usar no app |
+| C11 | Usar Saturator, Overdrive ou Vinyl Distortion → menos CPU, com o som idêntico | em andamento | Na bancada: Overdrive −56% a −57%, Vinyl −30% a −47%, Saturator −17% a −38% (16 casos); som idêntico bit a bit em 600 configurações; falta usar no app |
 
 ## Dados e schema
 Os itens 2, 3 e 4 precisam gravar no projeto qual modo o plugin usa; ausência do campo quer dizer som antigo.

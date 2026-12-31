@@ -18,10 +18,10 @@ use renandaw_device_api::{
 use renandaw_dsp::biquad::BUTTERWORTH_Q;
 use renandaw_dsp::gain::db_to_gain;
 use renandaw_dsp::shape::Curve;
-use renandaw_dsp::{Biquad, Coefficients, DcBlocker, OnePole, Oversampler2x, Smoother};
+use renandaw_dsp::{BiquadBank, Coefficients, DcBlocker, OnePole, Oversampler2x, Smoother};
 
 /// Delay the device adds, in frames.
-pub const LATENCY: u32 = Oversampler2x::LATENCY;
+pub const LATENCY: u32 = Oversampler2x::<2>::LATENCY;
 /// Ramp for drive, dynamics, mix and output changes.
 pub const RAMP_SECONDS: f64 = 0.02;
 /// Drive at 1.0 raises the band by this many decibels.
@@ -69,39 +69,48 @@ pub static INFO: DeviceInfo = DeviceInfo::new("overdrive", "Overdrive", Role::Ef
 
 const DELAY: usize = LATENCY as usize;
 
-/// The driven path of one side.
-#[derive(Clone, Copy)]
+/// The driven path of both sides, worked out together.
 struct Path {
-    low_cut: Biquad,
-    high_cut: Biquad,
-    oversampler: Oversampler2x,
-    dc: DcBlocker,
-    tone: Biquad,
-    follower: OnePole,
+    low_cut: BiquadBank<2>,
+    high_cut: BiquadBank<2>,
+    oversampler: Oversampler2x<2>,
+    dc: [DcBlocker; 2],
+    tone: BiquadBank<2>,
+    follower: [OnePole; 2],
+    /// What the biased curve gives for silence.
+    rest: f64,
 }
 
 impl Path {
     fn new(sample_rate: f64) -> Self {
         Self {
-            low_cut: Biquad::default(),
-            high_cut: Biquad::default(),
+            low_cut: BiquadBank::default(),
+            high_cut: BiquadBank::default(),
             oversampler: Oversampler2x::new(),
-            dc: DcBlocker::new(sample_rate),
-            tone: Biquad::default(),
-            follower: OnePole::new(FOLLOWER_SECONDS, sample_rate),
+            dc: [DcBlocker::new(sample_rate); 2],
+            tone: BiquadBank::default(),
+            follower: [OnePole::new(FOLLOWER_SECONDS, sample_rate); 2],
+            rest: Curve::Soft.asymmetric(BIAS, ASYMMETRY),
         }
     }
 
     /// The driven signal for input `x`, delayed by [`LATENCY`].
     #[inline]
-    fn process(&mut self, x: f64, gain: f64, dynamics: f64) -> f64 {
-        let band = self.high_cut.process(self.low_cut.process(x));
-        let level = self.follower.process(band.abs());
-        let rest = Curve::Soft.asymmetric(BIAS, ASYMMETRY);
-        let shaped = self.oversampler.process(band, |v| Curve::Soft.asymmetric(gain * v + BIAS, ASYMMETRY) - rest);
-        let wet = self.tone.process(self.dc.process(shaped)) * WET_LEVEL;
-        let follow = (level / DYNAMICS_REFERENCE).min(1.0);
-        wet * (1.0 + dynamics * (follow - 1.0))
+    fn process(&mut self, x: [f64; 2], gain: f64, dynamics: f64) -> [f64; 2] {
+        let band = self.high_cut.process(&self.low_cut.process(&x));
+        let rest = self.rest;
+        let mut wet = self
+            .oversampler
+            .process(band, |frame| frame.map(|v| Curve::Soft.asymmetric(gain * v + BIAS, ASYMMETRY) - rest));
+        for (dc, wet) in self.dc.iter_mut().zip(&mut wet) {
+            *wet = dc.process(*wet);
+        }
+        let mut wet = self.tone.process(&wet);
+        for ((follower, band), wet) in self.follower.iter_mut().zip(band).zip(&mut wet) {
+            let follow = (follower.process(band.abs()) / DYNAMICS_REFERENCE).min(1.0);
+            *wet = *wet * WET_LEVEL * (1.0 + dynamics * (follow - 1.0));
+        }
+        wet
     }
 }
 
@@ -113,7 +122,7 @@ pub struct Overdrive {
     dynamics: Smoother,
     mix: Smoother,
     output: Smoother,
-    paths: [Path; 2],
+    path: Path,
     dry: [[f32; DELAY]; 2],
     dry_at: usize,
 }
@@ -145,7 +154,7 @@ impl Overdrive {
             dynamics: Smoother::new(0.0, 1),
             mix: Smoother::new(1.0, 1),
             output: Smoother::new(1.0, 1),
-            paths: [Path::new(sr); 2],
+            path: Path::new(sr),
             dry: [[0.0; DELAY]; 2],
             dry_at: 0,
         };
@@ -179,10 +188,10 @@ impl Overdrive {
         let high_cut = Coefficients::lowpass(sr, center * half, BUTTERWORTH_Q);
         let (bottom, top) = TONE_RANGE;
         let tone = Coefficients::lowpass(sr, bottom * (top / bottom).powf(self.value(param::TONE)), BUTTERWORTH_Q);
-        for path in &mut self.paths {
-            path.low_cut.set(low_cut);
-            path.high_cut.set(high_cut);
-            path.tone.set(tone);
+        for side in 0..2 {
+            self.path.low_cut.set(side, low_cut);
+            self.path.high_cut.set(side, high_cut);
+            self.path.tone.set(side, tone);
         }
     }
 
@@ -195,7 +204,7 @@ impl Overdrive {
             smoother.set_ramp(ramp);
             smoother.reset(target);
         }
-        self.paths = [Path::new(sr); 2];
+        self.path = Path::new(sr);
         self.tune();
         self.dry = [[0.0; DELAY]; 2];
         self.dry_at = 0;
@@ -241,14 +250,13 @@ impl Device for Overdrive {
     fn process(&mut self, _context: &ProcessContext, buffer: &mut [f32]) {
         for frame in buffer.as_chunks_mut::<2>().0 {
             let [gain, dynamics, mix, output] = self.smoothers().map(|s| f64::from(s.next_value()));
-            for (side, sample) in frame.iter_mut().enumerate() {
-                let x = f64::from(*sample);
+            let wets = self.path.process(frame.map(f64::from), gain, dynamics);
+            for (side, (sample, wet)) in frame.iter_mut().zip(wets).enumerate() {
                 let mut dry = 0.0;
                 if let Some(slot) = self.dry.get_mut(side).and_then(|d| d.get_mut(self.dry_at)) {
                     dry = f64::from(*slot);
                     *slot = *sample;
                 }
-                let wet = self.paths.get_mut(side).map_or(0.0, |p| p.process(x, gain, dynamics));
                 let mixed = if mix == 0.0 { dry } else { dry + (wet - dry) * mix };
                 *sample = (mixed * output) as f32;
             }

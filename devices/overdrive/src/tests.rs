@@ -117,3 +117,23 @@ fn output_and_mix() {
     let half = level(&drive_sine(&mut overdrive(&[(param::MIX, 0.5)]), 200.0, 0.3, 24_000), 200.0);
     assert!(half > dry.min(wet) && half < dry.max(wet), "{dry} {half} {wet}");
 }
+
+#[test]
+fn each_side_sounds_the_same_whatever_the_other_plays() {
+    let render = |left: f32, right: f32| {
+        let mut device = overdrive(&[(param::DRIVE, 0.8), (param::DYNAMICS, 0.5)]);
+        let mut signal: Vec<f32> = (0..4_800)
+            .flat_map(|n| {
+                let t = n as f32 / SR as f32;
+                [left * (2_500.0 * t).sin(), right * (17_000.0 * t).sin()]
+            })
+            .collect();
+        device.process(&ProcessContext::default(), &mut signal);
+        signal
+    };
+    let (both, left, right) = (render(0.5, 0.3), render(0.5, 0.0), render(0.0, 0.3));
+    assert!(both.iter().any(|v| v.abs() > 0.01));
+    for ((both, left), right) in both.chunks(2).zip(left.chunks(2)).zip(right.chunks(2)) {
+        assert_eq!(both, [left[0], right[1]]);
+    }
+}
