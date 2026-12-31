@@ -304,3 +304,23 @@ fn band_peaks_show_their_own_band_and_the_meters_fall_to_the_floor_in_seconds() 
         assert!(r[slot] <= LEVEL_FLOOR_DB as f32, "readout {slot}: {}", r[slot]);
     }
 }
+
+#[test]
+fn limit_gives_the_same_bits_where_it_skips_the_bend() {
+    let bent = |g: f64| g / (1.0 + (g / GAIN_LIMIT_DB).abs().powf(LIMIT_SHARPNESS)).powf(1.0 / LIMIT_SHARPNESS);
+    for step in 0..=20_000 {
+        let g = LIMIT_STRAIGHT_DB * 1.01 * f64::from(step) / 20_000.0;
+        for g in [g, -g] {
+            assert_eq!(limit(g).to_bits(), bent(g).to_bits(), "{g}");
+        }
+    }
+    assert!(limit(f64::NAN).is_nan());
+}
+
+#[test]
+fn a_held_gain_is_the_gain_of_the_decibels_asked_for() {
+    let mut held = HeldGain::UNITY;
+    for db in [0.0, -0.0, -12.5, -12.5, 6.0, f64::NAN, f64::NAN, 6.0, f64::INFINITY, 0.0, -90.0] {
+        assert_eq!(held.at(db).to_bits(), db_to_gain_f64(db).to_bits(), "{db}");
+    }
+}

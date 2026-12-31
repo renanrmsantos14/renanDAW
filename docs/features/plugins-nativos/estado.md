@@ -14,7 +14,7 @@ last_verified: 2026-12-30
 - Nível: 2 (vários plugins e várias sessões)
 - Etapa: 5 de 7 Construir
 - Próximo passo: gerar o áudio de antes e depois do item 5 · sozinho
-- Branch e PR: item 1 em [#9](https://github.com/renanrmsantos14/renanDAW/pull/9) (mergeado); item 5 em `perf/reverb-mais-leve`
+- Branch e PR: item 1 em [#9](https://github.com/renanrmsantos14/renanDAW/pull/9) (mergeado); item 5 em [#10](https://github.com/renanrmsantos14/renanDAW/pull/10) (mergeado); item 6 em [#11](https://github.com/renanrmsantos14/renanDAW/pull/11) (mergeado); item 7 em `perf/multiband-mais-leve`
 - Protótipo: sem protótipo
 - Go: 30/12/2026 10:07 por Renan (card "Os 5 itens, nessa ordem")
 - PROD: ainda não
@@ -37,7 +37,8 @@ last_verified: 2026-12-30
 | 3 | Curva do EQ fiel perto do limite dos agudos | — | C5, C6 | Opus | não |
 | 4 | Limiter com teto em true peak | — | C5, C7 | Opus | não |
 | 5 | Reverb mais leve | — | C8 | Opus | −30% de CPU na bancada, som idêntico bit a bit; falta o áudio de antes e depois |
-| 6 | Cordas mais leves, som idêntico | — | C9 | Opus | medido na bancada; PR próprio |
+| 6 | Cordas mais leves, som idêntico | — | C9 | Opus | −17% a −19% de CPU na bancada, som idêntico bit a bit; mergeado no #11 |
+| 7 | Multiband mais leve, som idêntico | — | C10 | Opus | −31% de CPU na bancada com os ajustes de fábrica, som idêntico bit a bit; PR próprio |
 
 ## Pendências e fora de escopo
 - `renandaw-cli render` estoura a pilha no Windows: PR próprio.
